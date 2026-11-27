@@ -351,8 +351,12 @@ Metro, one graph:
   under its top bar, and under a bar of buttons at the bottom, and shows through them blurred and washed with the
   screen's colour. The screen marks its scrolling content with `Modifier.glassSource(appBar)`; `BurkanTopBar`
   frosts itself, and a bottom bar takes `Modifier.glass(appBar, risingOver = GlassRise)` with that much padding
-  above its buttons. A screen does not set a bar's colours. A large title still shrinks into its bar, through
-  `rememberBurkanAppBar(large = true)` and `Modifier.topBarScroll` on the scaffold. One UI's bars are not glass:
+  above its buttons. A screen does not set a bar's colours. A screen's title is as large as its
+  `rememberBurkanAppBar(BarSize…)` asks, with `Modifier.topBarScroll` on the scaffold: medium on Home and on the
+  screens that list things or are reached from Settings, large on Settings, small on a step of a task (Setup) or a
+  report (the crash screen). A medium or large title shrinks into the bar as the content scrolls, and wraps to a
+  second line rather than be cut; a count or a state of what the screen holds is the bar's `subtitle`. In a window
+  less than 480 dp tall every bar is small, so the content keeps the window. One UI's bars are not glass:
   its content fades out under them.
   Previews draw the glass without its blur, as an all but solid wash: the screenshot tests' renderer cannot
   compile the blur's shader.

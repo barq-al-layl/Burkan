@@ -220,7 +220,7 @@ private fun SetupContent(
                 appBar = appBar,
                 contentScroll = { scrollState.value },
                 onBack = onBack,
-                title = { Text(stringResource(R.string.setup_title)) },
+                title = stringResource(R.string.setup_title),
             )
         },
     ) { innerPadding ->

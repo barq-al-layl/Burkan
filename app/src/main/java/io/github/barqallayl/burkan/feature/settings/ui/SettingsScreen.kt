@@ -74,6 +74,7 @@ import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 import io.github.barqallayl.burkan.designsystem.PaletteStyles
 import io.github.barqallayl.burkan.designsystem.SeedColors
 import io.github.barqallayl.burkan.designsystem.ThemeMode
+import io.github.barqallayl.burkan.designsystem.component.BarSize
 import io.github.barqallayl.burkan.designsystem.component.BurkanBottomSheet
 import io.github.barqallayl.burkan.designsystem.component.BurkanChoiceList
 import io.github.barqallayl.burkan.designsystem.component.BurkanConfirm
@@ -165,13 +166,13 @@ private class SettingsActions(
 @Composable
 private fun SettingsContent(state: SettingsState, actions: SettingsActions) {
     // The title starts large and shrinks into the bar as the list is scrolled up.
-    val appBar = rememberBurkanAppBar(large = true)
+    val appBar = rememberBurkanAppBar(BarSize.Large)
     val scrollState = rememberScrollState()
     Scaffold(
         modifier = Modifier.topBarScroll(appBar),
         topBar = {
             BurkanTopBar(
-                title = { Text(stringResource(R.string.settings_title)) },
+                title = stringResource(R.string.settings_title),
                 onBack = actions.onBack,
                 appBar = appBar,
                 contentScroll = { scrollState.value },

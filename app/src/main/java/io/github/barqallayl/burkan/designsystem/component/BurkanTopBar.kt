@@ -2,6 +2,7 @@ package io.github.barqallayl.burkan.designsystem.component
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -15,14 +16,18 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,9 +44,11 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
@@ -51,29 +58,50 @@ import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.BurkanIcons
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 
+/** How much room a screen's title takes at the top in the Material style, before its content is scrolled. */
+enum class BarSize {
+    /** One line, pinned: the title never moves. For a screen that is a step of a task, or a report. */
+    Small,
+
+    /** A title larger than the bar's, under its buttons, with room for a line under it; it shrinks into the bar. */
+    Medium,
+
+    /** The largest title, for a screen with little else at its top; it shrinks into the bar. */
+    Large,
+}
+
 /**
- * What ties a screen's content to its bars. In the Material style a large title shrinks into the bar as the content
- * scrolls, and the bars are frosted from the content that passes under them ([glassSource], [glass]). One UI's
- * title is not the bar's to collapse, it leaves with the content.
+ * What ties a screen's content to its bars. In the Material style a medium or large title shrinks into the bar as
+ * the content scrolls, and the bars are frosted from the content that passes under them ([glassSource], [glass]).
+ * One UI's title is not the bar's to collapse, it leaves with the content.
  */
 @Stable
 class BurkanAppBar internal constructor(
     internal val material: TopAppBarScrollBehavior?,
-    internal val large: Boolean,
+    internal val size: BarSize,
     internal val haze: HazeState,
 )
 
-/** [large] is for Material: whether the title starts large and shrinks into the bar. */
+/**
+ * [size] is for Material: how large the title starts. One UI's bars are all the same. A window less than 480 dp tall,
+ * a phone held sideways, takes the small bar whatever the screen asks for: a medium or large title there leaves the
+ * content too little of the window, as Material keeps its flexible bars to windows with room for them.
+ */
 @Composable
-fun rememberBurkanAppBar(large: Boolean = false): BurkanAppBar {
+fun rememberBurkanAppBar(size: BarSize = BarSize.Small): BurkanAppBar {
+    val height = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    val size = if (height < CompactHeight) BarSize.Small else size
     val behavior = when {
         LocalAppStyle.current != AppStyle.Material -> null
-        large -> TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-        else -> TopAppBarDefaults.pinnedScrollBehavior()
+        size == BarSize.Small -> TopAppBarDefaults.pinnedScrollBehavior()
+        else -> TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     }
     val haze = rememberHazeState()
-    return remember(behavior, large, haze) { BurkanAppBar(behavior, large, haze) }
+    return remember(behavior, size, haze) { BurkanAppBar(behavior, size, haze) }
 }
+
+/** Below this height a window is compact, Material's breakpoint for it. */
+private val CompactHeight = 480.dp
 
 /** Ties the screen's scrolling to its top bar. Put it on the screen's scaffold. */
 fun Modifier.topBarScroll(bar: BurkanAppBar): Modifier =
@@ -101,10 +129,11 @@ fun LazyListState.scrolledPx(): Int =
     if (firstVisibleItemIndex == 0) firstVisibleItemScrollOffset else Int.MAX_VALUE
 
 /**
- * A screen's top bar.
+ * A screen's top bar, with its [title] and, under it, a [subtitle]: a count or a state of what the screen holds.
  *
- * In the Material style it is Material's: pinned, frosted glass over the content that scrolls under it, and with a
- * large title on a screen whose [appBar] asks for one.
+ * In the Material style it is Material's: pinned, frosted glass over the content that scrolls under it, with a title
+ * as large as [appBar] asks for. A medium or large title wraps to a second line rather than be cut, and the bar
+ * grows to hold it; shrunk into the bar's row it keeps to one, as a small bar's does.
  *
  * In One UI, as of 8.5, nothing is pinned. The title sits beside the way back, bold, and is carried off the top of
  * the screen with the content, by [contentScroll], the distance the content has been scrolled. Only the buttons
@@ -112,19 +141,52 @@ fun LazyListState.scrolledPx(): Int =
  */
 @Composable
 fun BurkanTopBar(
-    title: @Composable () -> Unit,
+    title: String,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
     onBack: (() -> Unit)? = null,
     appBar: BurkanAppBar? = null,
     contentScroll: (() -> Int)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val material = appBar?.material
+    val flexible = material != null && appBar.size != BarSize.Small
+    // Material hands a flexible bar's title to both of its rows, each with its own style: the small row's is
+    // titleLarge, and there the title keeps to one line.
+    val smallRowSize = MaterialTheme.typography.titleLarge.fontSize
     // Neither style's bar says so by itself: the title is what a screen reader should find as the screen's heading.
-    val heading: @Composable () -> Unit = { Box(Modifier.semantics { heading() }) { title() } }
+    val heading: @Composable () -> Unit = {
+        Box(Modifier.semantics { heading() }) {
+            when {
+                LocalAppStyle.current == AppStyle.OneUi -> Text(title)
+                flexible && LocalTextStyle.current.fontSize != smallRowSize ->
+                    Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis)
+
+                else -> Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+    val subtitleText: (@Composable () -> Unit)? = subtitle?.let { { Text(it, maxLines = 1) } }
+    // A bar with no slot of its own for the subtitle sets it under the title, small and quiet.
+    val titleBlock: @Composable () -> Unit = if (subtitle == null) {
+        heading
+    } else {
+        {
+            Column {
+                heading()
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+    val navigationIcon: @Composable () -> Unit = { if (onBack != null) BurkanBackButton(onBack) }
     when {
         LocalAppStyle.current == AppStyle.OneUi -> OneUiTopBar(
-            heading,
+            titleBlock,
             modifier,
             onBack,
             contentScroll ?: { 0 },
@@ -132,28 +194,39 @@ fun BurkanTopBar(
             actions,
         )
 
-        material != null && appBar.large -> LargeFlexibleTopAppBar(
+        material != null && appBar.size == BarSize.Large -> LargeFlexibleTopAppBar(
             title = heading,
             modifier = modifier.glass(appBar),
-            navigationIcon = { if (onBack != null) BurkanBackButton(onBack) },
+            subtitle = subtitleText,
+            navigationIcon = navigationIcon,
+            actions = actions,
+            colors = glassBarColors,
+            scrollBehavior = material,
+        )
+
+        material != null && appBar.size == BarSize.Medium -> MediumFlexibleTopAppBar(
+            title = heading,
+            modifier = modifier.glass(appBar),
+            subtitle = subtitleText,
+            navigationIcon = navigationIcon,
             actions = actions,
             colors = glassBarColors,
             scrollBehavior = material,
         )
 
         appBar != null -> TopAppBar(
-            title = heading,
+            title = titleBlock,
             modifier = modifier.glass(appBar),
-            navigationIcon = { if (onBack != null) BurkanBackButton(onBack) },
+            navigationIcon = navigationIcon,
             actions = actions,
             colors = glassBarColors,
             scrollBehavior = material,
         )
 
         else -> TopAppBar(
-            title = heading,
+            title = titleBlock,
             modifier = modifier,
-            navigationIcon = { if (onBack != null) BurkanBackButton(onBack) },
+            navigationIcon = navigationIcon,
             actions = actions,
         )
     }

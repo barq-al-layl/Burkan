@@ -75,7 +75,7 @@ fun CrashScreen(
         modifier = Modifier.topBarScroll(appBar),
         topBar = {
             BurkanTopBar(
-                title = { Text(stringResource(R.string.crash_title)) },
+                title = stringResource(R.string.crash_title),
                 appBar = appBar,
                 contentScroll = { scrollState.value },
                 actions = {

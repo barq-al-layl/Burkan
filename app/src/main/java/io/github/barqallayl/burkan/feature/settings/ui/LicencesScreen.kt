@@ -50,6 +50,7 @@ import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.BurkanIcons
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 import io.github.barqallayl.burkan.designsystem.burkanMotion
+import io.github.barqallayl.burkan.designsystem.component.BarSize
 import io.github.barqallayl.burkan.designsystem.component.BurkanBottomSheet
 import io.github.barqallayl.burkan.designsystem.component.BurkanFloatingSearch
 import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
@@ -76,6 +77,7 @@ import io.github.barqallayl.burkan.designsystem.component.rememberBurkanAppBar
 import io.github.barqallayl.burkan.designsystem.component.scrolledPx
 import io.github.barqallayl.burkan.designsystem.component.topBarScroll
 import io.github.barqallayl.burkan.designsystem.listRowMotion
+import io.github.barqallayl.burkan.designsystem.rememberGlidesAfter
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewWrapper
 import io.github.barqallayl.burkan.feature.settings.model.SettingsError
@@ -97,7 +99,7 @@ fun LicencesScreen() {
 
 @Composable
 private fun LicencesContent(state: LicencesState, onBack: () -> Unit) {
-    val appBar = rememberBurkanAppBar()
+    val appBar = rememberBurkanAppBar(BarSize.Medium)
     val listState = rememberLazyListState()
     Scaffold(
         modifier = Modifier.topBarScroll(appBar),
@@ -106,18 +108,9 @@ private fun LicencesContent(state: LicencesState, onBack: () -> Unit) {
                 onBack = onBack,
                 appBar = appBar,
                 contentScroll = { listState.scrolledPx() },
-                title = {
-                    Column {
-                        Text(stringResource(R.string.settings_licences))
-                        val count = state.libraries?.libraries?.size ?: 0
-                        if (count > 0) {
-                            Text(
-                                pluralStringResource(R.plurals.licences_count, count, count),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+                title = stringResource(R.string.settings_licences),
+                subtitle = (state.libraries?.libraries?.size ?: 0).takeIf { it > 0 }?.let { count ->
+                    pluralStringResource(R.plurals.licences_count, count, count)
                 },
             )
         },
@@ -151,6 +144,7 @@ private fun LicencesContent(state: LicencesState, onBack: () -> Unit) {
             var opened by remember { mutableStateOf<Library?>(null) }
             var query by rememberSaveable { mutableStateOf("") }
             val found = remember(libraries, query) { libraries.libraries.matching(query) }
+            val glides = rememberGlidesAfter(found)
             val oneUi = LocalAppStyle.current == AppStyle.OneUi
             Box(modifier = Modifier.fillMaxSize()) {
                 val barInset = innerPadding.listInset()
@@ -197,7 +191,8 @@ private fun LicencesContent(state: LicencesState, onBack: () -> Unit) {
                         found,
                         key = { _, library -> library.uniqueId },
                     ) { index, library ->
-                        Box(Modifier.listRowMotion(this, burkanMotion)) {
+                        // Only just after the rows shown change: see rememberGlidesAfter.
+                        Box(Modifier.listRowMotion(this, burkanMotion, glides = glides)) {
                             BurkanSegmentItem(
                                 index = index,
                                 count = found.size,

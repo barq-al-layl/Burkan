@@ -65,6 +65,7 @@ import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.SeedColors
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.designsystem.burkanMotion
+import io.github.barqallayl.burkan.designsystem.component.BarSize
 import io.github.barqallayl.burkan.designsystem.component.BurkanIconButton
 import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
 import io.github.barqallayl.burkan.designsystem.component.BurkanMessage
@@ -143,7 +144,7 @@ private fun LogContent(
     filter: LogFilter = LogFilter.All,
     onFilter: (LogFilter) -> Unit = {},
 ) {
-    val appBar = rememberBurkanAppBar()
+    val appBar = rememberBurkanAppBar(BarSize.Medium)
     val listState = rememberLazyListState()
     val found = remember(state.runs, filter) { state.runs.orEmpty().filter { filter.accepts(it.result) } }
     Scaffold(
@@ -155,21 +156,12 @@ private fun LogContent(
                 contentScroll = { listState.scrolledPx() },
                 // How many runs there are, under the title: the list is long and this is its size. With a filter on,
                 // how many of them are shown.
-                title = {
-                    Column {
-                        Text(stringResource(R.string.log_title))
-                        val count = state.runs?.size ?: 0
-                        if (count > 0) {
-                            Text(
-                                if (filter == LogFilter.All) {
-                                    pluralStringResource(R.plurals.log_run_count, count, count)
-                                } else {
-                                    pluralStringResource(R.plurals.log_run_count_filtered, count, found.size, count)
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                title = stringResource(R.string.log_title),
+                subtitle = (state.runs?.size ?: 0).takeIf { it > 0 }?.let { count ->
+                    if (filter == LogFilter.All) {
+                        pluralStringResource(R.plurals.log_run_count, count, count)
+                    } else {
+                        pluralStringResource(R.plurals.log_run_count_filtered, count, found.size, count)
                     }
                 },
                 actions = {

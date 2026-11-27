@@ -22,11 +22,15 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
 
 /**
  * How things move, in the style the app is drawn in.
@@ -140,6 +144,10 @@ val OneUiEasing = CubicBezierEasing(0.22f, 0.25f, 0f, 1f)
  * A [row] of a lazy list that fades in when it arrives, fades out when it goes and, when [glides], moves to its new
  * place when the rows before it change. A list whose rows open in place leaves gliding off: the rows under an
  * opening one would chase each new height on springs of their own and trail it.
+ *
+ * A list that glides passes [rememberGlidesAfter] of what it shows, so its rows glide only just after that changes:
+ * a filter, a search. Anything else that moves every row at once, as the room kept for a title shrinking into its
+ * bar does, must not glide them: each row would spring after its new place on its own and slide over the next.
  */
 fun Modifier.listRowMotion(row: LazyItemScope, motion: BurkanMotion, glides: Boolean = true): Modifier =
     with(row) {
@@ -156,3 +164,22 @@ val burkanMotion: BurkanMotion
         val scheme = if (LocalAppStyle.current == AppStyle.OneUi) null else MaterialTheme.motionScheme
         return remember(scheme) { BurkanMotion(scheme) }
     }
+
+/**
+ * Whether a list showing [shown] should glide its rows now: from the moment [shown] changes, in the same frame, for
+ * as long as a glide takes, and not otherwise. So a filter or a search glides the rows to their new places, and a
+ * scroll, a flick or a title folding into its bar, however fast, moves them as one.
+ */
+@Composable
+fun rememberGlidesAfter(shown: Any?): Boolean {
+    val gliding = remember(shown) { mutableStateOf(true) }
+    LaunchedEffect(shown) {
+        delay(GLIDE_WINDOW)
+        gliding.value = false
+    }
+    return gliding.value
+}
+
+/** Long enough for the spatial spring to bring a row to its place. */
+private val GLIDE_WINDOW = 700.milliseconds
+

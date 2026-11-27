@@ -2,7 +2,6 @@ package io.github.barqallayl.burkan.feature.setup.ui
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,6 +10,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -32,6 +32,7 @@ import io.github.barqallayl.burkan.core.navigation.SetupRoute
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.designsystem.component.ActionHeight
+import io.github.barqallayl.burkan.designsystem.component.BarSize
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegmentChoice
 import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
 import io.github.barqallayl.burkan.designsystem.component.GroupGap
@@ -79,13 +80,13 @@ private fun ConnectionContent(
     onSelect: (ShellBackend) -> Unit,
     onContinue: () -> Unit,
 ) {
-    val appBar = rememberBurkanAppBar()
+    val appBar = rememberBurkanAppBar(BarSize.Medium)
     val scrollState = rememberScrollState()
     Scaffold(
         modifier = Modifier.topBarScroll(appBar),
         topBar = {
             BurkanTopBar(
-                title = { Text(stringResource(R.string.connection_title)) },
+                title = stringResource(R.string.connection_title),
                 onBack = onBack,
                 appBar = appBar,
                 contentScroll = { scrollState.value },

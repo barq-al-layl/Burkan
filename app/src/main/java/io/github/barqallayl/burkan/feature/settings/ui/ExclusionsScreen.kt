@@ -57,6 +57,7 @@ import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 import io.github.barqallayl.burkan.designsystem.SeedColors
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.designsystem.burkanMotion
+import io.github.barqallayl.burkan.designsystem.component.BarSize
 import io.github.barqallayl.burkan.designsystem.component.BurkanFloatingSearch
 import io.github.barqallayl.burkan.designsystem.component.BurkanIconBadge
 import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
@@ -81,6 +82,7 @@ import io.github.barqallayl.burkan.designsystem.component.rememberBurkanAppBar
 import io.github.barqallayl.burkan.designsystem.component.scrolledPx
 import io.github.barqallayl.burkan.designsystem.component.topBarScroll
 import io.github.barqallayl.burkan.designsystem.listRowMotion
+import io.github.barqallayl.burkan.designsystem.rememberGlidesAfter
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewTheme
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewWrapper
@@ -132,7 +134,7 @@ private fun ExclusionsContent(
     onBack: () -> Unit,
     icon: IconLoader,
 ) {
-    val appBar = rememberBurkanAppBar()
+    val appBar = rememberBurkanAppBar(BarSize.Medium)
     val listState = rememberLazyListState()
     Scaffold(
         modifier = Modifier.topBarScroll(appBar),
@@ -141,13 +143,14 @@ private fun ExclusionsContent(
                 onBack = onBack,
                 appBar = appBar,
                 contentScroll = { listState.scrolledPx() },
-                title = { Text(stringResource(R.string.exclusions_title)) },
+                title = stringResource(R.string.exclusions_title),
             )
         },
     ) { innerPadding ->
         val found = remember(state.apps, query, filter, state.excluded) {
             (state.apps as? AppList.Loaded)?.apps?.matching(query, filter, state.excluded).orEmpty()
         }
+        val glides = rememberGlidesAfter(found)
         Box(modifier = Modifier.fillMaxSize()) {
             val barInset = innerPadding.listInset()
             LazyColumn(
@@ -267,7 +270,8 @@ private fun ExclusionsContent(
                                 found,
                                 key = { _, app -> app.packageName.value },
                             ) { index, app ->
-                                Box(Modifier.listRowMotion(this, burkanMotion)) {
+                                // Only just after the rows shown change: see rememberGlidesAfter.
+                                Box(Modifier.listRowMotion(this, burkanMotion, glides = glides)) {
                                     AppItem(
                                         app = app,
                                         index = index,

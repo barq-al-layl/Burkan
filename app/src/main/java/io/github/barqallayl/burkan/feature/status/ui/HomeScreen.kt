@@ -130,11 +130,12 @@ import io.github.barqallayl.burkan.core.ui.wirelessDebuggingIntent
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.BurkanIcons
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
-import io.github.barqallayl.burkan.designsystem.burkanStatusColors
 import io.github.barqallayl.burkan.designsystem.SeedColors
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.designsystem.burkanMotion
+import io.github.barqallayl.burkan.designsystem.burkanStatusColors
 import io.github.barqallayl.burkan.designsystem.component.ActionHeight
+import io.github.barqallayl.burkan.designsystem.component.BarSize
 import io.github.barqallayl.burkan.designsystem.component.BurkanBottomSheet
 import io.github.barqallayl.burkan.designsystem.component.BurkanButton
 import io.github.barqallayl.burkan.designsystem.component.BurkanConfirm
@@ -290,7 +291,7 @@ private class HomeActions(
 @Composable
 private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, icon: IconLoader = IconLoader.None) {
     val oneUi = LocalAppStyle.current == AppStyle.OneUi
-    val appBar = rememberBurkanAppBar()
+    val appBar = rememberBurkanAppBar(BarSize.Medium)
     val scrollState = rememberScrollState()
     Scaffold(
         modifier = Modifier.topBarScroll(appBar),
@@ -298,7 +299,7 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
             BurkanTopBar(
                 appBar = appBar,
                 contentScroll = { scrollState.value },
-                title = { Text(stringResource(R.string.app_name)) },
+                title = stringResource(R.string.app_name),
                 actions = {
                     BurkanIconButton(
                         icon = MaterialSymbols.Outlined.History,
