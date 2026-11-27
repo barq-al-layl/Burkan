@@ -364,6 +364,12 @@ Metro, one graph:
   (`slideTransition`); One UI slides the new screen over the old (`oneUiTransition`). Both turn round in a
   right-to-left layout. A whole screen slides on `slide()`, never on a scheme's spring as it comes: that one does
   not know when a position is close enough, and runs on long after the screen has visibly stopped.
+  - The same object names the common changes, so a screen does not build them: `swapInPlace()` for a small thing
+    replaced in its place, an icon or an indicator, which shrinks away as the new one grows in;
+    `expandInPlace()` and `shrinkInPlace()` for a line that opens under what is there; and
+    `Modifier.listRowMotion(this, motion)` on a lazy list's row, which fades in and out and glides to its new place
+    when a filter or a search changes the rows before it. A list whose rows open in place passes `glides = false`:
+    the rows under an opening one would chase each new height and trail it.
 - **A control that changes the app's look holds still until the look changes.** The old look is pictured the
   moment the control is tapped, so anything of it still moving would be frozen half way in the picture. Such a
   control draws no ripple, does not change shape while pressed, and shows its own new state through

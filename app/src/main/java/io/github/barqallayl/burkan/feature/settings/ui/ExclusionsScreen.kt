@@ -56,6 +56,7 @@ import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 import io.github.barqallayl.burkan.designsystem.SeedColors
 import io.github.barqallayl.burkan.designsystem.ThemeMode
+import io.github.barqallayl.burkan.designsystem.burkanMotion
 import io.github.barqallayl.burkan.designsystem.component.BurkanFloatingSearch
 import io.github.barqallayl.burkan.designsystem.component.BurkanIconBadge
 import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
@@ -79,6 +80,7 @@ import io.github.barqallayl.burkan.designsystem.component.readableWidth
 import io.github.barqallayl.burkan.designsystem.component.rememberBurkanAppBar
 import io.github.barqallayl.burkan.designsystem.component.scrolledPx
 import io.github.barqallayl.burkan.designsystem.component.topBarScroll
+import io.github.barqallayl.burkan.designsystem.listRowMotion
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewTheme
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewWrapper
@@ -265,14 +267,16 @@ private fun ExclusionsContent(
                                 found,
                                 key = { _, app -> app.packageName.value },
                             ) { index, app ->
-                                AppItem(
-                                    app = app,
-                                    index = index,
-                                    count = found.size,
-                                    excluded = app.packageName in state.excluded,
-                                    icon = icon,
-                                    onToggle = { onToggle(app.packageName) },
-                                )
+                                Box(Modifier.listRowMotion(this, burkanMotion)) {
+                                    AppItem(
+                                        app = app,
+                                        index = index,
+                                        count = found.size,
+                                        excluded = app.packageName in state.excluded,
+                                        icon = icon,
+                                        onToggle = { onToggle(app.packageName) },
+                                    )
+                                }
                             }
                         }
                     }

@@ -4,10 +4,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -88,6 +84,7 @@ import io.github.barqallayl.burkan.designsystem.component.readableWidth
 import io.github.barqallayl.burkan.designsystem.component.rememberBurkanAppBar
 import io.github.barqallayl.burkan.designsystem.component.scrolledPx
 import io.github.barqallayl.burkan.designsystem.component.topBarScroll
+import io.github.barqallayl.burkan.designsystem.listRowMotion
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewTheme
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewWrapper
@@ -252,21 +249,25 @@ private fun LogContent(
                         item(key = "day:$day") {
                             BurkanSectionTitle(
                                 resources.dayHeading(day, today),
-                                modifier = Modifier.padding(top = if (day == days.first().first) 0.dp else 8.dp),
+                                modifier = Modifier.listRowMotion(this, burkanMotion, glides = false)
+                                    .padding(top = if (day == days.first().first) 0.dp else 8.dp),
                             )
                         }
                         itemsIndexed(
                             dayRuns,
                             key = { _, run -> run.startedAt.toEpochMilliseconds() },
                         ) { index, run ->
-                            RunItem(
-                                run = run,
-                                index = index,
-                                count = dayRuns.size,
-                                expanded = run.startedAt in state.expanded,
-                                zone = zone,
-                                onClick = { onToggle(run) },
-                            )
+                            // A run opens in place, so the runs under it do not glide: they would trail it.
+                            Box(Modifier.listRowMotion(this, burkanMotion, glides = false)) {
+                                RunItem(
+                                    run = run,
+                                    index = index,
+                                    count = dayRuns.size,
+                                    expanded = run.startedAt in state.expanded,
+                                    zone = zone,
+                                    onClick = { onToggle(run) },
+                                )
+                            }
                         }
                     }
                 }
@@ -367,8 +368,8 @@ private fun RunItem(
                 val reason = run.failureReason
                 AnimatedVisibility(
                     visible = reason != null && !expanded,
-                    enter = expandVertically(motion.settle()) + fadeIn(),
-                    exit = shrinkVertically(motion.settle()) + fadeOut(),
+                    enter = motion.expandInPlace(),
+                    exit = motion.shrinkInPlace(),
                 ) {
                     if (reason != null) {
                         Text(
@@ -380,7 +381,7 @@ private fun RunItem(
                 }
             }
             if (hasDetail) {
-                val turn by animateFloatAsState(if (expanded) HALF_TURN else 0f, label = "chevron")
+                val turn by animateFloatAsState(if (expanded) HALF_TURN else 0f, motion.move(), label = "chevron")
                 Icon(
                     MaterialSymbols.Outlined.Expand_more,
                     contentDescription = stringResource(if (expanded) R.string.log_collapse else R.string.log_expand),
@@ -391,8 +392,8 @@ private fun RunItem(
         // Under the header, so opening a run moves nothing in it: the card only grows.
         AnimatedVisibility(
             visible = expanded && hasDetail,
-            enter = expandVertically(motion.settle()) + fadeIn(),
-            exit = shrinkVertically(motion.settle()) + fadeOut(),
+            enter = motion.expandInPlace(),
+            exit = motion.shrinkInPlace(),
         ) {
             RunSteps(run)
         }

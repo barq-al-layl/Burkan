@@ -49,6 +49,7 @@ import io.github.barqallayl.burkan.core.navigation.LocalNavigator
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.BurkanIcons
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
+import io.github.barqallayl.burkan.designsystem.burkanMotion
 import io.github.barqallayl.burkan.designsystem.component.BurkanBottomSheet
 import io.github.barqallayl.burkan.designsystem.component.BurkanFloatingSearch
 import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
@@ -74,6 +75,7 @@ import io.github.barqallayl.burkan.designsystem.component.readableWidth
 import io.github.barqallayl.burkan.designsystem.component.rememberBurkanAppBar
 import io.github.barqallayl.burkan.designsystem.component.scrolledPx
 import io.github.barqallayl.burkan.designsystem.component.topBarScroll
+import io.github.barqallayl.burkan.designsystem.listRowMotion
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewWrapper
 import io.github.barqallayl.burkan.feature.settings.model.SettingsError
@@ -195,19 +197,21 @@ private fun LicencesContent(state: LicencesState, onBack: () -> Unit) {
                         found,
                         key = { _, library -> library.uniqueId },
                     ) { index, library ->
-                        BurkanSegmentItem(
-                            index = index,
-                            count = found.size,
-                            headline = library.name,
-                            supporting = library.detail(),
-                            onClick = { opened = library },
-                            trailing = {
-                                Icon(
-                                    BurkanIcons.Next,
-                                    contentDescription = null,
-                                )
-                            },
-                        )
+                        Box(Modifier.listRowMotion(this, burkanMotion)) {
+                            BurkanSegmentItem(
+                                index = index,
+                                count = found.size,
+                                headline = library.name,
+                                supporting = library.detail(),
+                                onClick = { opened = library },
+                                trailing = {
+                                    Icon(
+                                        BurkanIcons.Next,
+                                        contentDescription = null,
+                                    )
+                                },
+                            )
+                        }
                     }
                 }
                 if (oneUi) {

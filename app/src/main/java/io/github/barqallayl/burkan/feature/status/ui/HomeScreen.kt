@@ -12,10 +12,8 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -320,6 +318,7 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
         // of the content. One UI docks nothing: its actions are in the summary card, as Samsung's own apps have them.
         bottomBar = {
             val main = state.mainAction
+            val actionMotion = burkanMotion
             // Material's medium button: its height, the label that goes with it, and its shape when pressed.
             val actionStyle = ButtonDefaults.textStyleFor(ActionHeight)
             // Frosted glass behind the button, coming in gradually above it: what scrolls under the bar blurs
@@ -337,7 +336,7 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
                 // something to do; tonal where there is not, or to stop a run.
                 AnimatedContent(
                     targetState = main,
-                    transitionSpec = { fadeIn() togetherWith fadeOut() },
+                    transitionSpec = { fadeIn(actionMotion.appear()) togetherWith fadeOut(actionMotion.vanish()) },
                     label = "home action",
                 ) { shown ->
                     // A button on its way out no longer does anything: a second tap meant for "Apply now" must
@@ -1144,6 +1143,7 @@ private enum class StepMarks(val label: Int) {
 
 @Composable
 private fun ChecklistRow(phase: RunPhase, mark: StepMarks) {
+    val motion = burkanMotion
     val markLabel = stringResource(mark.label)
     Row(
         modifier = Modifier
@@ -1172,7 +1172,7 @@ private fun ChecklistRow(phase: RunPhase, mark: StepMarks) {
             modifier = Modifier
                 .size(24.dp)
                 .semantics { contentDescription = markLabel },
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
+            transitionSpec = { motion.swapInPlace() },
             contentAlignment = Alignment.Center,
             label = "step mark",
         ) { shown ->
@@ -1488,8 +1488,8 @@ private fun ColumnScope.SlidingNotice(visible: Boolean, content: @Composable () 
     val motion = burkanMotion
     AnimatedVisibility(
         visible = visible,
-        enter = expandVertically(motion.settle()) + fadeIn(),
-        exit = shrinkVertically(motion.settle()) + fadeOut(),
+        enter = motion.expandInPlace(),
+        exit = motion.shrinkInPlace(),
     ) {
         Box(modifier = Modifier.padding(top = GroupGap)) { content() }
     }
