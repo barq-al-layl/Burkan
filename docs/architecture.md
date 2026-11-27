@@ -545,8 +545,8 @@ reachable through it.
   a user who already keeps it running, or runs a fork that starts it by itself. The default, and everything that
   was measured, is wireless debugging.
 - **`minSdk` 33.** The S23 shipped with Android 13, and it removes every pre-13 branch.
-- **English only.** Two styles over the same shared components, Material 3 Expressive and One UI, both in the
-  phone's own font. The style, the theme and the colour are chosen in Settings; the text size is the phone's.
+- **English only.** Two styles over the same shared components: Material 3 Expressive, set in Google Sans Flex,
+  which the app carries, and One UI, in the phone's own font. The style, the theme and the colour are chosen in Settings; the text size is the phone's.
 - **Apache-2.0.** `libadb-android`, offered under Apache-2.0 or GPL-3.0-or-later, is used under Apache-2.0. Its
   pairing helper `spake2-java` is LGPL-3.0, which a differently licensed app may link to as long as the library
   can be replaced; the app being open source, anyone can rebuild it with their own copy.

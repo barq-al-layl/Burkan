@@ -22,10 +22,10 @@ import com.materialkolor.material3.rememberDynamicColorScheme
  * The app's theme, in one of its two styles.
  *
  * As [AppStyle.Material] it is Material 3 Expressive with a scheme generated from [seedColor] under Material's 2026
- * colour spec, and Material's own type scale. As [AppStyle.OneUi] it follows One UI 8.5: the accents
- * still come from [seedColor], as the phone's own colour palette does, but the surfaces are One UI's greys and the
- * type scale is One UI's. Both styles are set in the phone's own font. Every appearance choice arrives as a
- * parameter; shapes are Material's own.
+ * colour spec, and Material's type scale set in Google Sans Flex, the face the app carries. As [AppStyle.OneUi] it
+ * follows One UI 8.5: the accents still come from [seedColor], as the phone's own colour palette does, but the
+ * surfaces are One UI's greys and the type scale is One UI's, in the phone's own font. Every appearance choice
+ * arrives as a parameter; shapes are Material's own.
  */
 @Composable
 fun BurkanTheme(
@@ -47,6 +47,7 @@ fun BurkanTheme(
                     isDark = isDarkTheme,
                     style = paletteStyle,
                     specVersion = ColorSpec.SpecVersion.SPEC_2026,
+                    typography = MaterialTypography,
                     content = content,
                 )
             }

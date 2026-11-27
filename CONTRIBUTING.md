@@ -395,8 +395,8 @@ Metro, one graph:
   - A click or a toggle goes inside the segment (`onClick`, `interaction`), so its ripple follows the corners.
 - **The look is tuned through preferences, not code.** `BurkanTheme` takes every appearance choice as a
   parameter: the scheme's inputs go to MaterialKolor's `DynamicMaterialExpressiveTheme`. The typeface is not a
-  preference, and the app carries none: both styles are set in the phone's own font, the Material style on
-  Material's own type scale and the One UI style on One UI's. The only defaults are those in
+  preference: the Material style is set in Google Sans Flex on `MaterialTypography`, and the One UI style in the
+  phone's own font on One UI's type scale. The only defaults are those in
   `SettingsStorage.Defaults`.
 - **The appearance preferences** are stored in `SettingsStorage` and edited in Settings:
 
@@ -423,10 +423,13 @@ Metro, one graph:
   sheet's content inside `BurkanSheetPreview`, so it is on the sheet's own colour.
   One option out of several is a `BurkanChoiceList` of radio segments and applies at once with the sheet left
   open.
-- **No font is bundled or downloaded.** Text is in the phone's own font, and what has to line up in columns, the
-  log's steps and the crash report, is in the phone's fixed-width one (`FontFamily.Monospace`). If a font is
-  ever added, it goes in `res/font` with an entry in `app/aboutlibraries/libraries/`, so it appears on the
-  licences screen.
+- **One font is bundled, and none is downloaded.** The Material style is set in Google Sans Flex, Material 3
+  Expressive's own face, carried as one variable file in `res/font` and set at each weight the scale asks for
+  (`designsystem/Typography.kt`): display and the larger headlines bold, titles semibold, labels medium, body
+  regular, and each emphasized style a step heavier. One UI keeps the phone's own font, which is part of its look.
+  What has to line up in columns, the log's steps and the crash report, is in the phone's fixed-width font
+  (`FontFamily.Monospace`) in both. A font has an entry in `app/aboutlibraries/libraries/`, with its licence in
+  `app/aboutlibraries/licenses/`, so it appears on the licences screen.
 - **English only.** One `res/values/strings.xml`. No user-facing string as a literal, in a composable or a
   ViewModel.
 - **Say it in fewer words.** If a word can go, it goes. In particular:
