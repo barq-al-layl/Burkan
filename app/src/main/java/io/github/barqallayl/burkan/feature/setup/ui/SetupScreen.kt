@@ -85,7 +85,7 @@ import io.github.barqallayl.burkan.designsystem.SeedColors
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.designsystem.burkanMotion
 import io.github.barqallayl.burkan.designsystem.component.BurkanButton
-import io.github.barqallayl.burkan.designsystem.component.BurkanIconBadge
+import io.github.barqallayl.burkan.designsystem.component.BurkanStatusMark
 import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
 import io.github.barqallayl.burkan.designsystem.component.BurkanPill
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegment
@@ -391,7 +391,7 @@ private fun DoneItem(finished: List<SetupStep>, count: Int) {
         count = count,
         headline = pluralStringResource(R.plurals.setup_steps_done, finished.size, finished.size),
         leading = {
-            BurkanIconBadge(
+            BurkanStatusMark(
                 MaterialSymbols.Outlined.Check,
                 tone = Tone.Good,
                 contentDescription = stringResource(R.string.setup_step_done),

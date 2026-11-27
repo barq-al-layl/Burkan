@@ -25,8 +25,8 @@ import io.github.barqallayl.burkan.core.ui.LocalCurrentYear
 import io.github.barqallayl.burkan.core.ui.durationText
 import io.github.barqallayl.burkan.core.ui.formatDateTime
 import io.github.barqallayl.burkan.core.ui.formatTime
-import io.github.barqallayl.burkan.designsystem.component.BurkanIconBadge
 import io.github.barqallayl.burkan.designsystem.component.BurkanPill
+import io.github.barqallayl.burkan.designsystem.component.BurkanStatusMark
 import io.github.barqallayl.burkan.designsystem.component.Tone
 import io.github.barqallayl.burkan.feature.log.model.RunLogEntry
 import io.github.barqallayl.burkan.feature.log.model.RunResult
@@ -50,12 +50,12 @@ val RunResult.icon: ImageVector
     }
 
 /**
- * A run's result as the round badge that leads its row. A result that wants attention is said in words too, in a pill
+ * A run's result as the mark that leads its row. A result that wants attention is said in words too, in a pill
  * beside the run's name; one that went as it should is said by the badge alone.
  */
 @Composable
 fun RunResultBadge(result: RunResult, modifier: Modifier = Modifier) {
-    BurkanIconBadge(result.icon, modifier = modifier, tone = result.tone)
+    BurkanStatusMark(result.icon, result.tone, modifier = modifier)
 }
 
 /** Whether a result is one to look at: it failed, was stopped, or was left for later. */

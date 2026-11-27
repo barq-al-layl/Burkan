@@ -448,6 +448,10 @@ Metro, one graph:
   copies of its own.
 - **Never colour alone** to carry meaning. Pair a status colour with an icon or a label: "Vulkan" and "OpenGL"
   are written out, not shown as green and red dots.
+- **Marks sit in Material's shapes** in the Material style (`designsystem/component/BurkanBadge.kt`): an icon
+  badge in a nine-sided cookie (`BurkanIconBadge`), an outcome, a run's result or a step done, in a soft burst on
+  its state's container (`BurkanStatusMark`). The shape follows what the mark stands for, never its state, which
+  the tone and the glyph say. One UI's marks are round.
 - **A state has colours of its own, never the accent.** Good and held up are generated as roles with containers
   (`designsystem/StatusColors.kt`, read through `burkanStatusColors`) from fixed seeds, One UI's own green and
   orange, at the tones of Material's error role, so they do not change with the seed or palette style the user

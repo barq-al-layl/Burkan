@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -20,6 +22,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.graphics.shapes.RoundedPolygon
+import io.github.barqallayl.burkan.designsystem.AppStyle
+import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 import io.github.barqallayl.burkan.designsystem.burkanStatusColors
 
 /**
@@ -54,7 +59,12 @@ val Tone.colors: ToneColors
         )
     }
 
-/** An icon in a round, tinted badge: the leading mark of a row, or, larger, of a card. */
+/**
+ * An icon in a tinted badge: the leading mark of a row, or, larger, of a card. In the Material style it sits in one
+ * of Material's expressive [shape]s, a nine-sided cookie unless told otherwise; One UI's badges are round. Choose the
+ * shape by what the badge stands for, never by its state: the [tone] says the state, and the shape stays the same
+ * when the state changes.
+ */
 @Composable
 fun BurkanIconBadge(
     icon: ImageVector,
@@ -62,12 +72,14 @@ fun BurkanIconBadge(
     tone: Tone = Tone.Neutral,
     size: Dp = 40.dp,
     contentDescription: String? = null,
+    shape: RoundedPolygon = MaterialShapes.Cookie9Sided,
 ) {
     val colors = tone.colors
+    val fill = if (LocalAppStyle.current == AppStyle.OneUi) CircleShape else shape.toShape()
     Box(
         modifier = modifier
             .size(size)
-            .background(colors.container, CircleShape),
+            .background(colors.container, fill),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -77,6 +89,22 @@ fun BurkanIconBadge(
             tint = colors.content,
         )
     }
+}
+
+/**
+ * An outcome: a run's result, a step done. Its glyph sits in a burst of the state's container, Material's shape for
+ * something reached, in the Material style, and in a circle in One UI. The glyph differs with the state too: never
+ * colour alone.
+ */
+@Composable
+fun BurkanStatusMark(
+    icon: ImageVector,
+    tone: Tone,
+    modifier: Modifier = Modifier,
+    size: Dp = 40.dp,
+    contentDescription: String? = null,
+) {
+    BurkanIconBadge(icon, modifier, tone, size, contentDescription, shape = MaterialShapes.SoftBurst)
 }
 
 /** A word or a number in a small pill: a count, a value, a result. */
