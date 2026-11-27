@@ -28,9 +28,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
-import com.composables.icons.tabler.Tabler
-import com.composables.icons.tabler.outline.Share
-import com.composables.icons.tabler.outline.X
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Close
+import com.composables.icons.materialsymbols.outlined.Share
 import io.github.barqallayl.burkan.R
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.ThemeMode
@@ -79,7 +79,7 @@ fun CrashScreen(
                 appBar = appBar,
                 contentScroll = { scrollState.value },
                 actions = {
-                    BurkanIconButton(Tabler.Outline.X, stringResource(R.string.crash_close), onClose)
+                    BurkanIconButton(MaterialSymbols.Outlined.Close, stringResource(R.string.crash_close), onClose)
                 },
             )
         },
@@ -105,7 +105,7 @@ fun CrashScreen(
                     enabled = report != null,
                 ) {
                     Icon(
-                        Tabler.Outline.Share,
+                        MaterialSymbols.Outlined.Share,
                         contentDescription = null,
                         modifier = Modifier.size(ButtonDefaults.iconSizeFor(ActionHeight)),
                     )

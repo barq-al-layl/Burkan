@@ -5,17 +5,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -32,48 +33,47 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
-import com.composables.icons.tabler.Tabler
-import com.composables.icons.tabler.outline.AlertCircle
-import com.composables.icons.tabler.outline.ChevronRight
-import com.composables.icons.tabler.outline.ExternalLink
-import com.composables.icons.tabler.outline.FileText
-import com.composables.icons.tabler.outline.License
-import com.composables.icons.tabler.outline.Search
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Description
+import com.composables.icons.materialsymbols.outlined.Error
+import com.composables.icons.materialsymbols.outlined.License
+import com.composables.icons.materialsymbols.outlined.Open_in_new
+import com.composables.icons.materialsymbols.outlined.Search
 import com.mikepenz.aboutlibraries.Libs
 import com.mikepenz.aboutlibraries.entity.Library
 import com.mikepenz.aboutlibraries.entity.License
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import io.github.barqallayl.burkan.designsystem.component.BurkanSegment
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import io.github.barqallayl.burkan.R
 import io.github.barqallayl.burkan.core.model.messageRes
 import io.github.barqallayl.burkan.core.navigation.LocalNavigator
-import io.github.barqallayl.burkan.designsystem.component.FloatingSearchRoom
-import io.github.barqallayl.burkan.designsystem.component.BurkanFloatingSearch
-import io.github.barqallayl.burkan.designsystem.component.scrolledPx
-import io.github.barqallayl.burkan.designsystem.component.listInset
-import io.github.barqallayl.burkan.designsystem.component.rememberBurkanAppBar
-import io.github.barqallayl.burkan.designsystem.component.listTop
-import io.github.barqallayl.burkan.designsystem.component.topBarScroll
-import io.github.barqallayl.burkan.designsystem.component.oneUiScrollFade
-import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
-import io.github.barqallayl.burkan.designsystem.component.BurkanSheetPreview
-import io.github.barqallayl.burkan.designsystem.component.glassSource
-import io.github.barqallayl.burkan.designsystem.component.readableWidth
 import io.github.barqallayl.burkan.designsystem.AppStyle
+import io.github.barqallayl.burkan.designsystem.BurkanIcons
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 import io.github.barqallayl.burkan.designsystem.component.BurkanBottomSheet
+import io.github.barqallayl.burkan.designsystem.component.BurkanFloatingSearch
+import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
 import io.github.barqallayl.burkan.designsystem.component.BurkanMessage
 import io.github.barqallayl.burkan.designsystem.component.BurkanPill
 import io.github.barqallayl.burkan.designsystem.component.BurkanSearchField
+import io.github.barqallayl.burkan.designsystem.component.BurkanSegment
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegmentItem
 import io.github.barqallayl.burkan.designsystem.component.BurkanSheetActions
 import io.github.barqallayl.burkan.designsystem.component.BurkanSheetHeader
+import io.github.barqallayl.burkan.designsystem.component.BurkanSheetPreview
+import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
+import io.github.barqallayl.burkan.designsystem.component.FloatingSearchRoom
 import io.github.barqallayl.burkan.designsystem.component.GroupGap
 import io.github.barqallayl.burkan.designsystem.component.ScreenMargin
 import io.github.barqallayl.burkan.designsystem.component.SegmentGap
 import io.github.barqallayl.burkan.designsystem.component.Tone
+import io.github.barqallayl.burkan.designsystem.component.glassSource
+import io.github.barqallayl.burkan.designsystem.component.listInset
+import io.github.barqallayl.burkan.designsystem.component.listTop
+import io.github.barqallayl.burkan.designsystem.component.oneUiScrollFade
+import io.github.barqallayl.burkan.designsystem.component.readableWidth
+import io.github.barqallayl.burkan.designsystem.component.rememberBurkanAppBar
+import io.github.barqallayl.burkan.designsystem.component.scrolledPx
+import io.github.barqallayl.burkan.designsystem.component.topBarScroll
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewWrapper
 import io.github.barqallayl.burkan.feature.settings.model.SettingsError
@@ -124,7 +124,7 @@ private fun LicencesContent(state: LicencesState, onBack: () -> Unit) {
         val error = state.error
         if (error != null) {
             BurkanMessage(
-                icon = Tabler.Outline.AlertCircle,
+                icon = MaterialSymbols.Outlined.Error,
                 title = stringResource(R.string.licences_failed_title),
                 text = stringResource(error.messageRes()),
                 modifier = Modifier.padding(innerPadding),
@@ -140,7 +140,7 @@ private fun LicencesContent(state: LicencesState, onBack: () -> Unit) {
             }
         } else if (libraries.libraries.isEmpty()) {
             BurkanMessage(
-                icon = Tabler.Outline.License,
+                icon = MaterialSymbols.Outlined.License,
                 title = stringResource(R.string.licences_empty_title),
                 text = stringResource(R.string.licences_empty_text),
                 modifier = Modifier.padding(innerPadding),
@@ -182,7 +182,7 @@ private fun LicencesContent(state: LicencesState, onBack: () -> Unit) {
                     if (found.isEmpty()) {
                         item {
                             BurkanMessage(
-                                icon = Tabler.Outline.Search,
+                                icon = MaterialSymbols.Outlined.Search,
                                 title = stringResource(R.string.exclusions_none_found_title),
                                 text = stringResource(
                                     R.string.exclusions_none_found_text,
@@ -203,7 +203,7 @@ private fun LicencesContent(state: LicencesState, onBack: () -> Unit) {
                             onClick = { opened = library },
                             trailing = {
                                 Icon(
-                                    Tabler.Outline.ChevronRight,
+                                    BurkanIcons.Next,
                                     contentDescription = null,
                                 )
                             },
@@ -331,10 +331,10 @@ private fun LibrarySheet(library: Library) {
                 modifier = Modifier.padding(top = 4.dp),
                 dismiss = website?.let { stringResource(R.string.licences_open_website) },
                 onDismiss = { website?.let(uriHandler::openIfPossible) },
-                dismissIcon = Tabler.Outline.ExternalLink,
+                dismissIcon = MaterialSymbols.Outlined.Open_in_new,
                 confirm = licence?.let { stringResource(R.string.licences_open_licence) },
                 onConfirm = { licence?.let(uriHandler::openIfPossible) },
-                confirmIcon = Tabler.Outline.FileText,
+                confirmIcon = MaterialSymbols.Outlined.Description,
             )
         }
     }

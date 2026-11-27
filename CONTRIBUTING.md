@@ -98,7 +98,7 @@ One UI cannot be tested without the device.
 | Settings storage | DataStore Preferences |
 | Secret storage | KSafe |
 | Logging | Kermit |
-| Icons | Tabler outline (`com.composables:icons-tabler-outline-cmp`) |
+| Icons | Material Symbols outlined (`com.composables:icons-material-symbols-outlined-cmp`) |
 | Blur | Haze (`dev.chrisbanes.haze:haze`, `haze-blur`), for the Material style's frosted bars |
 | ADB client | `libadb-android` with Conscrypt |
 | Shizuku client | `dev.rikka.shizuku:api` and `provider`, through a user service declared in AIDL |
@@ -442,8 +442,10 @@ Metro, one graph:
   - To send the user to a setting, give a button that opens it, rather than a path in words. Where no button can
     go, as in the Log, name the screen, not every step to it.
 - Use `start`/`end`, never `left`/`right`.
-- **Icons are Tabler outline**, in both styles and in the top bars too. Do not hand-roll a vector the set has.
-  Anything that points — back, a chevron, an arrow — is `Icons.AutoMirrored.Outlined.*`.
+- **Icons are Material Symbols outlined** (`MaterialSymbols.Outlined.*`), in both styles and in the top bars too.
+  Do not hand-roll a vector the set has. Anything that points, back, a chevron, an undo, comes from `BurkanIcons`
+  (`designsystem/BurkanIcons.kt`), where each is mirrored once for a right-to-left layout: the set has no mirrored
+  copies of its own.
 - **Never colour alone** to carry meaning. Pair a status colour with an icon or a label: "Vulkan" and "OpenGL"
   are written out, not shown as green and red dots.
 - **Status colours are fixed, not generated**, because the Material scheme follows a seed the user chooses. They

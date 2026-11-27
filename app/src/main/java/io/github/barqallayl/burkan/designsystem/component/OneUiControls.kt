@@ -43,9 +43,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
-import com.composables.icons.tabler.Tabler
-import com.composables.icons.tabler.outline.Search
-import com.composables.icons.tabler.outline.X
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Close
+import com.composables.icons.materialsymbols.outlined.Search
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 
@@ -127,7 +127,7 @@ fun BurkanFloatingSearch(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
-                    Tabler.Outline.Search,
+                    MaterialSymbols.Outlined.Search,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -160,7 +160,7 @@ fun BurkanFloatingSearch(
                 if (query.isNotEmpty()) {
                     IconButton(onClick = { onSearch("") }) {
                         Icon(
-                            Tabler.Outline.X,
+                            MaterialSymbols.Outlined.Close,
                             contentDescription = clearLabel,
                         )
                     }

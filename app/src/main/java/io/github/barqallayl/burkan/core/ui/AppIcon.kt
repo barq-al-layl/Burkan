@@ -10,8 +10,8 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
-import com.composables.icons.tabler.Tabler
-import com.composables.icons.tabler.outline.Apps
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Apps
 import io.github.barqallayl.burkan.core.shell.PackageName
 
 /**
@@ -39,7 +39,7 @@ fun AppIcon(packageName: PackageName, icon: IconLoader) {
         Image(loaded, contentDescription = null, modifier = Modifier.size(40.dp))
     } else {
         Icon(
-            Tabler.Outline.Apps,
+            MaterialSymbols.Outlined.Apps,
             contentDescription = null,
             modifier = Modifier
                 .size(40.dp)

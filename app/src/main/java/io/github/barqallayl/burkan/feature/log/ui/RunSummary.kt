@@ -1,9 +1,5 @@
 package io.github.barqallayl.burkan.feature.log.ui
 
-import io.github.barqallayl.burkan.core.model.AppErrorType
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import io.github.barqallayl.burkan.core.ui.formatTime
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -15,16 +11,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
-import com.composables.icons.tabler.Tabler
-import com.composables.icons.tabler.outline.Ban
-import com.composables.icons.tabler.outline.Check
-import com.composables.icons.tabler.outline.Clock
-import com.composables.icons.tabler.outline.X
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Block
+import com.composables.icons.materialsymbols.outlined.Check
+import com.composables.icons.materialsymbols.outlined.Close
+import com.composables.icons.materialsymbols.outlined.Schedule
 import io.github.barqallayl.burkan.R
+import io.github.barqallayl.burkan.core.model.AppErrorType
 import io.github.barqallayl.burkan.core.ui.LocalCurrentYear
 import io.github.barqallayl.burkan.core.ui.durationText
 import io.github.barqallayl.burkan.core.ui.formatDateTime
+import io.github.barqallayl.burkan.core.ui.formatTime
 import io.github.barqallayl.burkan.designsystem.component.BurkanIconBadge
 import io.github.barqallayl.burkan.designsystem.component.BurkanPill
 import io.github.barqallayl.burkan.designsystem.component.Tone
@@ -43,10 +43,10 @@ val RunResult.tone: Tone
 
 val RunResult.icon: ImageVector
     get() = when (this) {
-        RunResult.Succeeded, RunResult.AlreadyApplied -> Tabler.Outline.Check
-        RunResult.Postponed -> Tabler.Outline.Clock
-        RunResult.Failed -> Tabler.Outline.X
-        RunResult.Cancelled -> Tabler.Outline.Ban
+        RunResult.Succeeded, RunResult.AlreadyApplied -> MaterialSymbols.Outlined.Check
+        RunResult.Postponed -> MaterialSymbols.Outlined.Schedule
+        RunResult.Failed -> MaterialSymbols.Outlined.Close
+        RunResult.Cancelled -> MaterialSymbols.Outlined.Block
     }
 
 /**

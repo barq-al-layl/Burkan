@@ -28,13 +28,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Scaffold
@@ -50,10 +50,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.PreviewWrapper
@@ -62,18 +64,20 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import com.composables.icons.tabler.Tabler
-import com.composables.icons.tabler.outline.AlertCircle
-import com.composables.icons.tabler.outline.Check
-import com.composables.icons.tabler.outline.Devices
-import com.composables.icons.tabler.outline.WifiOff
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Check
+import com.composables.icons.materialsymbols.outlined.Devices
+import com.composables.icons.materialsymbols.outlined.Error
+import com.composables.icons.materialsymbols.outlined.Wifi_off
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import io.github.barqallayl.burkan.R
 import io.github.barqallayl.burkan.core.model.AppError
 import io.github.barqallayl.burkan.core.model.ShellBackend
 import io.github.barqallayl.burkan.core.model.messageRes
+import io.github.barqallayl.burkan.core.navigation.LocalNavigator
 import io.github.barqallayl.burkan.core.ui.buildNumberIntent
 import io.github.barqallayl.burkan.core.ui.openSettings
+import io.github.barqallayl.burkan.core.ui.rememberPermissionRequest
 import io.github.barqallayl.burkan.core.ui.wirelessDebuggingIntent
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
@@ -82,6 +86,7 @@ import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.designsystem.burkanMotion
 import io.github.barqallayl.burkan.designsystem.component.BurkanButton
 import io.github.barqallayl.burkan.designsystem.component.BurkanIconBadge
+import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
 import io.github.barqallayl.burkan.designsystem.component.BurkanPill
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegment
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegmentItem
@@ -111,18 +116,13 @@ import io.github.barqallayl.burkan.feature.connection.data.shizukuAppPackage
 import io.github.barqallayl.burkan.feature.connection.model.ConnectionError
 import io.github.barqallayl.burkan.feature.connection.model.PairingError
 import io.github.barqallayl.burkan.feature.connection.rememberLocalNetworkRequest
+import io.github.barqallayl.burkan.feature.settings.model.About
+import io.github.barqallayl.burkan.feature.settings.ui.openIfPossible
 import io.github.barqallayl.burkan.feature.setup.model.SetupError
 import io.github.barqallayl.burkan.feature.setup.model.SetupStep
 import io.github.barqallayl.burkan.feature.setup.model.movesOnByItself
-import io.github.barqallayl.burkan.core.navigation.LocalNavigator
-import io.github.barqallayl.burkan.core.ui.rememberPermissionRequest
 import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
-import io.github.barqallayl.burkan.feature.settings.ui.openIfPossible
-import io.github.barqallayl.burkan.feature.settings.model.About
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.foundation.layout.offset
 
 @Composable
 fun SetupScreen() {
@@ -392,7 +392,7 @@ private fun DoneItem(finished: List<SetupStep>, count: Int) {
         headline = pluralStringResource(R.plurals.setup_steps_done, finished.size, finished.size),
         leading = {
             BurkanIconBadge(
-                Tabler.Outline.Check,
+                MaterialSymbols.Outlined.Check,
                 tone = Tone.Good,
                 contentDescription = stringResource(R.string.setup_step_done),
             )
@@ -413,7 +413,7 @@ private fun OtherModelNotice() {
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Icon(
-                Tabler.Outline.Devices,
+                MaterialSymbols.Outlined.Devices,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
             )
@@ -595,7 +595,7 @@ private fun CurrentStepDetail(
                 exit = shrinkVertically(motion.move(), shrinkTowards = Alignment.Top) + fadeOut(motion.vanish()),
             ) {
                 Row(modifier = Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Tabler.Outline.WifiOff, contentDescription = null)
+                    Icon(MaterialSymbols.Outlined.Wifi_off, contentDescription = null)
                     Text(stringResource(R.string.setup_no_wifi), style = emphasizedBody)
                 }
             }
@@ -665,7 +665,7 @@ private fun SetupState.detail(step: SetupStep): StepDetail = when {
 @Composable
 private fun Met(step: SetupStep, onDone: (() -> Unit)?) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(Tabler.Outline.Check, contentDescription = null)
+        Icon(MaterialSymbols.Outlined.Check, contentDescription = null)
         Text(stringResource(step.met), style = emphasizedBody)
     }
     if (onDone != null) BurkanButton(onClick = onDone) { Text(stringResource(R.string.setup_done_action)) }
@@ -707,7 +707,7 @@ private fun PairAction(number: Int, text: String, isDone: Boolean, content: @Com
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(modifier = Modifier.size(20.dp), contentAlignment = Alignment.Center) {
             if (isDone) {
-                Icon(Tabler.Outline.Check, contentDescription = stringResource(R.string.setup_step_done))
+                Icon(MaterialSymbols.Outlined.Check, contentDescription = stringResource(R.string.setup_step_done))
             } else {
                 Text(
                     number.toString(),
@@ -740,7 +740,7 @@ private fun Progress(label: String) {
 private fun FailureWithRetry(error: AppError, onRetry: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(
-            Tabler.Outline.AlertCircle,
+            MaterialSymbols.Outlined.Error,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.error,
         )

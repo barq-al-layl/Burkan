@@ -1,15 +1,7 @@
 package io.github.barqallayl.burkan.feature.settings.ui
 
-import androidx.compose.runtime.remember
-import androidx.compose.foundation.background
-import io.github.barqallayl.burkan.designsystem.isDark
-import com.materialkolor.ktx.rememberDynamicScheme
-import com.materialkolor.dynamiccolor.ColorSpec
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,20 +13,22 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.Icon
-import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -43,26 +37,29 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.PreviewWrapper
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.composables.icons.tabler.Tabler
-import com.composables.icons.tabler.outline.Apps
-import com.composables.icons.tabler.outline.BrandGithub
-import com.composables.icons.tabler.outline.Brush
-import com.composables.icons.tabler.outline.Bug
-import com.composables.icons.tabler.outline.Check
-import com.composables.icons.tabler.outline.ColorSwatch
-import com.composables.icons.tabler.outline.InfoCircle
-import com.composables.icons.tabler.outline.License
-import com.composables.icons.tabler.outline.Palette
-import com.composables.icons.tabler.outline.Power
-import com.composables.icons.tabler.outline.Refresh
-import com.composables.icons.tabler.outline.Scale
-import com.composables.icons.tabler.outline.SunMoon
-import com.composables.icons.tabler.outline.Terminal
-import com.composables.icons.tabler.outline.PlugConnected
-import com.composables.icons.tabler.outline.WifiOff
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Apps
+import com.composables.icons.materialsymbols.outlined.Balance
+import com.composables.icons.materialsymbols.outlined.Brightness_6
+import com.composables.icons.materialsymbols.outlined.Brush
+import com.composables.icons.materialsymbols.outlined.Bug_report
+import com.composables.icons.materialsymbols.outlined.Check
+import com.composables.icons.materialsymbols.outlined.Code
+import com.composables.icons.materialsymbols.outlined.Format_paint
+import com.composables.icons.materialsymbols.outlined.Info
+import com.composables.icons.materialsymbols.outlined.License
+import com.composables.icons.materialsymbols.outlined.Palette
+import com.composables.icons.materialsymbols.outlined.Plug_connect
+import com.composables.icons.materialsymbols.outlined.Power_settings_new
+import com.composables.icons.materialsymbols.outlined.Refresh
+import com.composables.icons.materialsymbols.outlined.Terminal
+import com.composables.icons.materialsymbols.outlined.Wifi_off
+import com.materialkolor.dynamiccolor.ColorSpec
+import com.materialkolor.ktx.rememberDynamicScheme
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import io.github.barqallayl.burkan.Appearance
 import io.github.barqallayl.burkan.R
@@ -72,36 +69,38 @@ import io.github.barqallayl.burkan.core.navigation.LicencesRoute
 import io.github.barqallayl.burkan.core.navigation.LocalNavigator
 import io.github.barqallayl.burkan.core.storage.SettingsStorage
 import io.github.barqallayl.burkan.designsystem.AppStyle
+import io.github.barqallayl.burkan.designsystem.BurkanIcons
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 import io.github.barqallayl.burkan.designsystem.PaletteStyles
 import io.github.barqallayl.burkan.designsystem.SeedColors
 import io.github.barqallayl.burkan.designsystem.ThemeMode
-import io.github.barqallayl.burkan.designsystem.component.listInset
-import io.github.barqallayl.burkan.designsystem.component.accentTextColor
-import io.github.barqallayl.burkan.designsystem.component.rememberBurkanAppBar
-import io.github.barqallayl.burkan.designsystem.component.listTop
-import io.github.barqallayl.burkan.designsystem.component.topBarScroll
-import io.github.barqallayl.burkan.designsystem.component.oneUiScrollFade
 import io.github.barqallayl.burkan.designsystem.component.BurkanBottomSheet
-import io.github.barqallayl.burkan.designsystem.component.BurkanConfirm
-import io.github.barqallayl.burkan.designsystem.resolved
 import io.github.barqallayl.burkan.designsystem.component.BurkanChoiceList
+import io.github.barqallayl.burkan.designsystem.component.BurkanConfirm
+import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
 import io.github.barqallayl.burkan.designsystem.component.BurkanPill
 import io.github.barqallayl.burkan.designsystem.component.BurkanSectionTitle
-import io.github.barqallayl.burkan.designsystem.component.BurkanSheetPreview
-import io.github.barqallayl.burkan.designsystem.component.glassSource
-import io.github.barqallayl.burkan.designsystem.component.readableWidth
-import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
-import io.github.barqallayl.burkan.designsystem.component.OneUiSwitch
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegmentItem
+import io.github.barqallayl.burkan.designsystem.component.BurkanSheetPreview
+import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
 import io.github.barqallayl.burkan.designsystem.component.GroupGap
+import io.github.barqallayl.burkan.designsystem.component.OneUiSwitch
 import io.github.barqallayl.burkan.designsystem.component.ScreenMargin
 import io.github.barqallayl.burkan.designsystem.component.SegmentedColumn
+import io.github.barqallayl.burkan.designsystem.component.accentTextColor
+import io.github.barqallayl.burkan.designsystem.component.glassSource
+import io.github.barqallayl.burkan.designsystem.component.listInset
+import io.github.barqallayl.burkan.designsystem.component.listTop
+import io.github.barqallayl.burkan.designsystem.component.oneUiScrollFade
+import io.github.barqallayl.burkan.designsystem.component.readableWidth
+import io.github.barqallayl.burkan.designsystem.component.rememberBurkanAppBar
+import io.github.barqallayl.burkan.designsystem.component.topBarScroll
+import io.github.barqallayl.burkan.designsystem.isDark
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewTheme
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewWrapper
 import io.github.barqallayl.burkan.designsystem.preview.LargeFontScale
-import androidx.compose.ui.platform.LocalDensity
+import io.github.barqallayl.burkan.designsystem.resolved
 import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
 
@@ -239,7 +238,7 @@ private fun ApplyingItems(values: SettingsValues, actions: SettingsActions) {
     SwitchItem(
         index = 0,
         count = APPLYING_ITEMS,
-        icon = Tabler.Outline.Power,
+        icon = MaterialSymbols.Outlined.Power_settings_new,
         title = R.string.settings_apply_on_boot,
         text = if (shizuku) R.string.settings_apply_on_boot_shizuku_text else R.string.settings_apply_on_boot_text,
         checked = values.applyOnBoot,
@@ -258,7 +257,7 @@ private fun ConnectionItems(values: SettingsValues, actions: SettingsActions) {
     ChoiceItem(
         index = 0,
         count = count,
-        icon = Tabler.Outline.Terminal,
+        icon = MaterialSymbols.Outlined.Terminal,
         title = R.string.settings_connection,
         value = stringResource(
             if (shizuku) R.string.settings_connection_shizuku else R.string.settings_connection_wireless_debugging,
@@ -269,7 +268,7 @@ private fun ConnectionItems(values: SettingsValues, actions: SettingsActions) {
         SwitchItem(
             index = 1,
             count = count,
-            icon = Tabler.Outline.WifiOff,
+            icon = MaterialSymbols.Outlined.Wifi_off,
             title = R.string.settings_turn_off_wireless_debugging,
             text = R.string.settings_turn_off_wireless_debugging_text,
             checked = values.turnOffWirelessDebugging,
@@ -279,7 +278,7 @@ private fun ConnectionItems(values: SettingsValues, actions: SettingsActions) {
     SwitchItem(
         index = count - 2,
         count = count,
-        icon = Tabler.Outline.PlugConnected,
+        icon = MaterialSymbols.Outlined.Plug_connect,
         title = R.string.settings_external_triggers,
         text = R.string.settings_external_triggers_text,
         checked = values.allowExternalTriggers,
@@ -294,7 +293,7 @@ private fun ConnectionItems(values: SettingsValues, actions: SettingsActions) {
             if (shizuku) R.string.settings_redo_setup_shizuku_text else R.string.settings_redo_setup_text,
         ),
         onClick = { actions.onShow(SettingsDialog.RedoSetup) },
-        leading = { Icon(Tabler.Outline.Refresh, contentDescription = null) },
+        leading = { Icon(MaterialSymbols.Outlined.Refresh, contentDescription = null) },
     )
 }
 
@@ -317,7 +316,7 @@ private fun ExclusionsItem(index: Int, count: Int, values: SettingsValues, actio
         },
         supportingColor = valueColor,
         onClick = actions.onOpenExclusions,
-        leading = { Icon(Tabler.Outline.Apps, contentDescription = null) },
+        leading = { Icon(MaterialSymbols.Outlined.Apps, contentDescription = null) },
         // The count is in the line under the name; a second copy of it at the end would say nothing new.
         trailing = { Chevron() },
     )
@@ -337,7 +336,7 @@ private fun AppearanceItems(appearance: Appearance, actions: SettingsActions) {
     val rows = buildList {
         add(
             AppearanceRow(
-                Tabler.Outline.Brush,
+                MaterialSymbols.Outlined.Brush,
                 R.string.settings_style,
                 stringResource(appearance.appStyle.label),
                 SettingsDialog.Style,
@@ -345,7 +344,7 @@ private fun AppearanceItems(appearance: Appearance, actions: SettingsActions) {
         )
         add(
             AppearanceRow(
-                Tabler.Outline.SunMoon,
+                MaterialSymbols.Outlined.Brightness_6,
                 R.string.settings_theme,
                 stringResource(appearance.themeMode.label),
                 SettingsDialog.ThemeMode,
@@ -353,7 +352,7 @@ private fun AppearanceItems(appearance: Appearance, actions: SettingsActions) {
         )
         add(
             AppearanceRow(
-                icon = Tabler.Outline.Palette,
+                icon = MaterialSymbols.Outlined.Palette,
                 title = R.string.settings_seed_color,
                 value = stringResource(appearance.seedColor.label),
                 dialog = SettingsDialog.SeedColor,
@@ -364,7 +363,7 @@ private fun AppearanceItems(appearance: Appearance, actions: SettingsActions) {
         if (appearance.appStyle == AppStyle.Material) {
             add(
                 AppearanceRow(
-                    Tabler.Outline.ColorSwatch,
+                    MaterialSymbols.Outlined.Format_paint,
                     R.string.settings_palette_style,
                     stringResource(appearance.paletteStyle.label),
                     SettingsDialog.PaletteStyle,
@@ -388,7 +387,7 @@ private fun AboutItems(version: String, actions: SettingsActions) {
         count = ABOUT_ITEMS,
         headline = stringResource(R.string.settings_report_problem),
         onClick = actions.onReportProblem,
-        leading = { Icon(Tabler.Outline.Bug, contentDescription = null) },
+        leading = { Icon(MaterialSymbols.Outlined.Bug_report, contentDescription = null) },
         trailing = { Chevron() },
     )
     BurkanSegmentItem(
@@ -396,7 +395,7 @@ private fun AboutItems(version: String, actions: SettingsActions) {
         count = ABOUT_ITEMS,
         headline = stringResource(R.string.settings_source),
         onClick = actions.onOpenSource,
-        leading = { Icon(Tabler.Outline.BrandGithub, contentDescription = null) },
+        leading = { Icon(MaterialSymbols.Outlined.Code, contentDescription = null) },
         trailing = { Chevron() },
     )
     BurkanSegmentItem(
@@ -404,7 +403,7 @@ private fun AboutItems(version: String, actions: SettingsActions) {
         count = ABOUT_ITEMS,
         headline = stringResource(R.string.settings_licence),
         onClick = actions.onOpenLicence,
-        leading = { Icon(Tabler.Outline.Scale, contentDescription = null) },
+        leading = { Icon(MaterialSymbols.Outlined.Balance, contentDescription = null) },
         trailing = { Chevron() },
     )
     BurkanSegmentItem(
@@ -412,14 +411,14 @@ private fun AboutItems(version: String, actions: SettingsActions) {
         count = ABOUT_ITEMS,
         headline = stringResource(R.string.settings_licences),
         onClick = actions.onOpenLicences,
-        leading = { Icon(Tabler.Outline.License, contentDescription = null) },
+        leading = { Icon(MaterialSymbols.Outlined.License, contentDescription = null) },
         trailing = { Chevron() },
     )
     BurkanSegmentItem(
         index = 4,
         count = ABOUT_ITEMS,
         headline = stringResource(R.string.settings_version),
-        leading = { Icon(Tabler.Outline.InfoCircle, contentDescription = null) },
+        leading = { Icon(MaterialSymbols.Outlined.Info, contentDescription = null) },
         // A value that only informs is a row's trailing text in Material. One UI keeps its pill.
         trailing = {
             if (LocalAppStyle.current == AppStyle.OneUi) BurkanPill(version) else TrailingValue(version)
@@ -614,7 +613,7 @@ private fun SwitchItem(
                     thumbContent = {
                         if (checked) {
                             Icon(
-                                Tabler.Outline.Check,
+                                MaterialSymbols.Outlined.Check,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp),
                             )
@@ -696,7 +695,7 @@ private val VALUE_MAX_WIDTH = 150.dp
 @Composable
 private fun Chevron() {
     if (LocalAppStyle.current == AppStyle.OneUi) return
-    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null)
+    Icon(BurkanIcons.Next, contentDescription = null)
 }
 
 private const val APPLYING_ITEMS = 2

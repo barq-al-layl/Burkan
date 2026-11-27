@@ -3,13 +3,13 @@ package io.github.barqallayl.burkan.feature.settings.ui
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,7 +23,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -40,12 +39,12 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
-import com.composables.icons.tabler.Tabler
-import com.composables.icons.tabler.outline.AlertCircle
-import com.composables.icons.tabler.outline.Apps
-import com.composables.icons.tabler.outline.Lock
-import com.composables.icons.tabler.outline.Search
-import com.composables.icons.tabler.outline.ShieldCheck
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Apps
+import com.composables.icons.materialsymbols.outlined.Error
+import com.composables.icons.materialsymbols.outlined.Lock
+import com.composables.icons.materialsymbols.outlined.Search
+import com.composables.icons.materialsymbols.outlined.Verified_user
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import io.github.barqallayl.burkan.R
 import io.github.barqallayl.burkan.core.model.messageRes
@@ -53,36 +52,37 @@ import io.github.barqallayl.burkan.core.navigation.LocalNavigator
 import io.github.barqallayl.burkan.core.shell.PackageName
 import io.github.barqallayl.burkan.core.ui.AppIcon
 import io.github.barqallayl.burkan.core.ui.IconLoader
-import io.github.barqallayl.burkan.designsystem.SeedColors
-import io.github.barqallayl.burkan.designsystem.preview.LargeFontScale
-import io.github.barqallayl.burkan.designsystem.ThemeMode
-import io.github.barqallayl.burkan.designsystem.component.FloatingSearchRoom
-import io.github.barqallayl.burkan.designsystem.component.BurkanFloatingSearch
-import io.github.barqallayl.burkan.designsystem.component.scrolledPx
-import io.github.barqallayl.burkan.designsystem.component.listInset
-import io.github.barqallayl.burkan.designsystem.component.rememberBurkanAppBar
-import io.github.barqallayl.burkan.designsystem.component.listTop
-import io.github.barqallayl.burkan.designsystem.component.topBarScroll
-import io.github.barqallayl.burkan.designsystem.component.oneUiScrollFade
-import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
-import io.github.barqallayl.burkan.designsystem.component.BurkanTonalButton
-import io.github.barqallayl.burkan.designsystem.component.glassSource
-import io.github.barqallayl.burkan.designsystem.component.readableWidth
+import io.github.barqallayl.burkan.designsystem.SeedColors
+import io.github.barqallayl.burkan.designsystem.ThemeMode
+import io.github.barqallayl.burkan.designsystem.component.BurkanFloatingSearch
 import io.github.barqallayl.burkan.designsystem.component.BurkanIconBadge
+import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
 import io.github.barqallayl.burkan.designsystem.component.BurkanMessage
 import io.github.barqallayl.burkan.designsystem.component.BurkanSearchField
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegment
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegmentItem
+import io.github.barqallayl.burkan.designsystem.component.BurkanTonalButton
+import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
+import io.github.barqallayl.burkan.designsystem.component.FloatingSearchRoom
 import io.github.barqallayl.burkan.designsystem.component.GroupGap
 import io.github.barqallayl.burkan.designsystem.component.ScreenMargin
 import io.github.barqallayl.burkan.designsystem.component.SegmentGap
-import io.github.barqallayl.burkan.designsystem.component.bleedsToScreenEdges
 import io.github.barqallayl.burkan.designsystem.component.Tone
+import io.github.barqallayl.burkan.designsystem.component.bleedsToScreenEdges
+import io.github.barqallayl.burkan.designsystem.component.glassSource
+import io.github.barqallayl.burkan.designsystem.component.listInset
+import io.github.barqallayl.burkan.designsystem.component.listTop
+import io.github.barqallayl.burkan.designsystem.component.oneUiScrollFade
+import io.github.barqallayl.burkan.designsystem.component.readableWidth
+import io.github.barqallayl.burkan.designsystem.component.rememberBurkanAppBar
+import io.github.barqallayl.burkan.designsystem.component.scrolledPx
+import io.github.barqallayl.burkan.designsystem.component.topBarScroll
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewTheme
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewWrapper
+import io.github.barqallayl.burkan.designsystem.preview.LargeFontScale
 import io.github.barqallayl.burkan.feature.apply.data.FullApplyPlan
 import io.github.barqallayl.burkan.feature.settings.model.AppFilter
 import io.github.barqallayl.burkan.feature.settings.model.AppList
@@ -180,7 +180,7 @@ private fun ExclusionsContent(
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            BurkanIconBadge(Tabler.Outline.ShieldCheck, tone = Tone.Good)
+                            BurkanIconBadge(MaterialSymbols.Outlined.Verified_user, tone = Tone.Good)
                             Text(
                                 stringResource(R.string.exclusions_text),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -226,7 +226,7 @@ private fun ExclusionsContent(
 
                     is AppList.Failed -> item {
                         BurkanMessage(
-                            icon = Tabler.Outline.AlertCircle,
+                            icon = MaterialSymbols.Outlined.Error,
                             title = stringResource(R.string.exclusions_failed_title),
                             text = stringResource(apps.error.messageRes()),
                         ) {
@@ -240,7 +240,7 @@ private fun ExclusionsContent(
                         if (apps.apps.isEmpty()) {
                             item {
                                 BurkanMessage(
-                                    icon = Tabler.Outline.Apps,
+                                    icon = MaterialSymbols.Outlined.Apps,
                                     title = stringResource(R.string.exclusions_empty_title),
                                     text = stringResource(R.string.exclusions_empty_text),
                                 )
@@ -248,7 +248,7 @@ private fun ExclusionsContent(
                         } else if (found.isEmpty()) {
                             item {
                                 BurkanMessage(
-                                    icon = Tabler.Outline.Search,
+                                    icon = MaterialSymbols.Outlined.Search,
                                     title = stringResource(R.string.exclusions_none_found_title),
                                     text = if (query.isBlank()) {
                                         stringResource(R.string.exclusions_none_in_filter_text)
@@ -310,7 +310,7 @@ private fun LazyListScope.fixedItems(fixed: List<ExcludableApp>?, icon: IconLoad
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
-                    Tabler.Outline.Lock,
+                    MaterialSymbols.Outlined.Lock,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
                     tint = MaterialTheme.colorScheme.primary,
@@ -364,7 +364,7 @@ private fun LazyListScope.fixedItems(fixed: List<ExcludableApp>?, icon: IconLoad
 @Composable
 private fun LockMark() {
     Icon(
-        Tabler.Outline.Lock,
+        MaterialSymbols.Outlined.Lock,
         contentDescription = stringResource(R.string.exclusions_fixed_mark),
         modifier = Modifier.size(20.dp),
         tint = MaterialTheme.colorScheme.onSurfaceVariant,

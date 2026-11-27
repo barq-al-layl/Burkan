@@ -2,10 +2,10 @@ package io.github.barqallayl.burkan.feature.settings.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.composables.icons.tabler.Tabler
-import com.composables.icons.tabler.outline.Moon
-import com.composables.icons.tabler.outline.Palette
-import com.composables.icons.tabler.outline.Sun
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Dark_mode
+import com.composables.icons.materialsymbols.outlined.Light_mode
+import com.composables.icons.materialsymbols.outlined.Palette
 import io.github.barqallayl.burkan.R
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.PaletteStyles
@@ -29,9 +29,9 @@ val ThemeMode.label: Int
 
 val ThemeMode.icon: ImageVector
     get() = when (this) {
-        ThemeMode.FollowSystem -> Tabler.Outline.Palette
-        ThemeMode.Light -> Tabler.Outline.Sun
-        ThemeMode.Dark -> Tabler.Outline.Moon
+        ThemeMode.FollowSystem -> MaterialSymbols.Outlined.Palette
+        ThemeMode.Light -> MaterialSymbols.Outlined.Light_mode
+        ThemeMode.Dark -> MaterialSymbols.Outlined.Dark_mode
     }
 
 @get:StringRes

@@ -36,12 +36,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.composables.icons.tabler.Tabler
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Close
+import com.composables.icons.materialsymbols.outlined.Search
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 import io.github.barqallayl.burkan.designsystem.emphasis
-import com.composables.icons.tabler.outline.Search
-import com.composables.icons.tabler.outline.X
 
 /** A sheet's title, with an optional badge ahead of it and something [trailing] at the end: a value, a count. */
 @Composable
@@ -77,7 +77,7 @@ fun BurkanSheetActions(
     modifier: Modifier = Modifier,
     dismiss: String? = null,
     onDismiss: () -> Unit = {},
-    dismissIcon: ImageVector? = Tabler.Outline.X,
+    dismissIcon: ImageVector? = MaterialSymbols.Outlined.Close,
     confirm: String? = null,
     onConfirm: () -> Unit = {},
     confirmIcon: ImageVector? = null,
@@ -223,12 +223,12 @@ fun BurkanSearchField(
         onValueChange = onSearch,
         modifier = modifier.fillMaxWidth(),
         placeholder = { Text(placeholder) },
-        leadingIcon = { Icon(Tabler.Outline.Search, contentDescription = null) },
+        leadingIcon = { Icon(MaterialSymbols.Outlined.Search, contentDescription = null) },
         trailingIcon = {
             if (query.isNotEmpty()) {
                 IconButton(onClick = { onSearch("") }, shapes = burkanIconButtonShapes()) {
                     Icon(
-                        Tabler.Outline.X,
+                        MaterialSymbols.Outlined.Close,
                         contentDescription = clearLabel,
                     )
                 }

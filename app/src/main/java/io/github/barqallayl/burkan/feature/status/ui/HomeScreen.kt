@@ -1,13 +1,6 @@
 package io.github.barqallayl.burkan.feature.status.ui
 
 import android.view.inputmethod.InputMethodManager
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.runtime.saveable.rememberSaveable
-import io.github.barqallayl.burkan.core.navigation.ExclusionsRoute
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
@@ -47,9 +40,11 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -60,6 +55,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -90,35 +86,32 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import com.composables.icons.tabler.Tabler
-import com.composables.icons.tabler.outline.AlertCircle
-import com.composables.icons.tabler.outline.AlertTriangle
-import com.composables.icons.tabler.outline.AppWindow
-import com.composables.icons.tabler.outline.Apps
-import com.composables.icons.tabler.outline.ArrowBackUp
-import com.composables.icons.tabler.outline.Check
-import com.composables.icons.tabler.outline.Checks
-import com.composables.icons.tabler.outline.ChevronRight
-import com.composables.icons.tabler.outline.CircleCheck
-import com.composables.icons.tabler.outline.ExclamationMark
-import com.composables.icons.tabler.outline.HelpCircle
-import com.composables.icons.tabler.outline.History
-import com.composables.icons.tabler.outline.Home
-import com.composables.icons.tabler.outline.Hourglass
-import com.composables.icons.tabler.outline.Keyboard
-import com.composables.icons.tabler.outline.Link
-import com.composables.icons.tabler.outline.ListSearch
-import com.composables.icons.tabler.outline.Lock
-import com.composables.icons.tabler.outline.Minus
-import com.composables.icons.tabler.outline.PlugConnected
-import com.composables.icons.tabler.outline.Power
-import com.composables.icons.tabler.outline.QuestionMark
-import com.composables.icons.tabler.outline.Refresh
-import com.composables.icons.tabler.outline.Settings
-import com.composables.icons.tabler.outline.ShieldCheck
-import com.composables.icons.tabler.outline.Stack2
-import com.composables.icons.tabler.outline.WifiOff
-import com.composables.icons.tabler.outline.X
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Apps
+import com.composables.icons.materialsymbols.outlined.Check
+import com.composables.icons.materialsymbols.outlined.Check_circle
+import com.composables.icons.materialsymbols.outlined.Done_all
+import com.composables.icons.materialsymbols.outlined.Error
+import com.composables.icons.materialsymbols.outlined.Help
+import com.composables.icons.materialsymbols.outlined.History
+import com.composables.icons.materialsymbols.outlined.Home
+import com.composables.icons.materialsymbols.outlined.Hourglass
+import com.composables.icons.materialsymbols.outlined.Keyboard
+import com.composables.icons.materialsymbols.outlined.Layers
+import com.composables.icons.materialsymbols.outlined.Link
+import com.composables.icons.materialsymbols.outlined.Lock
+import com.composables.icons.materialsymbols.outlined.Manage_search
+import com.composables.icons.materialsymbols.outlined.More_vert
+import com.composables.icons.materialsymbols.outlined.Plug_connect
+import com.composables.icons.materialsymbols.outlined.Power_settings_new
+import com.composables.icons.materialsymbols.outlined.Priority_high
+import com.composables.icons.materialsymbols.outlined.Question_mark
+import com.composables.icons.materialsymbols.outlined.Refresh
+import com.composables.icons.materialsymbols.outlined.Remove
+import com.composables.icons.materialsymbols.outlined.Settings
+import com.composables.icons.materialsymbols.outlined.Verified_user
+import com.composables.icons.materialsymbols.outlined.Warning
+import com.composables.icons.materialsymbols.outlined.Web_asset
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import io.github.barqallayl.burkan.R
 import io.github.barqallayl.burkan.core.model.AppError
@@ -127,6 +120,7 @@ import io.github.barqallayl.burkan.core.model.Renderer
 import io.github.barqallayl.burkan.core.model.RendererStatus
 import io.github.barqallayl.burkan.core.model.messageRes
 import io.github.barqallayl.burkan.core.model.type
+import io.github.barqallayl.burkan.core.navigation.ExclusionsRoute
 import io.github.barqallayl.burkan.core.navigation.LocalNavigator
 import io.github.barqallayl.burkan.core.navigation.LogRoute
 import io.github.barqallayl.burkan.core.navigation.SettingsRoute
@@ -136,6 +130,7 @@ import io.github.barqallayl.burkan.core.ui.IconLoader
 import io.github.barqallayl.burkan.core.ui.openSettings
 import io.github.barqallayl.burkan.core.ui.wirelessDebuggingIntent
 import io.github.barqallayl.burkan.designsystem.AppStyle
+import io.github.barqallayl.burkan.designsystem.BurkanIcons
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 import io.github.barqallayl.burkan.designsystem.SeedColors
 import io.github.barqallayl.burkan.designsystem.ThemeMode
@@ -146,6 +141,7 @@ import io.github.barqallayl.burkan.designsystem.component.BurkanButton
 import io.github.barqallayl.burkan.designsystem.component.BurkanConfirm
 import io.github.barqallayl.burkan.designsystem.component.BurkanIconBadge
 import io.github.barqallayl.burkan.designsystem.component.BurkanIconButton
+import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
 import io.github.barqallayl.burkan.designsystem.component.BurkanSectionTitle
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegment
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegmentChoice
@@ -201,12 +197,12 @@ import io.github.barqallayl.burkan.feature.log.ui.runningLabel
 import io.github.barqallayl.burkan.feature.status.model.BehindApp
 import io.github.barqallayl.burkan.feature.status.model.Headline
 import io.github.barqallayl.burkan.feature.status.model.headline
-import org.orbitmvi.orbit.compose.collectAsState
-import org.orbitmvi.orbit.compose.collectSideEffect
 import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import org.orbitmvi.orbit.compose.collectAsState
+import org.orbitmvi.orbit.compose.collectSideEffect
 
 @Composable
 fun HomeScreen() {
@@ -308,12 +304,12 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
                 title = { Text(stringResource(R.string.app_name)) },
                 actions = {
                     BurkanIconButton(
-                        icon = Tabler.Outline.History,
+                        icon = MaterialSymbols.Outlined.History,
                         label = stringResource(R.string.home_open_log),
                         onClick = actions.onOpenLog,
                     )
                     BurkanIconButton(
-                        icon = Tabler.Outline.Settings,
+                        icon = MaterialSymbols.Outlined.Settings,
                         label = stringResource(R.string.home_open_settings),
                         onClick = actions.onOpenSettings,
                     )
@@ -530,7 +526,7 @@ private fun ColumnScope.BehindSheet(
         BurkanSheetHeader(
             stringResource(R.string.home_behind_title, stringResource(renderer.nameRes)),
             modifier = Modifier.padding(horizontal = 8.dp),
-            icon = Tabler.Outline.Apps,
+            icon = MaterialSymbols.Outlined.Apps,
         )
         Text(
             stringResource(R.string.home_behind_text),
@@ -571,7 +567,7 @@ private fun ColumnScope.BehindSheet(
         onDismiss = onDismiss,
         confirm = pluralStringResource(R.plurals.home_restart_behind, ticked.size, ticked.size),
         onConfirm = { onConfirm(ticked) },
-        confirmIcon = Tabler.Outline.Refresh,
+        confirmIcon = MaterialSymbols.Outlined.Refresh,
         confirmEnabled = ticked.isNotEmpty(),
     )
 }
@@ -582,7 +578,7 @@ private fun AppMenu(app: BehindApp, onKeep: (PackageName) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         BurkanIconButton(
-            Icons.Outlined.MoreVert,
+            MaterialSymbols.Outlined.More_vert,
             stringResource(R.string.home_behind_more, app.label),
             { open = true },
         )
@@ -593,7 +589,7 @@ private fun AppMenu(app: BehindApp, onKeep: (PackageName) -> Unit) {
                     open = false
                     onKeep(app.packageName)
                 },
-                leadingIcon = { Icon(Tabler.Outline.ShieldCheck, contentDescription = null) },
+                leadingIcon = { Icon(MaterialSymbols.Outlined.Verified_user, contentDescription = null) },
             )
         }
     }
@@ -625,7 +621,7 @@ private fun ColumnScope.RestartAllSheet(
         BurkanSheetHeader(
             stringResource(R.string.home_confirm_title),
             modifier = Modifier.padding(horizontal = 8.dp),
-            icon = Tabler.Outline.Refresh,
+            icon = MaterialSymbols.Outlined.Refresh,
         )
         Text(
             if (locks) {
@@ -644,8 +640,8 @@ private fun ColumnScope.RestartAllSheet(
                     count = 1,
                     headline = pluralStringResource(R.plurals.home_confirm_kept, keptCount, keptCount),
                     onClick = onOpenKept,
-                    leading = { BurkanIconBadge(Tabler.Outline.ShieldCheck) },
-                    trailing = { if (LocalAppStyle.current != AppStyle.OneUi) Icon(Tabler.Outline.ChevronRight, null) },
+                    leading = { BurkanIconBadge(MaterialSymbols.Outlined.Verified_user) },
+                    trailing = { if (LocalAppStyle.current != AppStyle.OneUi) Icon(BurkanIcons.Next, null) },
                 )
             }
         }
@@ -684,7 +680,7 @@ private fun ColumnScope.RestartAllSheet(
         onDismiss = onDismiss,
         confirm = stringResource(R.string.home_confirm_action),
         onConfirm = onConfirm,
-        confirmIcon = Tabler.Outline.Refresh,
+        confirmIcon = MaterialSymbols.Outlined.Refresh,
     )
 }
 
@@ -1181,9 +1177,9 @@ private fun ChecklistRow(phase: RunPhase, mark: StepMarks) {
         ) { shown ->
             when (shown) {
                 StepMarks.Working -> BurkanLoadingIndicator(modifier = Modifier.size(24.dp))
-                StepMarks.Done -> Icon(Tabler.Outline.Check, contentDescription = null, tint = statusGreenText)
+                StepMarks.Done -> Icon(MaterialSymbols.Outlined.Check, contentDescription = null, tint = statusGreenText)
                 StepMarks.Failed -> Icon(
-                    Tabler.Outline.AlertTriangle,
+                    MaterialSymbols.Outlined.Warning,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.error,
                 )
@@ -1196,16 +1192,16 @@ private val CHECKLIST_ROW_HEIGHT = 56.dp
 
 private val RunPhase.icon: ImageVector
     get() = when (this) {
-        RunPhase.Connecting, RunPhase.ConnectingToShizuku -> Tabler.Outline.PlugConnected
-        RunPhase.Reading -> Tabler.Outline.ListSearch
-        RunPhase.Checking -> Tabler.Outline.Checks
+        RunPhase.Connecting, RunPhase.ConnectingToShizuku -> MaterialSymbols.Outlined.Plug_connect
+        RunPhase.Reading -> MaterialSymbols.Outlined.Manage_search
+        RunPhase.Checking -> MaterialSymbols.Outlined.Done_all
         is RunPhase.Step -> when (kind) {
-            StepKind.RestartSystemUi -> Tabler.Outline.Stack2
-            StepKind.RestartLauncher -> Tabler.Outline.Home
-            StepKind.RestartKeyboard -> Tabler.Outline.Keyboard
-            is StepKind.RestoreSetting -> Tabler.Outline.Settings
+            StepKind.RestartSystemUi -> MaterialSymbols.Outlined.Layers
+            StepKind.RestartLauncher -> MaterialSymbols.Outlined.Home
+            StepKind.RestartKeyboard -> MaterialSymbols.Outlined.Keyboard
+            is StepKind.RestoreSetting -> MaterialSymbols.Outlined.Settings
             StepKind.SetRenderer, StepKind.ClearRenderer, is StepKind.StopApps, is StepKind.RelaunchApps ->
-                Tabler.Outline.Apps
+                MaterialSymbols.Outlined.Apps
         }
     }
 
@@ -1283,10 +1279,10 @@ private fun Surfaces(state: HomeState, onShowBehind: () -> Unit) {
         else -> Pending.Checking
     }
     SegmentedColumn(modifier = Modifier.alpha(if (running) STALE_ALPHA else 1f)) {
-        SurfaceRow(0, Tabler.Outline.Apps, R.string.home_row_new_apps, renderers?.newApps, pending)
-        SurfaceRow(1, Tabler.Outline.Stack2, R.string.home_row_system_ui, renderers?.systemUi, pending)
-        SurfaceRow(2, Tabler.Outline.Home, R.string.home_row_launcher, renderers?.launcher, pending)
-        SurfaceRow(3, Tabler.Outline.Keyboard, R.string.home_row_keyboard, renderers?.keyboard, pending)
+        SurfaceRow(0, MaterialSymbols.Outlined.Apps, R.string.home_row_new_apps, renderers?.newApps, pending)
+        SurfaceRow(1, MaterialSymbols.Outlined.Layers, R.string.home_row_system_ui, renderers?.systemUi, pending)
+        SurfaceRow(2, MaterialSymbols.Outlined.Home, R.string.home_row_launcher, renderers?.launcher, pending)
+        SurfaceRow(3, MaterialSymbols.Outlined.Keyboard, R.string.home_row_keyboard, renderers?.keyboard, pending)
         OpenAppsRow(
             4,
             renderers?.newApps.takeUnless { running },
@@ -1345,7 +1341,7 @@ private fun OpenAppsRow(
     when {
         newApps == null -> SurfaceLine(
             index,
-            Tabler.Outline.AppWindow,
+            MaterialSymbols.Outlined.Web_asset,
             label,
             stringResource(pending.value),
             pending.mark,
@@ -1356,7 +1352,7 @@ private fun OpenAppsRow(
             val unknown = newApps == Renderer.Unknown || !checking
             SurfaceLine(
                 index,
-                Tabler.Outline.AppWindow,
+                MaterialSymbols.Outlined.Web_asset,
                 label,
                 stringResource(if (unknown) R.string.renderer_unknown else R.string.home_value_checking),
                 if (unknown) SurfaceMark.Unknown else SurfaceMark.Checking,
@@ -1365,7 +1361,7 @@ private fun OpenAppsRow(
 
         behind.isEmpty() -> SurfaceLine(
             index,
-            Tabler.Outline.AppWindow,
+            MaterialSymbols.Outlined.Web_asset,
             label,
             stringResource(R.string.home_open_apps_all, stringResource(newApps.nameRes)),
             // Caught up with whatever new apps get, which after going back is OpenGL: neither good nor bad then.
@@ -1374,7 +1370,7 @@ private fun OpenAppsRow(
 
         else -> SurfaceLine(
             index,
-            Tabler.Outline.AppWindow,
+            MaterialSymbols.Outlined.Web_asset,
             label,
             pluralStringResource(
                 R.plurals.home_open_apps_behind,
@@ -1410,12 +1406,12 @@ private fun SurfaceLine(
 ) {
     if (LocalAppStyle.current == AppStyle.OneUi) {
         val (mark, tone) = when (surfaceMark) {
-            SurfaceMark.Good -> Tabler.Outline.Check to Tone.Good
+            SurfaceMark.Good -> MaterialSymbols.Outlined.Check to Tone.Good
             // Not a fault: it is how every restart leaves things. It is what wants attention, so it is orange.
-            SurfaceMark.Behind -> Tabler.Outline.ExclamationMark to Tone.HeldUp
-            SurfaceMark.Even -> Tabler.Outline.Minus to Tone.Neutral
-            SurfaceMark.Unknown -> Tabler.Outline.QuestionMark to Tone.Neutral
-            SurfaceMark.Checking -> Tabler.Outline.Hourglass to Tone.Neutral
+            SurfaceMark.Behind -> MaterialSymbols.Outlined.Priority_high to Tone.HeldUp
+            SurfaceMark.Even -> MaterialSymbols.Outlined.Remove to Tone.Neutral
+            SurfaceMark.Unknown -> MaterialSymbols.Outlined.Question_mark to Tone.Neutral
+            SurfaceMark.Checking -> MaterialSymbols.Outlined.Hourglass to Tone.Neutral
         }
         BurkanSegmentItem(
             index = index,
@@ -1432,13 +1428,13 @@ private fun SurfaceLine(
     }
     val scheme = MaterialTheme.colorScheme
     val (mark, markColor) = when (surfaceMark) {
-        SurfaceMark.Good -> Tabler.Outline.CircleCheck to scheme.primary
+        SurfaceMark.Good -> MaterialSymbols.Outlined.Check_circle to scheme.primary
         // Not a fault: it is how every restart leaves things. It wants attention, so it is the notice's amber,
         // and the error colour is kept for what has failed.
-        SurfaceMark.Behind -> Tabler.Outline.AlertCircle to noticeAccentColor
-        SurfaceMark.Even -> Tabler.Outline.Minus to scheme.onSurfaceVariant
-        SurfaceMark.Unknown -> Tabler.Outline.HelpCircle to scheme.onSurfaceVariant
-        SurfaceMark.Checking -> Tabler.Outline.Hourglass to scheme.onSurfaceVariant
+        SurfaceMark.Behind -> MaterialSymbols.Outlined.Error to noticeAccentColor
+        SurfaceMark.Even -> MaterialSymbols.Outlined.Remove to scheme.onSurfaceVariant
+        SurfaceMark.Unknown -> MaterialSymbols.Outlined.Help to scheme.onSurfaceVariant
+        SurfaceMark.Checking -> MaterialSymbols.Outlined.Hourglass to scheme.onSurfaceVariant
     }
     BurkanSegmentItem(
         index = index,
@@ -1451,7 +1447,7 @@ private fun SurfaceLine(
                 TrailingText(value)
                 Icon(mark, contentDescription = null, modifier = Modifier.size(20.dp), tint = markColor)
                 // The one row here that opens something says so, as the rows that do elsewhere on the screen.
-                if (onClick != null) Icon(Tabler.Outline.ChevronRight, contentDescription = null)
+                if (onClick != null) Icon(BurkanIcons.Next, contentDescription = null)
             }
         },
     )
@@ -1599,13 +1595,13 @@ private fun WaitingNotice(reason: WaitReason, onOpenDeveloperOptions: () -> Unit
     when (reason) {
         WaitReason.Wifi ->
             Notice(
-                Tabler.Outline.Hourglass,
+                MaterialSymbols.Outlined.Hourglass,
                 R.string.home_waiting_wifi_title,
                 R.string.home_waiting_wifi_text,
             )
 
         WaitReason.TrustedNetwork -> Notice(
-            Tabler.Outline.Hourglass,
+            MaterialSymbols.Outlined.Hourglass,
             R.string.home_waiting_network_title,
             R.string.home_waiting_network_text,
         ) { OpenDeveloperOptionsButton(onOpenDeveloperOptions) }
@@ -1629,13 +1625,13 @@ private fun OpenDeveloperOptionsButton(onClick: () -> Unit) {
 
 @Composable
 private fun NextLockNotice() {
-    Notice(Tabler.Outline.Lock, R.string.home_next_lock_title, R.string.home_next_lock_text)
+    Notice(MaterialSymbols.Outlined.Lock, R.string.home_next_lock_title, R.string.home_next_lock_text)
 }
 
 /** Android forgets a pairing that goes unused for a while, unless its timeout is switched off. */
 @Composable
 private fun PairingLapseNotice(onOpenDeveloperOptions: () -> Unit) {
-    Notice(Tabler.Outline.Link, R.string.home_pairing_lapse_title, R.string.home_pairing_lapse_text) {
+    Notice(MaterialSymbols.Outlined.Link, R.string.home_pairing_lapse_title, R.string.home_pairing_lapse_text) {
         OpenDeveloperOptionsButton(onOpenDeveloperOptions)
     }
 }
@@ -1670,7 +1666,7 @@ private fun Details(state: HomeState, zone: ZoneId, actions: HomeActions, showEr
                 supporting = stringResource(if (applyOnBoot) R.string.value_on else R.string.value_off),
                 supportingColor = accentTextColor,
                 onClick = actions.onOpenSettings,
-                leading = { BurkanIconBadge(Tabler.Outline.Power) },
+                leading = { BurkanIconBadge(MaterialSymbols.Outlined.Power_settings_new) },
             )
         } else if (applyOnBoot != null) {
             BurkanSegmentItem(
@@ -1681,7 +1677,7 @@ private fun Details(state: HomeState, zone: ZoneId, actions: HomeActions, showEr
                     if (applyOnBoot) R.string.home_after_restart_on_text else R.string.home_after_restart_off_text,
                 ),
                 onClick = actions.onOpenSettings,
-                leading = { BurkanIconBadge(Tabler.Outline.Power) },
+                leading = { BurkanIconBadge(MaterialSymbols.Outlined.Power_settings_new) },
                 // A state, not a control: Material writes it as the row's trailing text.
                 trailing = {
                     Row(
@@ -1689,7 +1685,7 @@ private fun Details(state: HomeState, zone: ZoneId, actions: HomeActions, showEr
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         TrailingText(stringResource(if (applyOnBoot) R.string.value_on else R.string.value_off))
-                        Icon(Tabler.Outline.ChevronRight, contentDescription = null)
+                        Icon(BurkanIcons.Next, contentDescription = null)
                     }
                 },
             )
@@ -1703,8 +1699,8 @@ private fun Details(state: HomeState, zone: ZoneId, actions: HomeActions, showEr
                 // Nothing to start while a run is under way: the row stays, dimmed, and does not react.
                 modifier = Modifier.unavailableUnless(idle),
                 onClick = actions.onRestartAll.takeIf { idle },
-                leading = { BurkanIconBadge(Tabler.Outline.Refresh) },
-                trailing = { Icon(Tabler.Outline.ChevronRight, contentDescription = null) },
+                leading = { BurkanIconBadge(MaterialSymbols.Outlined.Refresh) },
+                trailing = { Icon(BurkanIcons.Next, contentDescription = null) },
             )
         }
         if (revertRow) {
@@ -1714,8 +1710,8 @@ private fun Details(state: HomeState, zone: ZoneId, actions: HomeActions, showEr
                 headline = stringResource(R.string.home_revert),
                 modifier = Modifier.unavailableUnless(idle),
                 onClick = actions.onRevert.takeIf { idle },
-                leading = { BurkanIconBadge(Tabler.Outline.ArrowBackUp) },
-                trailing = { Icon(Tabler.Outline.ChevronRight, contentDescription = null) },
+                leading = { BurkanIconBadge(BurkanIcons.Undo) },
+                trailing = { Icon(BurkanIcons.Next, contentDescription = null) },
             )
         }
     }
@@ -1742,7 +1738,7 @@ private fun LastRun(
             count = count,
             headline = stringResource(R.string.home_last_run),
             supporting = stringResource(R.string.home_no_runs),
-            leading = { BurkanIconBadge(Tabler.Outline.History) },
+            leading = { BurkanIconBadge(MaterialSymbols.Outlined.History) },
         )
         return
     }
@@ -1770,7 +1766,7 @@ private fun LastRun(
                 }
             }
             Icon(
-                Tabler.Outline.ChevronRight,
+                BurkanIcons.Next,
                 contentDescription = stringResource(R.string.home_open_log),
             )
         }

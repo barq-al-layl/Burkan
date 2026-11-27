@@ -14,9 +14,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -28,7 +28,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
@@ -50,44 +49,49 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
-import com.composables.icons.tabler.Tabler
-import com.composables.icons.tabler.outline.AlertCircle
-import com.composables.icons.tabler.outline.ChevronDown
-import com.composables.icons.tabler.outline.CircleCheck
-import com.composables.icons.tabler.outline.History
-import com.composables.icons.tabler.outline.Share
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Check_circle
+import com.composables.icons.materialsymbols.outlined.Error
+import com.composables.icons.materialsymbols.outlined.Expand_more
+import com.composables.icons.materialsymbols.outlined.History
+import com.composables.icons.materialsymbols.outlined.Share
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import io.github.barqallayl.burkan.R
 import io.github.barqallayl.burkan.core.model.AppErrorType
 import io.github.barqallayl.burkan.core.model.Renderer
 import io.github.barqallayl.burkan.core.model.RendererStatus
 import io.github.barqallayl.burkan.core.navigation.LocalNavigator
+import io.github.barqallayl.burkan.core.ui.LocalToday
+import io.github.barqallayl.burkan.core.ui.dayHeading
+import io.github.barqallayl.burkan.core.ui.dayOf
 import io.github.barqallayl.burkan.core.ui.durationText
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.SeedColors
-import io.github.barqallayl.burkan.designsystem.preview.LargeFontScale
 import io.github.barqallayl.burkan.designsystem.ThemeMode
-import io.github.barqallayl.burkan.designsystem.component.scrolledPx
-import io.github.barqallayl.burkan.designsystem.component.listInset
-import io.github.barqallayl.burkan.designsystem.component.rememberBurkanAppBar
-import io.github.barqallayl.burkan.designsystem.component.listTop
-import io.github.barqallayl.burkan.designsystem.component.topBarScroll
-import io.github.barqallayl.burkan.designsystem.component.oneUiScrollFade
-import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
-import io.github.barqallayl.burkan.designsystem.component.BurkanMessage
 import io.github.barqallayl.burkan.designsystem.burkanMotion
 import io.github.barqallayl.burkan.designsystem.component.BurkanIconButton
-import io.github.barqallayl.burkan.designsystem.component.BurkanTonalButton
-import io.github.barqallayl.burkan.designsystem.component.glassSource
-import io.github.barqallayl.burkan.designsystem.component.readableWidth
+import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
+import io.github.barqallayl.burkan.designsystem.component.BurkanMessage
+import io.github.barqallayl.burkan.designsystem.component.BurkanSectionTitle
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegment
+import io.github.barqallayl.burkan.designsystem.component.BurkanTonalButton
+import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
 import io.github.barqallayl.burkan.designsystem.component.GroupGap
 import io.github.barqallayl.burkan.designsystem.component.ScreenMargin
 import io.github.barqallayl.burkan.designsystem.component.SegmentGap
 import io.github.barqallayl.burkan.designsystem.component.bleedsToScreenEdges
+import io.github.barqallayl.burkan.designsystem.component.glassSource
+import io.github.barqallayl.burkan.designsystem.component.listInset
+import io.github.barqallayl.burkan.designsystem.component.listTop
+import io.github.barqallayl.burkan.designsystem.component.oneUiScrollFade
+import io.github.barqallayl.burkan.designsystem.component.readableWidth
+import io.github.barqallayl.burkan.designsystem.component.rememberBurkanAppBar
+import io.github.barqallayl.burkan.designsystem.component.scrolledPx
+import io.github.barqallayl.burkan.designsystem.component.topBarScroll
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewTheme
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewWrapper
+import io.github.barqallayl.burkan.designsystem.preview.LargeFontScale
 import io.github.barqallayl.burkan.feature.apply.model.ApplyKind
 import io.github.barqallayl.burkan.feature.apply.model.RestoredSetting
 import io.github.barqallayl.burkan.feature.apply.model.RunTrigger
@@ -99,17 +103,13 @@ import io.github.barqallayl.burkan.feature.log.model.RunLogEntry
 import io.github.barqallayl.burkan.feature.log.model.RunResult
 import java.time.ZoneId
 import java.time.ZoneOffset
-import io.github.barqallayl.burkan.core.ui.LocalToday
-import io.github.barqallayl.burkan.core.ui.dayOf
-import io.github.barqallayl.burkan.core.ui.dayHeading
-import io.github.barqallayl.burkan.designsystem.component.BurkanSectionTitle
-import org.orbitmvi.orbit.compose.collectAsState
-import org.orbitmvi.orbit.compose.collectSideEffect
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import org.orbitmvi.orbit.compose.collectAsState
+import org.orbitmvi.orbit.compose.collectSideEffect
 
 @Composable
 fun LogScreen() {
@@ -178,7 +178,7 @@ private fun LogContent(
                 actions = {
                     if (!state.runs.isNullOrEmpty()) {
                         BurkanIconButton(
-                            icon = Tabler.Outline.Share,
+                            icon = MaterialSymbols.Outlined.Share,
                             label = stringResource(R.string.log_share),
                             onClick = onShare,
                         )
@@ -199,14 +199,14 @@ private fun LogContent(
             }
 
             runs.isEmpty() && state.isUnreadable -> BurkanMessage(
-                icon = Tabler.Outline.AlertCircle,
+                icon = MaterialSymbols.Outlined.Error,
                 title = stringResource(R.string.log_unreadable_title),
                 text = stringResource(R.string.log_unreadable_text),
                 modifier = Modifier.padding(innerPadding),
             )
 
             runs.isEmpty() -> BurkanMessage(
-                icon = Tabler.Outline.History,
+                icon = MaterialSymbols.Outlined.History,
                 title = stringResource(R.string.log_empty_title),
                 text = stringResource(R.string.log_empty_text),
                 modifier = Modifier.padding(innerPadding),
@@ -382,7 +382,7 @@ private fun RunItem(
             if (hasDetail) {
                 val turn by animateFloatAsState(if (expanded) HALF_TURN else 0f, label = "chevron")
                 Icon(
-                    Tabler.Outline.ChevronDown,
+                    MaterialSymbols.Outlined.Expand_more,
                     contentDescription = stringResource(if (expanded) R.string.log_collapse else R.string.log_expand),
                     modifier = Modifier.rotate(turn),
                 )
@@ -468,14 +468,14 @@ private const val HALF_TURN = 180f
 fun RunResultIcon(failed: Boolean, modifier: Modifier = Modifier) {
     if (failed) {
         Icon(
-            Tabler.Outline.AlertCircle,
+            MaterialSymbols.Outlined.Error,
             contentDescription = stringResource(R.string.result_failed),
             modifier = modifier,
             tint = MaterialTheme.colorScheme.error,
         )
     } else {
         Icon(
-            Tabler.Outline.CircleCheck,
+            MaterialSymbols.Outlined.Check_circle,
             contentDescription = null,
             modifier = modifier,
             tint = MaterialTheme.colorScheme.primary,

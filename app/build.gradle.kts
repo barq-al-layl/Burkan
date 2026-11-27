@@ -229,7 +229,6 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.aboutlibraries.core)
     implementation(libs.androidx.activity.compose)
-    implementation(libs.androidx.compose.material.icons.core)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
@@ -242,6 +241,7 @@ dependencies {
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.arrow.core)
     implementation(libs.bouncycastle.pkix)
+    implementation(libs.composeIcons.materialSymbols.outlined)
     implementation(libs.conscrypt.android)
     implementation(libs.kermit)
     implementation(libs.kotlinx.serialization.json)
@@ -256,7 +256,6 @@ dependencies {
     implementation(libs.shizuku.provider)
     implementation(libs.haze)
     implementation(libs.haze.blur)
-    implementation(libs.tabler.icons.outline)
 
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)

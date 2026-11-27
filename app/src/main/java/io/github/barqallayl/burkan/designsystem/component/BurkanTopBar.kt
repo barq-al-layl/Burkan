@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.LocalContentColor
@@ -46,12 +44,11 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.composables.icons.tabler.Tabler
-import com.composables.icons.tabler.outline.ChevronLeft
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.rememberHazeState
 import io.github.barqallayl.burkan.R
 import io.github.barqallayl.burkan.designsystem.AppStyle
+import io.github.barqallayl.burkan.designsystem.BurkanIcons
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 
 /**
@@ -195,7 +192,7 @@ private fun OneUiTopBar(
             BurkanTooltip(description) {
                 FloatingCard(scrolled, appBar, onClick = onBack, modifier = Modifier.size(OneUiButtonSize)) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(Tabler.Outline.ChevronLeft, description, modifier = Modifier.size(28.dp))
+                        Icon(BurkanIcons.Previous, description, modifier = Modifier.size(28.dp))
                     }
                 }
             }
@@ -288,5 +285,5 @@ private const val FLOATING_SHADOW_ALPHA = 0.22f
 @Composable
 fun BurkanBackButton(onBack: () -> Unit) {
     val description = stringResource(R.string.navigate_back)
-    BurkanIconButton(Icons.AutoMirrored.Outlined.ArrowBack, description, onBack)
+    BurkanIconButton(BurkanIcons.Back, description, onBack)
 }
