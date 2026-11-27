@@ -435,6 +435,8 @@ private fun SettingsDialogs(
     val appearance = values.appearance
     when (dialog) {
         SettingsDialog.RedoSetup -> BurkanConfirm(
+            icon = MaterialSymbols.Outlined.Refresh,
+            destructive = true,
             title = stringResource(R.string.settings_redo_setup_confirm_title),
             text = stringResource(
                 if (values.shellBackend == ShellBackend.Shizuku) {
@@ -452,6 +454,7 @@ private fun SettingsDialogs(
         SettingsDialog.SwitchShellBackend -> {
             val toShizuku = values.shellBackend == ShellBackend.WirelessDebugging
             BurkanConfirm(
+                icon = MaterialSymbols.Outlined.Terminal,
                 title = stringResource(
                     if (toShizuku) R.string.settings_use_shizuku_confirm_title else R.string.settings_use_wireless_debugging_confirm_title,
                 ),

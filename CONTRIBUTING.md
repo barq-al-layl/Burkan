@@ -373,6 +373,10 @@ Metro, one graph:
   parts. Text that changes by itself, as Home's status and its notices do, is a polite live region.
 - **Material's margin follows the window**: `ScreenMargin` and `ContentMargin` are 16 dp in a compact window and
   24 dp from 600 dp of width up. One UI's do not change.
+- **A question that interrupts is `BurkanConfirm`**: Material's dialog in the Material style, with an icon at its
+  head, a centred title, text that scrolls while the buttons stay put, and a confirm button that names its action.
+  A confirm that removes something, as redoing setup forgets the pairing, is `destructive`, and it and the icon are
+  in the error colour. One UI asks the same on its floating sheet. A choice is never a dialog: it is a sheet.
 - **A sheet or a dialog frosts the screens behind it**, in both styles: it calls `GlassBehindWindow()`, and `App`
   blurs its screens for as long as one is open (`glassBackdrop`). The blur is the app's own. Android's blur behind
   a window (`FLAG_BLUR_BEHIND`) does nothing on the Galaxy S23, which is not built with it.

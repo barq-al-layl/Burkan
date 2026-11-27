@@ -13,13 +13,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -163,17 +166,21 @@ private fun FlatLabel(text: String) {
 private val SheetActionHeight = 52.dp
 
 /**
- * A question that needs an answer before the app goes on: a title, a sentence, and two ways out. Material asks it
- * in a dialog in the middle of the screen. One UI asks at the bottom, within reach, on the app's floating sheet.
+ * A question that needs an answer before the app goes on: an [icon], a title, a sentence, and two ways out. Material
+ * asks it in its dialog in the middle of the screen, the icon at its head and the title centred under it; its text
+ * scrolls between them and the buttons, which stay put at any text size. A [destructive] confirm, one that removes
+ * something, is in the error colour. One UI asks at the bottom, within reach, on the app's floating sheet.
  */
 @Composable
 fun BurkanConfirm(
+    icon: ImageVector,
     title: String,
     text: String,
     confirm: String,
     dismiss: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    destructive: Boolean = false,
 ) {
     if (LocalAppStyle.current == AppStyle.OneUi) {
         BurkanBottomSheet(onDismiss = onDismiss) { hide ->
@@ -192,15 +199,19 @@ fun BurkanConfirm(
             }
         }
     } else {
+        val error = MaterialTheme.colorScheme.error
         AlertDialog(
             onDismissRequest = onDismiss,
-            title = {
+            icon = {
                 GlassBehindWindow()
-                Text(title)
+                Icon(icon, contentDescription = null, tint = if (destructive) error else LocalContentColor.current)
             },
-            text = { Text(text) },
+            title = { Text(title) },
+            text = { Text(text, modifier = Modifier.verticalScroll(rememberScrollState())) },
             confirmButton = {
-                BurkanTextButton(onClick = onConfirm) { Text(confirm) }
+                BurkanTextButton(onClick = onConfirm) {
+                    Text(confirm, color = if (destructive) error else Color.Unspecified)
+                }
             },
             dismissButton = {
                 BurkanTextButton(onClick = onDismiss) { Text(dismiss) }

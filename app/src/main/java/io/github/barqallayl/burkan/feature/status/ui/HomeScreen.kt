@@ -434,6 +434,7 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
     }
     if (state.isConfirmingApply) {
         BurkanConfirm(
+            icon = MaterialSymbols.Outlined.Refresh,
             title = stringResource(R.string.home_confirm_apply_title),
             text = stringResource(R.string.home_confirm_apply_text),
             confirm = stringResource(R.string.home_apply_now),
@@ -474,6 +475,7 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
     }
     if (state.isConfirmingRevert) {
         BurkanConfirm(
+            icon = BurkanIcons.Undo,
             title = stringResource(R.string.home_revert_title),
             text = stringResource(R.string.home_revert_confirm_text),
             confirm = stringResource(R.string.home_revert_action),
