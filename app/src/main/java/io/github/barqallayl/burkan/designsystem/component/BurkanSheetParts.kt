@@ -56,7 +56,7 @@ fun BurkanSheetHeader(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) BurkanIconBadge(icon, tone = Tone.Good)
+        if (icon != null) BurkanIconBadge(icon, tone = Tone.Accent)
         Text(
             title,
             style = emphasis(MaterialTheme.typography.titleLarge, MaterialTheme.typography.titleLargeEmphasized),

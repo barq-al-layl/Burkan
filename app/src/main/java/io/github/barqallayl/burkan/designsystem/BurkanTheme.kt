@@ -39,7 +39,8 @@ fun BurkanTheme(
     // them, it keeps its state: changing the style must not start the app again from its first screen.
     val currentContent by rememberUpdatedState(content)
     val content = remember { movableContentOf { currentContent() } }
-    CompositionLocalProvider(LocalAppStyle provides appStyle) {
+    val statusColors = remember(isDarkTheme) { statusColors(isDarkTheme) }
+    CompositionLocalProvider(LocalAppStyle provides appStyle, LocalStatusColors provides statusColors) {
         when (appStyle) {
             AppStyle.Material -> {
                 DynamicMaterialExpressiveTheme(

@@ -62,39 +62,9 @@ fun segmentedShape(index: Int, count: Int): Shape {
     )
 }
 
-/**
- * The fill and the text colour of a notice: something being waited for, or a caution. Amber, in a pair for each
- * theme, because the scheme has no colour that means it: under the expressive palette the secondary and tertiary
- * colours are greens, which read as good news.
- */
-@Immutable
-data class NoticeColors(val container: Color, val content: Color)
-
-val noticeColors: NoticeColors
-    @Composable
-    @ReadOnlyComposable
-    get() = if (MaterialTheme.colorScheme.surface.luminance() < DARK_SURFACE_LUMINANCE) {
-        NoticeColors(container = Color(0xFF4A3B10), content = Color(0xFFFFE9B0))
-    } else {
-        NoticeColors(container = Color(0xFFFFEBB8), content = Color(0xFF3A2C00))
-    }
+private val OneUiCardShape = RoundedCornerShape(27.dp)
 
 private const val DARK_SURFACE_LUMINANCE = 0.5f
-
-/**
- * Amber as a text colour on a plain card, for a title that says something is held up or needs care: deep on a light
- * card, bright on a dark one, where the notice's own pair is made for sitting on its amber fill.
- */
-val noticeAccentColor: Color
-    @Composable
-    @ReadOnlyComposable
-    get() = if (MaterialTheme.colorScheme.surface.luminance() < DARK_SURFACE_LUMINANCE) {
-        Color(0xFFFFB74D)
-    } else {
-        Color(0xFFA85F00)
-    }
-
-private val OneUiCardShape = RoundedCornerShape(27.dp)
 
 /**
  * The accent as the colour of a line of text: a value written under its name, as One UI writes one. On a light

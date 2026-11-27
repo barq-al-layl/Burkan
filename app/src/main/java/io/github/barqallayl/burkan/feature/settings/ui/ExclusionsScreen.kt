@@ -180,7 +180,7 @@ private fun ExclusionsContent(
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            BurkanIconBadge(MaterialSymbols.Outlined.Verified_user, tone = Tone.Good)
+                            BurkanIconBadge(MaterialSymbols.Outlined.Verified_user, tone = Tone.Accent)
                             Text(
                                 stringResource(R.string.exclusions_text),
                                 style = MaterialTheme.typography.bodyMedium,

@@ -20,12 +20,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.barqallayl.burkan.designsystem.burkanStatusColors
 
 /**
  * What a badge or a pill says about the thing it marks. Each has a fill and a text colour of its own, and whatever
- * carries one also carries an icon or a word: never colour alone.
+ * carries one also carries an icon or a word: never colour alone. [Accent] marks what belongs to the app or is
+ * picked out, and says nothing of a state; the states have colours of their own (`burkanStatusColors`).
  */
-enum class Tone { Neutral, Good, HeldUp, Bad }
+enum class Tone { Neutral, Accent, Good, HeldUp, Bad }
 
 @Immutable
 data class ToneColors(val container: Color, val content: Color)
@@ -39,12 +41,13 @@ val Tone.colors: ToneColors
             MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        Tone.Good -> ToneColors(
+        Tone.Accent -> ToneColors(
             MaterialTheme.colorScheme.primaryContainer,
             MaterialTheme.colorScheme.onPrimaryContainer,
         )
 
-        Tone.HeldUp -> noticeColors.let { ToneColors(it.container, it.content) }
+        Tone.Good -> burkanStatusColors.let { ToneColors(it.goodContainer, it.onGoodContainer) }
+        Tone.HeldUp -> burkanStatusColors.let { ToneColors(it.heldUpContainer, it.onHeldUpContainer) }
         Tone.Bad -> ToneColors(
             MaterialTheme.colorScheme.errorContainer,
             MaterialTheme.colorScheme.onErrorContainer,

@@ -303,7 +303,7 @@ private fun LibrarySheet(library: Library) {
             ) {
                 library.artifactVersion?.let { BurkanPill(it) }
                 if (library.licenses.isEmpty()) BurkanPill(stringResource(R.string.licences_no_licence))
-                library.licenses.forEach { BurkanPill(it.shortName, tone = Tone.Good) }
+                library.licenses.forEach { BurkanPill(it.shortName, tone = Tone.Accent) }
             }
             library.description?.takeIf { it.isNotBlank() }?.let {
                 Text(

@@ -391,7 +391,7 @@ Metro, one graph:
   There is no free-standing card and no divider: a group of one is still a segment.
   - A group has a `BurkanSectionTitle` when the screen has more than one kind of group.
   - A segment that needs to stand out takes a container colour from the scheme: `primaryContainer` for the status
-    headline and the current setup step, `secondaryContainer` for a notice.
+    headline and the current setup step, the held-up container for a notice.
   - A click or a toggle goes inside the segment (`onClick`, `interaction`), so its ripple follows the corners.
 - **The look is tuned through preferences, not code.** `BurkanTheme` takes every appearance choice as a
   parameter: the scheme's inputs go to MaterialKolor's `DynamicMaterialExpressiveTheme`. The typeface is not a
@@ -448,8 +448,12 @@ Metro, one graph:
   copies of its own.
 - **Never colour alone** to carry meaning. Pair a status colour with an icon or a label: "Vulkan" and "OpenGL"
   are written out, not shown as green and red dots.
-- **Status colours are fixed, not generated**, because the Material scheme follows a seed the user chooses. They
-  live in the theme next to the scheme, with a light and a dark set.
+- **A state has colours of its own, never the accent.** Good and held up are generated as roles with containers
+  (`designsystem/StatusColors.kt`, read through `burkanStatusColors`) from fixed seeds, One UI's own green and
+  orange, at the tones of Material's error role, so they do not change with the seed or palette style the user
+  chooses. The colour is for text and icons on a surface, the container for a fill, with its `on…Container` on it.
+  What has failed is the scheme's error role. The primary means chosen or in progress, never a state.
+  `StatusColorsTest` holds each container's text to 4.5:1.
 
 ---
 

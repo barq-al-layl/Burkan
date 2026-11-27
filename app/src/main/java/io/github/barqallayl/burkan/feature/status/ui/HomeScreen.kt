@@ -132,6 +132,7 @@ import io.github.barqallayl.burkan.core.ui.wirelessDebuggingIntent
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.BurkanIcons
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
+import io.github.barqallayl.burkan.designsystem.burkanStatusColors
 import io.github.barqallayl.burkan.designsystem.SeedColors
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.designsystem.burkanMotion
@@ -165,8 +166,6 @@ import io.github.barqallayl.burkan.designsystem.component.glass
 import io.github.barqallayl.burkan.designsystem.component.glassSource
 import io.github.barqallayl.burkan.designsystem.component.listInset
 import io.github.barqallayl.burkan.designsystem.component.listTop
-import io.github.barqallayl.burkan.designsystem.component.noticeAccentColor
-import io.github.barqallayl.burkan.designsystem.component.noticeColors
 import io.github.barqallayl.burkan.designsystem.component.oneUiScrollFade
 import io.github.barqallayl.burkan.designsystem.component.readableWidth
 import io.github.barqallayl.burkan.designsystem.component.rememberBurkanAppBar
@@ -894,7 +893,7 @@ private fun OneUiSummary(state: HomeState, actions: HomeActions) {
                         color = when {
                             run != null -> accent
                             tone == Tone.Good -> statusGreenText
-                            tone == Tone.HeldUp -> noticeAccentColor
+                            tone == Tone.HeldUp -> burkanStatusColors.heldUp
                             tone == Tone.Bad -> MaterialTheme.colorScheme.error
                             else -> MaterialTheme.colorScheme.onSurface
                         },
@@ -1243,7 +1242,7 @@ private fun StatusMark(icon: ImageVector, tone: Tone, size: Dp) {
     val fill = when (tone) {
         Tone.Good -> StatusGreen
         Tone.HeldUp, Tone.Bad -> StatusOrange
-        Tone.Neutral -> null
+        Tone.Neutral, Tone.Accent -> null
     }
     if (fill == null) {
         BurkanIconBadge(icon, tone = Tone.Neutral, size = size)
@@ -1427,11 +1426,12 @@ private fun SurfaceLine(
         return
     }
     val scheme = MaterialTheme.colorScheme
+    val status = burkanStatusColors
     val (mark, markColor) = when (surfaceMark) {
-        SurfaceMark.Good -> MaterialSymbols.Outlined.Check_circle to scheme.primary
-        // Not a fault: it is how every restart leaves things. It wants attention, so it is the notice's amber,
-        // and the error colour is kept for what has failed.
-        SurfaceMark.Behind -> MaterialSymbols.Outlined.Error to noticeAccentColor
+        SurfaceMark.Good -> MaterialSymbols.Outlined.Check_circle to status.good
+        // Not a fault: it is how every restart leaves things. It wants attention, so it is held up's amber, and the
+        // error colour is kept for what has failed.
+        SurfaceMark.Behind -> MaterialSymbols.Outlined.Error to status.heldUp
         SurfaceMark.Even -> MaterialSymbols.Outlined.Remove to scheme.onSurfaceVariant
         SurfaceMark.Unknown -> MaterialSymbols.Outlined.Help to scheme.onSurfaceVariant
         SurfaceMark.Checking -> MaterialSymbols.Outlined.Hourglass to scheme.onSurfaceVariant
@@ -1533,12 +1533,12 @@ private fun NoticeCard(
     centred: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val colors = noticeColors
+    val colors = burkanStatusColors
     BurkanSegment(
         index = 0,
         count = 1,
-        containerColor = colors.container,
-        contentColor = colors.content,
+        containerColor = colors.heldUpContainer,
+        contentColor = colors.onHeldUpContainer,
     ) {
         Row(
             modifier = Modifier
@@ -1550,7 +1550,7 @@ private fun NoticeCard(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .background(colors.content.copy(alpha = BADGE_TINT), CircleShape),
+                    .background(colors.onHeldUpContainer.copy(alpha = BADGE_TINT), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
@@ -1611,12 +1611,12 @@ private fun WaitingNotice(reason: WaitReason, onOpenDeveloperOptions: () -> Unit
 /** A pill in the notice's own tint: the scheme's button colours are not made to sit on amber. */
 @Composable
 private fun OpenDeveloperOptionsButton(onClick: () -> Unit) {
-    val colors = noticeColors
+    val colors = burkanStatusColors
     BurkanTonalButton(
         onClick = onClick,
         colors = ButtonDefaults.filledTonalButtonColors(
-            containerColor = colors.content.copy(alpha = BADGE_TINT),
-            contentColor = colors.content,
+            containerColor = colors.onHeldUpContainer.copy(alpha = BADGE_TINT),
+            contentColor = colors.onHeldUpContainer,
         ),
     ) {
         Text(stringResource(R.string.home_waiting_open_developer_options))
