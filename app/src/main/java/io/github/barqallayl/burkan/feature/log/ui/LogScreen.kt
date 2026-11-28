@@ -59,6 +59,7 @@ import io.github.barqallayl.burkan.core.ui.dayHeading
 import io.github.barqallayl.burkan.core.ui.dayOf
 import io.github.barqallayl.burkan.core.ui.durationText
 import io.github.barqallayl.burkan.designsystem.AppStyle
+import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 import io.github.barqallayl.burkan.designsystem.SeedColors
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.designsystem.burkanMotion
@@ -238,7 +239,8 @@ private fun LogContent(
                         item(key = "day:$day") {
                             BurkanSectionTitle(
                                 resources.dayHeading(day, today),
-                                modifier = Modifier.listRowMotion(this, burkanMotion, glides = false)
+                                modifier = Modifier
+                                    .listRowMotion(this, burkanMotion, glides = false)
                                     .padding(top = if (day == days.first().first) 0.dp else 8.dp),
                             )
                         }
@@ -298,7 +300,11 @@ private fun Filters(
         selected = selected,
         onSelect = onSelect,
         label = { option ->
-            stringResource(R.string.filter_with_count, stringResource(option.label), runs.count { option.accepts(it.result) })
+            stringResource(
+                R.string.filter_with_count,
+                stringResource(option.label),
+                runs.count { option.accepts(it.result) },
+            )
         },
         modifier = Modifier.padding(bottom = 8.dp),
     )
@@ -370,60 +376,72 @@ private fun RunItem(
 
 @Composable
 private fun RunSteps(run: RunLogEntry) {
-    // The steps are the log proper, on a panel of the screen's own colour set into the card. They are sentences, so
-    // they are set in the body face; the durations use figures of one width, so they line up down their column.
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surface,
-    ) {
-        ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
-            Column(
-                modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                val small = LocalTextStyle.current.merge(MaterialTheme.typography.bodySmall)
-                val figures = small.copy(fontFeatureSettings = "tnum")
-                val quiet = MaterialTheme.colorScheme.onSurfaceVariant
-                run.error?.let {
-                    Text(
-                        stringResource(it.logResource),
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-                run.detail?.let { Text(it, style = small, color = quiet) }
-                run.steps.forEach { step ->
-                    Column {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalAlignment = Alignment.Top,
-                        ) {
-                            RunResultIcon(failed = step.error != null, modifier = Modifier.size(20.dp))
-                            Text(step.kind.label().text(), modifier = Modifier.weight(1f))
-                            // How long the step took, at the end of its line where the eye can run down them.
-                            step.duration?.let { Text(durationText(it), style = figures, color = quiet) }
+    // The steps are the log proper. In Material they go on in the run's own segment, under its header, as one more
+    // part of the same thing; One UI sets them on a panel of the screen's own colour inside its card. They are
+    // sentences, so they are set in the body face; the durations use figures of one width, so they line up down
+    // their column.
+    if (LocalAppStyle.current == AppStyle.OneUi) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surface,
+        ) {
+            RunStepLines(run, Modifier.padding(14.dp))
+        }
+    } else {
+        RunStepLines(run, Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 16.dp))
+    }
+}
+
+/** A run's error, its steps with their durations, and what stands behind them, one under the other. */
+@Composable
+private fun RunStepLines(run: RunLogEntry, modifier: Modifier) {
+    ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
+        Column(
+            modifier = modifier,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            val small = LocalTextStyle.current.merge(MaterialTheme.typography.bodySmall)
+            val figures = small.copy(fontFeatureSettings = "tnum")
+            val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+            run.error?.let {
+                Text(
+                    stringResource(it.logResource),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            run.detail?.let { Text(it, style = small, color = quiet) }
+            run.steps.forEach { step ->
+                Column {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        RunResultIcon(failed = step.error != null, modifier = Modifier.size(20.dp))
+                        Text(step.kind.label().text(), modifier = Modifier.weight(1f))
+                        // How long the step took, at the end of its line where the eye can run down them.
+                        step.duration?.let { Text(durationText(it), style = figures, color = quiet) }
+                    }
+                    // Under the step's line and as wide as the card, level with its name: beside the
+                    // duration, a sentence was squeezed into a few words a line.
+                    Column(modifier = Modifier.padding(start = 30.dp)) {
+                        step.error?.let {
+                            Text(
+                                stringResource(it.logResource),
+                                color = MaterialTheme.colorScheme.error,
+                            )
                         }
-                        // Under the step's line and as wide as the card, level with its name: beside the
-                        // duration, a sentence was squeezed into a few words a line.
-                        Column(modifier = Modifier.padding(start = 30.dp)) {
-                            step.error?.let {
-                                Text(
-                                    stringResource(it.logResource),
-                                    color = MaterialTheme.colorScheme.error,
-                                )
-                            }
-                            step.detail?.let { Text(it, style = small, color = quiet) }
-                        }
+                        step.detail?.let { Text(it, style = small, color = quiet) }
                     }
                 }
-                // What stands behind the steps, for whoever is looking for a fault: quieter, and after them.
-                val lines = LocalResources.current.runDetailLines(run)
-                if (lines.isNotEmpty()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        lines.forEach { Text(it, style = small, color = quiet) }
-                    }
+            }
+            // What stands behind the steps, for whoever is looking for a fault: quieter, and after them.
+            val lines = LocalResources.current.runDetailLines(run)
+            if (lines.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    lines.forEach { Text(it, style = small, color = quiet) }
                 }
             }
         }

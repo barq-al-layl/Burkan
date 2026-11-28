@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -32,6 +33,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewWrapper
@@ -77,6 +79,7 @@ import io.github.barqallayl.burkan.designsystem.component.oneUiScrollFade
 import io.github.barqallayl.burkan.designsystem.component.readableWidth
 import io.github.barqallayl.burkan.designsystem.component.rememberBurkanAppBar
 import io.github.barqallayl.burkan.designsystem.component.scrolledPx
+import io.github.barqallayl.burkan.designsystem.component.segmentContainerColor
 import io.github.barqallayl.burkan.designsystem.component.topBarScroll
 import io.github.barqallayl.burkan.designsystem.listRowMotion
 import io.github.barqallayl.burkan.designsystem.rememberGlidesAfter
@@ -347,6 +350,7 @@ private fun LazyListScope.fixedItems(fixed: List<ExcludableApp>?, icon: IconLoad
                 index,
                 fixedCount,
                 name.value,
+                containerColor = lockedContainerColor,
                 leading = { AppIcon(name, icon) },
                 trailing = { LockMark() },
             )
@@ -361,12 +365,26 @@ private fun LazyListScope.fixedItems(fixed: List<ExcludableApp>?, icon: IconLoad
                 supportingOneLine = true,
                 // An app with a name is read by its name; one without is read by its package name, the headline.
                 supportingSpoken = app.label == null,
+                containerColor = lockedContainerColor,
                 leading = { AppIcon(app.packageName, icon) },
                 trailing = { LockMark() },
             )
         }
     }
 }
+
+/**
+ * The fill of a row that cannot be chosen. In Material it sits a tone under the rows that can, so the list of what is
+ * always kept reads as fixed, not as more to choose from; One UI keeps its card's colour.
+ */
+private val lockedContainerColor: Color
+    @Composable
+    @ReadOnlyComposable
+    get() = if (LocalAppStyle.current == AppStyle.OneUi) {
+        segmentContainerColor
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    }
 
 /** Where a row that can be chosen has its checkbox: this one is kept, and that cannot be changed. */
 @Composable
