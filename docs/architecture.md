@@ -194,11 +194,13 @@ The status, and the two actions. The two styles lay it out differently; what it 
   An app is closed with `am stop-app`, which keeps its alarms and scheduled jobs: `am force-stop` cancels them, and
   a force-stopped Clock app loses the alarm it was to ring. A phone whose `am` has no `stop-app` gets
   `force-stop` for each app instead.
-- **In the Material style** the screen reads from the top as the answer, then lists: the status card, the four
-  surfaces as a list with each renderer at the end of its row, then the last run, Apply after restart, and
-  Restart all apps as a row that opens its confirmation. The main action is the one button, docked at the bottom.
-  While a run is in progress the card shows a progress indicator and what the run is doing in words, that button
-  becomes Cancel, and the Restart all apps row is dimmed and does not react.
+- **In the Material style** the screen reads from the top as the answer, then what it is made of, then what
+  happened: the phone set on a shape of the state, with the answer in words under it; a strip of the four surfaces,
+  each an icon on a badge in the colour of its renderer with the renderer named under it, and the open apps as a
+  row of the same group; then the last run, Apply after restart, and Restart all apps as a row that opens its
+  confirmation. The main action is the one button, docked at the bottom. While a run is in progress the phone is
+  swept by its line and the words say what the run is doing, the strip gives way to the run's steps as a checklist,
+  each ticked as it ends, that button becomes Cancel, and the Restart all apps row is dimmed and does not react.
 - **In the One UI style** nothing is docked: a summary card at the top carries the state in large words, the main
   action and Restart all apps side by side, the main action in the accent when there is something to do and grey
   when not. When the status cannot be read, the card's one button is Try again. During a run the card's one button is Cancel, and the surfaces give way to the run's

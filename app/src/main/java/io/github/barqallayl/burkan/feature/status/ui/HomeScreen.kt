@@ -49,6 +49,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -200,8 +201,10 @@ import io.github.barqallayl.burkan.feature.status.model.Headline
 import io.github.barqallayl.burkan.feature.status.model.headline
 import java.time.ZoneId
 import java.time.ZoneOffset
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.delay
 import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
 
@@ -428,7 +431,7 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
                 StatusGroup(state, actions.onRetry)
                 Notices(state, actions.onOpenDeveloperOptions)
                 Spacer(Modifier.height(GroupGap))
-                Surfaces(state, actions.onShowBehind)
+                MaterialProgress(state, actions.onShowBehind)
                 Spacer(Modifier.height(GroupGap))
                 Details(state, zone, actions, showError)
             }
@@ -1088,6 +1091,39 @@ private val SUMMARY_ACTION_MIN_WIDTH = 160.dp
 private const val STACK_ABOVE_FONT_SCALE = 1.15f
 
 /**
+ * Material's middle of Home: what the phone is made of, as one strip of its four parts and a row for its open apps,
+ * or, while a run is under way, the run's steps in their place. The two swap as one content giving way to another.
+ *
+ * Unlike One UI's, the steps do not wait for the user to put them away: Material's docked button is the main action
+ * and has no Done. They stay [STEPS_LINGER] after the run ends, so its last tick or mark is seen, and then give way
+ * to the strip, which shows what the run left; how it went is in the answer above and under Runs.
+ */
+@Composable
+private fun MaterialProgress(state: HomeState, onShowBehind: () -> Unit) {
+    val motion = burkanMotion
+    val running = state.run is ApplyRunState.Running
+    var showSteps by remember { mutableStateOf(running) }
+    LaunchedEffect(running) {
+        if (running) {
+            showSteps = true
+        } else {
+            delay(STEPS_LINGER)
+            showSteps = false
+        }
+    }
+    AnimatedContent(
+        targetState = showSteps && state.runSteps.isNotEmpty(),
+        transitionSpec = {
+            fadeIn(motion.appear()) togetherWith fadeOut(motion.vanish()) using
+                SizeTransform(clip = false) { _, _ -> motion.move() }
+        },
+        label = "surfaces or steps",
+    ) { steps ->
+        if (steps) RunChecklist(state) else Surfaces(state, onShowBehind)
+    }
+}
+
+/**
  * Under the summary: the surfaces, or, from the start of a run until the user has seen how it went, the run's steps.
  * One gives way to the other, with its label, and what is below follows the change in height.
  */
@@ -1107,6 +1143,9 @@ private fun OneUiProgress(state: HomeState, onShowBehind: () -> Unit) {
         }
     }
 }
+
+/** How long Material's steps stay after a run ends: long enough to see the last of them ticked. */
+private val STEPS_LINGER = 1500.milliseconds
 
 private const val SWAP_OUT_MILLIS = 90
 private const val SWAP_IN_MILLIS = 220
@@ -1167,6 +1206,7 @@ private enum class StepMarks(val label: Int) {
 @Composable
 private fun ChecklistRow(phase: RunPhase, mark: StepMarks) {
     val motion = burkanMotion
+    val doneTint = if (LocalAppStyle.current == AppStyle.OneUi) statusGreenText else burkanStatusColors.good
     val markLabel = stringResource(mark.label)
     Row(
         modifier = Modifier
@@ -1201,7 +1241,7 @@ private fun ChecklistRow(phase: RunPhase, mark: StepMarks) {
         ) { shown ->
             when (shown) {
                 StepMarks.Working -> BurkanLoadingIndicator(modifier = Modifier.size(24.dp))
-                StepMarks.Done -> Icon(MaterialSymbols.Outlined.Check, contentDescription = null, tint = statusGreenText)
+                StepMarks.Done -> Icon(MaterialSymbols.Outlined.Check, contentDescription = null, tint = doneTint)
                 StepMarks.Failed -> Icon(
                     MaterialSymbols.Outlined.Warning,
                     contentDescription = null,
@@ -1302,6 +1342,34 @@ private fun Surfaces(state: HomeState, onShowBehind: () -> Unit) {
         failed -> Pending.Unknown
         else -> Pending.Checking
     }
+    if (LocalAppStyle.current != AppStyle.OneUi) {
+        SegmentedColumn(modifier = Modifier.alpha(if (running) STALE_ALPHA else 1f)) {
+            BurkanSegment(index = 0, count = 2) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    val cell = Modifier.weight(1f)
+                    SurfaceCell(MaterialSymbols.Outlined.Apps, R.string.home_row_new_apps, renderers?.newApps, pending, cell)
+                    SurfaceCell(MaterialSymbols.Outlined.Layers, R.string.home_row_system_ui, renderers?.systemUi, pending, cell)
+                    SurfaceCell(MaterialSymbols.Outlined.Home, R.string.home_row_launcher, renderers?.launcher, pending, cell)
+                    SurfaceCell(MaterialSymbols.Outlined.Keyboard, R.string.home_row_keyboard, renderers?.keyboard, pending, cell)
+                }
+            }
+            OpenAppsRow(
+                1,
+                2,
+                renderers?.newApps.takeUnless { running },
+                state.behind.takeUnless { running },
+                state.isCheckingBehind,
+                pending,
+                onShowBehind.takeUnless { running },
+            )
+        }
+        return
+    }
     SegmentedColumn(modifier = Modifier.alpha(if (running) STALE_ALPHA else 1f)) {
         SurfaceRow(0, MaterialSymbols.Outlined.Apps, R.string.home_row_new_apps, renderers?.newApps, pending)
         SurfaceRow(1, MaterialSymbols.Outlined.Layers, R.string.home_row_system_ui, renderers?.systemUi, pending)
@@ -1309,6 +1377,7 @@ private fun Surfaces(state: HomeState, onShowBehind: () -> Unit) {
         SurfaceRow(3, MaterialSymbols.Outlined.Keyboard, R.string.home_row_keyboard, renderers?.keyboard, pending)
         OpenAppsRow(
             4,
+            SURFACE_COUNT,
             renderers?.newApps.takeUnless { running },
             state.behind.takeUnless { running },
             state.isCheckingBehind,
@@ -1343,7 +1412,54 @@ private fun SurfaceRow(index: Int, icon: ImageVector, label: Int, renderer: Rend
         Renderer.NotDrawn, Renderer.Unknown -> SurfaceMark.Unknown
         null -> pending.mark
     }
-    SurfaceLine(index, icon, stringResource(label), value, mark)
+    SurfaceLine(index, SURFACE_COUNT, icon, stringResource(label), value, mark)
+}
+
+/**
+ * A surface as a cell of Material's strip: its icon on a badge in the colour of what it draws with, its name, and the
+ * renderer in words under it, so the state is said in words as well as colour. With no [renderer] to show, the cell
+ * says what [pending] says on a quiet badge. TalkBack reads the cell as one: the name, then the renderer.
+ */
+@Composable
+private fun SurfaceCell(icon: ImageVector, label: Int, renderer: Renderer?, pending: Pending, modifier: Modifier) {
+    val shown = renderer.takeUnless { pending == Pending.Changing }
+    val tone = when (shown) {
+        Renderer.Vulkan -> Tone.Good
+        // Not a fault: it is how every restart leaves things, and what wants attention.
+        Renderer.OpenGL -> Tone.HeldUp
+        else -> Tone.Neutral
+    }
+    Column(
+        modifier = modifier
+            .padding(horizontal = 4.dp)
+            .semantics(mergeDescendants = true) { },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        BurkanIconBadge(icon, tone = tone, size = 48.dp, modifier = Modifier.padding(bottom = 4.dp))
+        // A quarter of the width is narrow at a large text size: a word is set smaller rather than broken.
+        Text(
+            stringResource(label),
+            style = MaterialTheme.typography.labelLarge,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(
+                minFontSize = CELL_MIN_TEXT,
+                maxFontSize = MaterialTheme.typography.labelLarge.fontSize,
+            ),
+        )
+        Text(
+            stringResource(shown?.nameRes ?: pending.value),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(
+                minFontSize = CELL_MIN_TEXT,
+                maxFontSize = MaterialTheme.typography.labelMedium.fontSize,
+            ),
+        )
+    }
 }
 
 /**
@@ -1355,6 +1471,7 @@ private fun SurfaceRow(index: Int, icon: ImageVector, label: Int, renderer: Rend
 @Composable
 private fun OpenAppsRow(
     index: Int,
+    count: Int,
     newApps: Renderer?,
     behind: List<BehindApp>?,
     checking: Boolean,
@@ -1365,6 +1482,7 @@ private fun OpenAppsRow(
     when {
         newApps == null -> SurfaceLine(
             index,
+            count,
             MaterialSymbols.Outlined.Web_asset,
             label,
             stringResource(pending.value),
@@ -1376,6 +1494,7 @@ private fun OpenAppsRow(
             val unknown = newApps == Renderer.Unknown || !checking
             SurfaceLine(
                 index,
+                count,
                 MaterialSymbols.Outlined.Web_asset,
                 label,
                 stringResource(if (unknown) R.string.renderer_unknown else R.string.home_value_checking),
@@ -1385,6 +1504,7 @@ private fun OpenAppsRow(
 
         behind.isEmpty() -> SurfaceLine(
             index,
+            count,
             MaterialSymbols.Outlined.Web_asset,
             label,
             stringResource(R.string.home_open_apps_all, stringResource(newApps.nameRes)),
@@ -1394,6 +1514,7 @@ private fun OpenAppsRow(
 
         else -> SurfaceLine(
             index,
+            count,
             MaterialSymbols.Outlined.Web_asset,
             label,
             pluralStringResource(
@@ -1422,6 +1543,7 @@ private enum class SurfaceMark {
 @Composable
 private fun SurfaceLine(
     index: Int,
+    count: Int,
     icon: ImageVector,
     label: String,
     value: String,
@@ -1439,7 +1561,7 @@ private fun SurfaceLine(
         }
         BurkanSegmentItem(
             index = index,
-            count = SURFACE_COUNT,
+            count = count,
             headline = label,
             supporting = value,
             // One UI's rows carry no chevron: a row that opens something has its value in the accent instead.
@@ -1485,6 +1607,9 @@ private fun TrailingText(text: String) {
 }
 
 private const val SURFACE_COUNT = 5
+
+/** The smallest a strip cell's words are set: Material's smallest label. */
+private val CELL_MIN_TEXT = 11.sp
 
 /**
  * What the automatic apply is waiting for, if anything, and whether Android may forget the pairing. Each notice opens
