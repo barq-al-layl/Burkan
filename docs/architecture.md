@@ -203,6 +203,8 @@ The status, and the two actions. The two styles lay it out differently; what it 
   run is in progress the phone is swept by its line and the words say what the run is doing, the strip gives way to
   the run's steps as a checklist, each ticked as it ends, the main action becomes Cancel, and the menu is
   unavailable.
+  In a window 600dp wide or more, or less than 480dp tall as a phone held sideways is, the answer and its actions
+  stand at the start and the strip and runs at the end, side by side, each pane scrolling on its own.
 - **In the One UI style** nothing is docked: a summary card at the top carries the state in large words, the main
   action and Restart all apps side by side, the main action in the accent when there is something to do and grey
   when not. When the status cannot be read, the card's one button is Try again. During a run the card's one button is Cancel, and the surfaces give way to the run's

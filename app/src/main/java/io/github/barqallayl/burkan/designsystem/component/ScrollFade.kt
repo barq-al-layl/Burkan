@@ -32,6 +32,20 @@ fun Modifier.oneUiScrollFade(
     bottom: Boolean = true,
 ): Modifier = composed {
     if (LocalAppStyle.current != AppStyle.OneUi) return@composed this
+    scrollEdgeFade(state, topHeight, height, bottom)
+}
+
+/**
+ * Fades the top and bottom edges of a scrolling part, in either style, wherever its content continues past them:
+ * for a part that scrolls inside a screen rather than under its bars, where a line of text cut at the edge would
+ * read as clipped rather than as more to come. An edge with nothing beyond it is left sharp.
+ */
+fun Modifier.scrollEdgeFade(
+    state: ScrollableState,
+    topHeight: Dp = 24.dp,
+    height: Dp = 24.dp,
+    bottom: Boolean = true,
+): Modifier = composed {
     val fadeAtTop by animateFloatAsState(
         if (state.canScrollBackward) 1f else 0f,
         label = "scrollFadeTop",

@@ -15,22 +15,31 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -72,6 +81,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -86,6 +96,7 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.toSize
 import androidx.graphics.shapes.RoundedPolygon
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -143,6 +154,7 @@ import io.github.barqallayl.burkan.designsystem.burkanMotion
 import io.github.barqallayl.burkan.designsystem.burkanStatusColors
 import io.github.barqallayl.burkan.designsystem.component.ActionHeight
 import io.github.barqallayl.burkan.designsystem.component.BarSize
+import io.github.barqallayl.burkan.designsystem.component.BurkanAppBar
 import io.github.barqallayl.burkan.designsystem.component.BurkanBottomSheet
 import io.github.barqallayl.burkan.designsystem.component.BurkanButton
 import io.github.barqallayl.burkan.designsystem.component.BurkanConfirm
@@ -176,6 +188,7 @@ import io.github.barqallayl.burkan.designsystem.component.listTop
 import io.github.barqallayl.burkan.designsystem.component.oneUiScrollFade
 import io.github.barqallayl.burkan.designsystem.component.readableWidth
 import io.github.barqallayl.burkan.designsystem.component.rememberBurkanAppBar
+import io.github.barqallayl.burkan.designsystem.component.scrollEdgeFade
 import io.github.barqallayl.burkan.designsystem.component.topBarScroll
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewTheme
@@ -303,6 +316,9 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
     val oneUi = LocalAppStyle.current == AppStyle.OneUi
     val appBar = rememberBurkanAppBar(BarSize.Medium)
     val scrollState = rememberScrollState()
+    // In a wide window, or one too short for the answer and the lists one above the other, Material sets them side by
+    // side, the actions under the answer.
+    val sideBySide = !oneUi && sideBySideWindow()
     Scaffold(
         modifier = Modifier.topBarScroll(appBar),
         topBar = {
@@ -330,7 +346,7 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
         bottomBar = {
             // Frosted glass behind the button, coming in gradually above it: what scrolls under the bar blurs
             // away rather than being cut off at a line.
-            if (!oneUi) Box(
+            if (!oneUi && !sideBySide) Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .glass(appBar, risingOver = GlassRise)
@@ -343,6 +359,12 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
             }
         },
     ) { innerPadding ->
+        // The status card already gives this reason when it is why the status cannot be read either.
+        val failedType = (state.status as? StatusState.Failed)?.error?.type()
+        if (sideBySide) {
+            SideBySideHome(state, zone, actions, innerPadding, appBar, scrollState, state.lastRun?.failureReason != failedType)
+            return@Scaffold
+        }
         Column(
             // Only the top is kept clear: the content scrolls on under the bar's fade, and its own bottom padding
             // brings the last of it up above the buttons.
@@ -358,9 +380,7 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
                 .padding(bottom = innerPadding.calculateBottomPadding())
                 .readableWidth(),
         ) {
-            // The status card already gives this reason when it is why the status cannot be read either.
-            val shownAbove = (state.status as? StatusState.Failed)?.error?.type()
-            val showError = state.lastRun?.failureReason != shownAbove
+            val showError = state.lastRun?.failureReason != failedType
             // The status is always first and always the same size, whatever it has to say: checking, a run under
             // way, an answer, or none. Nothing above it comes and goes, so nothing on the screen jumps. What the
             // automatic apply is waiting for comes in under it, opening the room it needs.
@@ -652,8 +672,9 @@ private fun RestartScope.label(): String {
  * circle while it is read or changed or not known, and six sides in a quiet grey when nothing is applied.
  */
 @Composable
-private fun StatusGroup(state: HomeState) {
+private fun StatusGroup(state: HomeState, compact: Boolean = false) {
     val (shape, color) = heroLook(state)
+    val shapeSize = if (compact) HERO_SHAPE_SIZE_COMPACT else HERO_SHAPE_SIZE
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -661,8 +682,8 @@ private fun StatusGroup(state: HomeState) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        MorphingShape(shape, color, Modifier.size(HERO_SHAPE_SIZE)) {
-            HomePhone(state, Modifier.fillMaxWidth().height(PHONE_HEIGHT))
+        MorphingShape(shape, color, Modifier.size(shapeSize)) {
+            HomePhone(state, Modifier.fillMaxWidth().height(PHONE_HEIGHT * (shapeSize / HERO_SHAPE_SIZE)))
         }
         // The answer changes by itself, as the phone is read and as a run goes on. The headline and its note are
         // one thing to TalkBack, read out once when either changes, without taking over from what is being read.
@@ -717,6 +738,9 @@ private fun heroLook(state: HomeState): Pair<RoundedPolygon, Color> {
 /** The hero's shape: room around the phone for the shape to be seen as one. */
 private val HERO_SHAPE_SIZE = 184.dp
 
+/** The hero's shape beside the lists in a short window, where the answer and the actions share its height. */
+private val HERO_SHAPE_SIZE_COMPACT = 128.dp
+
 /** The status card's headline: what is happening, why the phone cannot be asked, or the answer. */
 @Composable
 private fun statusTitle(state: HomeState): String {
@@ -750,6 +774,90 @@ private fun statusNote(state: HomeState): String {
         else -> stringResource(headline.text)
     }
 }
+
+/** Whether the window is wide, or too short for Home's answer and lists one above the other. */
+@Composable
+private fun sideBySideWindow(): Boolean {
+    val size = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.toSize().toDpSize() }
+    return size.width >= SIDE_BY_SIDE_WIDTH || size.height < SIDE_BY_SIDE_HEIGHT
+}
+
+/**
+ * Material's Home in a wide or short window: the answer at the start, with every action under it, and what it is
+ * made of and what happened at the end, which scrolls on its own under the bar. Each pane is as wide as the other,
+ * and the two together keep to twice the readable width.
+ */
+@Composable
+private fun SideBySideHome(
+    state: HomeState,
+    zone: ZoneId,
+    actions: HomeActions,
+    innerPadding: PaddingValues,
+    appBar: BurkanAppBar,
+    scrollState: ScrollState,
+    showError: Boolean,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .glassSource(appBar)
+            // Clear of a navigation bar at the side; at the foot, each pane keeps its own room for it.
+            .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
+            .padding(horizontal = ScreenMargin)
+            .wrapContentWidth()
+            .widthIn(max = SIDE_BY_SIDE_MAX_WIDTH),
+        horizontalArrangement = Arrangement.spacedBy(GroupGap * 2),
+    ) {
+        // The answer scrolls on its own if the window is too short for it; the actions stay put under it, above the
+        // navigation bar, so the main one is never pushed off the foot of the screen.
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+                .padding(top = innerPadding.calculateTopPadding(), bottom = GroupGap),
+            verticalArrangement = Arrangement.spacedBy(GroupGap),
+        ) {
+            val answerScroll = rememberScrollState()
+            // An edge with more beyond it fades, so a line cut there reads as more to come, not as clipped.
+            BoxWithConstraints(Modifier.weight(1f).scrollEdgeFade(answerScroll)) {
+                Column(
+                    modifier = Modifier
+                        .verticalScroll(answerScroll)
+                        .heightIn(min = maxHeight),
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    StatusGroup(state, compact = true)
+                }
+            }
+            HomeActionButton(state, actions)
+        }
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .verticalScroll(scrollState)
+                .padding(top = innerPadding.calculateTopPadding(), bottom = GroupGap)
+                // Inside the scroll, so the pane runs on under the navigation bar and ends above it.
+                .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)),
+        ) {
+            Notices(state, actions.onOpenDeveloperOptions)
+            Spacer(Modifier.height(GroupGap))
+            MaterialProgress(state, actions.onShowBehind)
+            Spacer(Modifier.height(GroupGap))
+            Details(state, zone, actions, showError)
+        }
+    }
+}
+
+/** From this width a window is no longer compact, Material's breakpoint, and Home sets its panes side by side. */
+private val SIDE_BY_SIDE_WIDTH = 600.dp
+
+/** Below this height a window is compact, as a phone held sideways is. */
+private val SIDE_BY_SIDE_HEIGHT = 480.dp
+
+/** Two readable widths, side by side. */
+private val SIDE_BY_SIDE_MAX_WIDTH = 1280.dp
 
 /**
  * Material's docked actions: Material's split button, the main action as wide as the screen allows, and beside it a
