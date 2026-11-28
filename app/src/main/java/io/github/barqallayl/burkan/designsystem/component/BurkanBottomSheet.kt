@@ -1,16 +1,25 @@
 package io.github.barqallayl.burkan.designsystem.component
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.LocalContentColor
@@ -28,11 +37,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
@@ -192,6 +205,100 @@ fun <T> BurkanChoiceList(
         }
     }
 }
+
+/**
+ * One choice out of [options] that is best told apart by sight, a colour, as a title over a grid of swatches with
+ * their names under them; made for a [BurkanBottomSheet]. [swatch] draws an option at the size it is given. The
+ * chosen one is ringed in the accent and its name set heavier, so it is not told by colour alone.
+ *
+ * Every option changes how the whole app looks, as [BurkanChoiceList]'s `changesLook` does: a swatch draws no
+ * ripple, and the ring moves only once the circle of the new look has begun.
+ */
+@Composable
+fun <T> BurkanSwatchGrid(
+    title: String,
+    options: List<T>,
+    selected: T,
+    label: @Composable (T) -> String,
+    onSelect: (T) -> Unit,
+    swatch: @Composable (T, Dp) -> Unit,
+) {
+    val shown = heldUntilRevealed(selected)
+    Column {
+        Text(
+            title,
+            style = emphasis(MaterialTheme.typography.titleLarge, MaterialTheme.typography.titleLargeEmphasized),
+            modifier = Modifier
+                .padding(horizontal = 24.dp)
+                .semantics { heading() },
+        )
+        Column(
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(ScreenMargin)
+                .selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            options.chunked(SWATCH_COLUMNS).forEach { row ->
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    row.forEach { option ->
+                        val chosen = option == shown
+                        val quiet = option != selected
+                        CompositionLocalProvider(
+                            LocalRippleConfiguration provides if (quiet) null else LocalRippleConfiguration.current,
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(MaterialTheme.shapes.large)
+                                    .selectable(
+                                        selected = option == selected,
+                                        role = Role.RadioButton,
+                                        onClick = { onSelect(option) },
+                                    )
+                                    .padding(vertical = 8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(SwatchSize + SwatchRingGap * 2)
+                                        .border(
+                                            SwatchRing,
+                                            if (chosen) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                            CircleShape,
+                                        ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    swatch(option, SwatchSize)
+                                }
+                                Text(
+                                    label(option),
+                                    style = if (chosen) {
+                                        MaterialTheme.typography.labelLargeEmphasized
+                                    } else {
+                                        MaterialTheme.typography.labelLarge
+                                    },
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2,
+                                    modifier = Modifier.padding(horizontal = 4.dp),
+                                )
+                            }
+                        }
+                    }
+                    // A short last row keeps the columns of the rows above it.
+                    repeat(SWATCH_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+}
+
+/** How many swatches a row of the grid holds: a phone's width at Material's margin. */
+private const val SWATCH_COLUMNS = 4
+private val SwatchSize = 48.dp
+private val SwatchRing = 3.dp
+private val SwatchRingGap = 6.dp
 
 /**
  * A segment that is one option of a single choice: its label, then a radio button. The chosen one is filled.

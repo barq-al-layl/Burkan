@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -39,6 +40,7 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewWrapper
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.composables.icons.materialsymbols.MaterialSymbols
@@ -83,6 +85,7 @@ import io.github.barqallayl.burkan.designsystem.component.BurkanPill
 import io.github.barqallayl.burkan.designsystem.component.BurkanSectionTitle
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegmentItem
 import io.github.barqallayl.burkan.designsystem.component.BurkanSheetPreview
+import io.github.barqallayl.burkan.designsystem.component.BurkanSwatchGrid
 import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
 import io.github.barqallayl.burkan.designsystem.component.GroupGap
 import io.github.barqallayl.burkan.designsystem.component.OneUiSwitch
@@ -95,6 +98,7 @@ import io.github.barqallayl.burkan.designsystem.component.listTop
 import io.github.barqallayl.burkan.designsystem.component.oneUiScrollFade
 import io.github.barqallayl.burkan.designsystem.component.readableWidth
 import io.github.barqallayl.burkan.designsystem.component.rememberBurkanAppBar
+import io.github.barqallayl.burkan.designsystem.component.segmentContainerColor
 import io.github.barqallayl.burkan.designsystem.component.topBarScroll
 import io.github.barqallayl.burkan.designsystem.isDark
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
@@ -250,6 +254,7 @@ private fun ApplyingItems(values: SettingsValues, actions: SettingsActions) {
 
 @Composable
 private fun ConnectionItems(values: SettingsValues, actions: SettingsActions) {
+    val oneUi = LocalAppStyle.current == AppStyle.OneUi
     val shizuku = values.shellBackend == ShellBackend.Shizuku
     // Switching wireless debugging off again is its own business: with Shizuku, Burkan switches nothing on. Redo
     // setup closes the group: it sets up the connection again.
@@ -293,6 +298,10 @@ private fun ConnectionItems(values: SettingsValues, actions: SettingsActions) {
         supporting = stringResource(
             if (shizuku) R.string.settings_redo_setup_shizuku_text else R.string.settings_redo_setup_text,
         ),
+        // In Material a row that forgets something says so in the error colour, its name and icon; its line under
+        // them stays quiet, where the error colour would be too faint to read.
+        contentColor = if (oneUi) contentColorFor(segmentContainerColor) else MaterialTheme.colorScheme.error,
+        supportingColor = if (oneUi) null else MaterialTheme.colorScheme.onSurfaceVariant,
         onClick = { actions.onShow(SettingsDialog.RedoSetup) },
         leading = { Icon(MaterialSymbols.Outlined.Refresh, contentDescription = null) },
     )
@@ -509,25 +518,32 @@ private fun AppearanceChoices(
             changesLook = true,
         )
 
-        SettingsDialog.SeedColor -> BurkanChoiceList(
+        // Material picks a colour by sight, from swatches of what each makes; One UI keeps its list.
+        SettingsDialog.SeedColor -> if (LocalAppStyle.current != AppStyle.OneUi) {
+            BurkanSwatchGrid(
+                title = stringResource(R.string.settings_seed_color),
+                options = SeedColors.entries,
+                selected = appearance.seedColor,
+                label = { stringResource(it.label) },
+                onSelect = actions.onSeedColor,
+                swatch = { color, size ->
+                    PaletteSwatch(appearance.paletteStyle, color.resolved(), appearance.themeMode.isDark(), size)
+                },
+            )
+        } else BurkanChoiceList(
             title = stringResource(R.string.settings_seed_color),
             options = SeedColors.entries,
             selected = appearance.seedColor,
             label = { stringResource(it.label) },
             onSelect = actions.onSeedColor,
             changesLook = true,
+            // One UI has no palette styles: the colour alone.
             leading = {
-                // Material shows what each colour makes under the palette style chosen, as that sheet does. One UI
-                // has no palette styles: the colour alone.
-                if (LocalAppStyle.current == AppStyle.OneUi) {
-                    Box(
-                        Modifier
-                            .size(24.dp)
-                            .background(it.resolved(), CircleShape),
-                    )
-                } else {
-                    PaletteSwatch(appearance.paletteStyle, it.resolved(), appearance.themeMode.isDark())
-                }
+                Box(
+                    Modifier
+                        .size(24.dp)
+                        .background(it.resolved(), CircleShape),
+                )
             },
         )
 
@@ -555,7 +571,7 @@ private fun AppearanceChoices(
  * three parts stay apart whatever their hues, which is how Android's own colour pickers draw such a disc.
  */
 @Composable
-private fun PaletteSwatch(style: PaletteStyles, seedColor: Color, isDark: Boolean) {
+private fun PaletteSwatch(style: PaletteStyles, seedColor: Color, isDark: Boolean, diameter: Dp = 32.dp) {
     // Generated the way the theme generates its own, so the hues are the ones choosing the row would give.
     val scheme = rememberDynamicScheme(
         seedColor = seedColor,
@@ -568,7 +584,7 @@ private fun PaletteSwatch(style: PaletteStyles, seedColor: Color, isDark: Boolea
     val tertiary = Color(scheme.tertiaryPalette.tone(SWATCH_TERTIARY_TONE))
     Canvas(
         Modifier
-            .size(32.dp)
+            .size(diameter)
             .clip(CircleShape),
     ) {
         val half = Size(size.width / 2, size.height / 2)
