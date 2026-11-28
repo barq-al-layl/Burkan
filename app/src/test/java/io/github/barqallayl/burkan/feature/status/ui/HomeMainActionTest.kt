@@ -54,8 +54,8 @@ class HomeMainActionTest {
     }
 
     @Test
-    fun `a phone that cannot be asked cannot be applied either`() {
-        assertEquals(MainAction.Unavailable, HomeState(status = StatusState.Failed(ConnectionError.NoWifi)).mainAction)
+    fun `a phone that cannot be asked is asked again, not applied`() {
+        assertEquals(MainAction.Retry, HomeState(status = StatusState.Failed(ConnectionError.NoWifi)).mainAction)
     }
 
     @Test

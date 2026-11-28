@@ -47,6 +47,8 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SplitButtonDefaults
+import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -65,6 +67,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -98,6 +101,7 @@ import com.composables.icons.materialsymbols.outlined.History
 import com.composables.icons.materialsymbols.outlined.Home
 import com.composables.icons.materialsymbols.outlined.Hourglass
 import com.composables.icons.materialsymbols.outlined.Keyboard
+import com.composables.icons.materialsymbols.outlined.Keyboard_arrow_down
 import com.composables.icons.materialsymbols.outlined.Layers
 import com.composables.icons.materialsymbols.outlined.Link
 import com.composables.icons.materialsymbols.outlined.Lock
@@ -153,6 +157,7 @@ import io.github.barqallayl.burkan.designsystem.component.BurkanSheetActions
 import io.github.barqallayl.burkan.designsystem.component.BurkanSheetHeader
 import io.github.barqallayl.burkan.designsystem.component.BurkanSheetPreview
 import io.github.barqallayl.burkan.designsystem.component.BurkanTonalButton
+import io.github.barqallayl.burkan.designsystem.component.BurkanTooltip
 import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
 import io.github.barqallayl.burkan.designsystem.component.ContentMargin
 import io.github.barqallayl.burkan.designsystem.component.GlassRise
@@ -162,7 +167,6 @@ import io.github.barqallayl.burkan.designsystem.component.ScreenMargin
 import io.github.barqallayl.burkan.designsystem.component.SegmentedColumn
 import io.github.barqallayl.burkan.designsystem.component.Tone
 import io.github.barqallayl.burkan.designsystem.component.accentTextColor
-import io.github.barqallayl.burkan.designsystem.component.burkanButtonShapes
 import io.github.barqallayl.burkan.designsystem.component.burkanTonalButtonColors
 import io.github.barqallayl.burkan.designsystem.component.colors
 import io.github.barqallayl.burkan.designsystem.component.glass
@@ -320,14 +324,10 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
                 },
             )
         },
-        // Material keeps the main action at the bottom, in reach of the thumb, where it never moves whatever the
-        // state above is. What it is follows what there is to do (see MainAction); the heavier, rarer action is a row
-        // of the content. One UI docks nothing: its actions are in the summary card, as Samsung's own apps have them.
+        // Material keeps every action at the bottom, in reach of the thumb, where it never moves whatever the state
+        // above is: the main one, which follows what there is to do (see MainAction), and beside it a menu of the
+        // rarer ones. One UI docks nothing: its actions are in the summary card, as Samsung's own apps have them.
         bottomBar = {
-            val main = state.mainAction
-            val actionMotion = burkanMotion
-            // Material's medium button: its height, the label that goes with it, and its shape when pressed.
-            val actionStyle = ButtonDefaults.textStyleFor(ActionHeight)
             // Frosted glass behind the button, coming in gradually above it: what scrolls under the bar blurs
             // away rather than being cut off at a line.
             if (!oneUi) Box(
@@ -339,60 +339,7 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
                     .padding(top = GlassRise, bottom = GroupGap)
                     .readableWidth(),
             ) {
-                // Each action keeps the same place and size, so the bar does not change shape. Filled where there is
-                // something to do; tonal where there is not, or to stop a run.
-                AnimatedContent(
-                    targetState = main,
-                    transitionSpec = { fadeIn(actionMotion.appear()) togetherWith fadeOut(actionMotion.vanish()) },
-                    label = "home action",
-                ) { shown ->
-                    // A button on its way out no longer does anything: a second tap meant for "Apply now" must
-                    // not land on the "Cancel" replacing it.
-                    val live = shown == main
-                    val size = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = ActionHeight)
-                    when (shown) {
-                        MainAction.Apply, MainAction.Unavailable -> Button(
-                            onClick = { if (live) actions.onApplyNow() },
-                            // Nothing can be applied while the phone cannot be asked: Try again is in the card.
-                            enabled = shown != MainAction.Unavailable,
-                            shapes = burkanButtonShapes(ActionHeight),
-                            modifier = size,
-                        ) {
-                            Text(stringResource(R.string.home_apply_now), style = actionStyle)
-                        }
-
-                        is MainAction.RestartBehind -> Button(
-                            onClick = { if (live) actions.onShowBehind() },
-                            shapes = burkanButtonShapes(ActionHeight),
-                            modifier = size,
-                        ) {
-                            Text(
-                                pluralStringResource(R.plurals.home_restart_behind, shown.count, shown.count),
-                                style = actionStyle,
-                            )
-                        }
-
-                        MainAction.ApplyQuietly, MainAction.Cancel -> FilledTonalButton(
-                            onClick = {
-                                if (live) {
-                                    if (shown == MainAction.Cancel) actions.onCancelRun() else actions.onApplyNow()
-                                }
-                            },
-                            shapes = burkanButtonShapes(ActionHeight),
-                            modifier = size,
-                            colors = burkanTonalButtonColors(),
-                        ) {
-                            Text(
-                                stringResource(
-                                    if (shown == MainAction.Cancel) R.string.home_cancel_run else R.string.home_apply_now,
-                                ),
-                                style = actionStyle,
-                            )
-                        }
-                    }
-                }
+                HomeActionButton(state, actions)
             }
         },
     ) { innerPadding ->
@@ -428,7 +375,7 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
             } else {
                 // Material's arrangement: the answer, then lists. The surfaces are a list like any other, read
                 // down one edge, and what can be done about them closes the screen.
-                StatusGroup(state, actions.onRetry)
+                StatusGroup(state)
                 Notices(state, actions.onOpenDeveloperOptions)
                 Spacer(Modifier.height(GroupGap))
                 MaterialProgress(state, actions.onShowBehind)
@@ -705,8 +652,7 @@ private fun RestartScope.label(): String {
  * circle while it is read or changed or not known, and six sides in a quiet grey when nothing is applied.
  */
 @Composable
-private fun StatusGroup(state: HomeState, onRetry: () -> Unit) {
-    val failed = state.status as? StatusState.Failed
+private fun StatusGroup(state: HomeState) {
     val (shape, color) = heroLook(state)
     Column(
         modifier = Modifier
@@ -747,8 +693,6 @@ private fun StatusGroup(state: HomeState, onRetry: () -> Unit) {
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
         }
-        // Tonal: the screen's one filled button is the action docked at its foot.
-        if (failed != null) RetryButton(failed, state.isRefreshing, onRetry, filled = false)
     }
 }
 
@@ -808,25 +752,134 @@ private fun statusNote(state: HomeState): String {
 }
 
 /**
- * Try again, or Allow where the user must allow something first. It says it is at it while it is: reading the phone
- * takes a few seconds, sometimes many.
+ * Material's docked actions: Material's split button, the main action as wide as the screen allows, and beside it a
+ * menu of the rarer ones, Restart all apps and Back to OpenGL. The main action follows what there is to do
+ * ([MainAction]): filled where there is something to do, tonal where there is not or to stop a run, and Try again
+ * (or Allow) when the phone cannot be read, which says it is at it while it is. Each keeps the same place and size,
+ * so the bar does not change shape. The menu's actions are there only while nothing is under way and the phone can be
+ * read; Back to OpenGL only once something is on Vulkan.
  */
 @Composable
-private fun RetryButton(failed: StatusState.Failed, refreshing: Boolean, onRetry: () -> Unit, filled: Boolean) {
-    val content: @Composable () -> Unit = {
-        if (refreshing) {
-            BurkanLoadingIndicator(modifier = Modifier.size(24.dp), tinted = true)
-        } else {
-            Text(stringResource(failed.error.retryLabel()))
-        }
-    }
-    val modifier = Modifier.padding(top = 8.dp)
-    if (filled) {
-        Button(onClick = onRetry, enabled = !refreshing, modifier = modifier) { content() }
-    } else {
-        FilledTonalButton(onClick = onRetry, enabled = !refreshing, modifier = modifier) { content() }
-    }
+private fun HomeActionButton(state: HomeState, actions: HomeActions) {
+    val main = state.mainAction
+    val motion = burkanMotion
+    // Material's medium button: its height, the label that goes with it, and its shape when pressed.
+    val actionStyle = ButtonDefaults.textStyleFor(ActionHeight)
+    val quiet = main == MainAction.ApplyQuietly || main == MainAction.Cancel
+    val colors = if (quiet) burkanTonalButtonColors() else ButtonDefaults.buttonColors()
+    val idle = state.run == ApplyRunState.Idle && state.status !is StatusState.Failed
+    val applied = state.headline
+    val canRevert = applied == Headline.VulkanActive || applied == Headline.PartlyApplied ||
+        applied == Headline.WaitingForLock
+    var menuOpen by remember { mutableStateOf(false) }
+    SplitButtonLayout(
+        modifier = Modifier.fillMaxWidth(),
+        leadingButton = {
+            AnimatedContent(
+                targetState = main,
+                modifier = Modifier.fillMaxWidth(),
+                transitionSpec = { fadeIn(motion.appear()) togetherWith fadeOut(motion.vanish()) },
+                label = "home action",
+            ) { shown ->
+                // A button on its way out no longer does anything: a second tap meant for "Apply now" must not land
+                // on the "Cancel" replacing it.
+                val live = shown == main
+                val failed = state.status as? StatusState.Failed
+                SplitButtonDefaults.LeadingButton(
+                    onClick = {
+                        if (live) {
+                            when (shown) {
+                                MainAction.Apply, MainAction.ApplyQuietly -> actions.onApplyNow()
+                                is MainAction.RestartBehind -> actions.onShowBehind()
+                                MainAction.Retry -> actions.onRetry()
+                                MainAction.Cancel -> actions.onCancelRun()
+                            }
+                        }
+                    },
+                    enabled = !(shown == MainAction.Retry && state.isRefreshing),
+                    shapes = SplitButtonDefaults.leadingButtonShapesFor(ActionHeight),
+                    colors = colors,
+                    contentPadding = SplitButtonDefaults.leadingButtonContentPaddingFor(ActionHeight),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = ActionHeight),
+                ) {
+                    when {
+                        shown == MainAction.Retry && state.isRefreshing ->
+                            BurkanLoadingIndicator(modifier = Modifier.size(24.dp), tinted = true)
+
+                        else -> Text(
+                            when (shown) {
+                                MainAction.Apply, MainAction.ApplyQuietly -> stringResource(R.string.home_apply_now)
+                                is MainAction.RestartBehind ->
+                                    pluralStringResource(R.plurals.home_restart_behind, shown.count, shown.count)
+
+                                MainAction.Retry ->
+                                    stringResource(failed?.error?.retryLabel() ?: R.string.home_apply_now)
+
+                                MainAction.Cancel -> stringResource(R.string.home_cancel_run)
+                            },
+                            style = actionStyle,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        },
+        trailingButton = {
+            val label = stringResource(R.string.home_more_actions)
+            Box {
+                BurkanTooltip(label) {
+                    SplitButtonDefaults.TrailingButton(
+                        checked = menuOpen,
+                        onCheckedChange = { menuOpen = it },
+                        enabled = idle,
+                        shapes = SplitButtonDefaults.trailingButtonShapesFor(ActionHeight),
+                        colors = colors,
+                        contentPadding = SplitButtonDefaults.trailingButtonContentPaddingFor(ActionHeight),
+                        modifier = Modifier
+                            .heightIn(min = ActionHeight)
+                            .semantics { contentDescription = label },
+                    ) {
+                        val turn by animateFloatAsState(if (menuOpen) HALF_TURN else 0f, motion.move(), label = "menu")
+                        Icon(
+                            MaterialSymbols.Outlined.Keyboard_arrow_down,
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(SplitButtonDefaults.MediumTrailingButtonIconSize)
+                                .graphicsLayer { rotationZ = turn },
+                        )
+                    }
+                }
+                DropdownMenu(
+                    expanded = menuOpen && idle,
+                    onDismissRequest = { menuOpen = false },
+                    shape = MaterialTheme.shapes.large,
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.home_restart_all)) },
+                        leadingIcon = { Icon(MaterialSymbols.Outlined.Refresh, contentDescription = null) },
+                        onClick = {
+                            menuOpen = false
+                            actions.onRestartAll()
+                        },
+                    )
+                    if (canRevert) DropdownMenuItem(
+                        text = { Text(stringResource(R.string.home_revert)) },
+                        leadingIcon = { Icon(BurkanIcons.Undo, contentDescription = null) },
+                        onClick = {
+                            menuOpen = false
+                            actions.onRevert()
+                        },
+                    )
+                }
+            }
+        },
+    )
 }
+
+/** The menu arrow turned to point up while its menu is open. */
+private const val HALF_TURN = 180f
 
 /** What the surfaces were before the run that is now changing them. */
 private const val STALE_ALPHA = 0.7f
@@ -1795,15 +1848,15 @@ private fun Details(state: HomeState, zone: ZoneId, actions: HomeActions, showEr
     val motion = burkanMotion
     val applyOnBoot = state.applyOnBoot
     val oneUi = LocalAppStyle.current == AppStyle.OneUi
-    // In Material the heavier of the app's two actions is the last row here; One UI has it in its summary card.
-    val restartRow = !oneUi
     // Nothing to start while a run is under way, nor while the phone cannot be asked.
     val idle = state.run == ApplyRunState.Idle && state.status !is StatusState.Failed
     // The way back is offered once there is something to go back from: anything at all on Vulkan.
     val applied = state.headline
-    val revertRow = applied == Headline.VulkanActive || applied == Headline.PartlyApplied ||
-        applied == Headline.WaitingForLock
-    val count = 1 + (if (applyOnBoot == null) 0 else 1) + (if (restartRow) 1 else 0) + (if (revertRow) 1 else 0)
+    val revertRow = oneUi && (
+        applied == Headline.VulkanActive || applied == Headline.PartlyApplied ||
+            applied == Headline.WaitingForLock
+        )
+    val count = 1 + (if (applyOnBoot == null) 0 else 1) + (if (revertRow) 1 else 0)
     // A failed run's reason adds a line to its row: the group grows to take it instead of jumping.
     SegmentedColumn(modifier = Modifier.animateContentSize(motion.settle())) {
         LastRun(state.lastRun, zone, count, actions.onOpenLog, showError)
@@ -1838,19 +1891,6 @@ private fun Details(state: HomeState, zone: ZoneId, actions: HomeActions, showEr
                         Icon(BurkanIcons.Next, contentDescription = null)
                     }
                 },
-            )
-        }
-        if (restartRow) {
-            BurkanSegmentItem(
-                index = count - 1 - (if (revertRow) 1 else 0),
-                count = count,
-                headline = stringResource(R.string.home_restart_all),
-                supporting = stringResource(R.string.home_restart_all_text),
-                // Nothing to start while a run is under way: the row stays, dimmed, and does not react.
-                modifier = Modifier.unavailableUnless(idle),
-                onClick = actions.onRestartAll.takeIf { idle },
-                leading = { BurkanIconBadge(MaterialSymbols.Outlined.Refresh) },
-                trailing = { Icon(BurkanIcons.Next, contentDescription = null) },
             )
         }
         if (revertRow) {

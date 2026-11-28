@@ -22,8 +22,8 @@ sealed interface MainAction {
     /** Vulkan is active and [count] open apps are left behind: restarting them is what is left to do. */
     data class RestartBehind(val count: Int) : MainAction
 
-    /** The phone cannot be asked, so nothing can be applied either: Apply now is there, but unavailable. */
-    data object Unavailable : MainAction
+    /** The phone cannot be asked, so nothing can be applied either: asking it again is what there is to do. */
+    data object Retry : MainAction
 
     /** A run is under way, and the action stops it. */
     data object Cancel : MainAction
@@ -32,7 +32,7 @@ sealed interface MainAction {
 val HomeState.mainAction: MainAction
     get() = when {
         run is ApplyRunState.Running -> MainAction.Cancel
-        status is StatusState.Failed -> MainAction.Unavailable
+        status is StatusState.Failed -> MainAction.Retry
         else -> when (headline) {
             Headline.VulkanActive -> behind?.takeIf { it.isNotEmpty() }?.let { MainAction.RestartBehind(it.size) }
                 ?: MainAction.ApplyQuietly

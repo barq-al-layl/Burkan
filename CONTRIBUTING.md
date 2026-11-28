@@ -342,6 +342,8 @@ Metro, one graph:
   large text size the label has to be able to grow. One filled button to a screen where that can be had.
   A quieter button takes `burkanTonalButtonColors()`: Material's secondary container in the Material style, grey
   in One UI. Neither is set at a call site.
+  Home docks all of its actions in Material's split button (`SplitButtonLayout`): the main action, and a menu of
+  the rarer ones beside it, so there is one place to act and the content holds no action rows.
 - **Text that stands out takes `emphasis(base, emphasized)`** (`designsystem/Emphasis.kt`): Material's emphasized
   twin of the style in the Material style, a heavier weight of the same style in One UI. No `fontWeight` is set
   on a Material screen.

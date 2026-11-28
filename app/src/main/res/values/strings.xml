@@ -393,7 +393,6 @@
     <string name="home_after_restart_off_text">Nothing is applied until you tap Apply now.</string>
     <string name="value_on">On</string>
     <string name="value_off">Off</string>
-    <string name="home_restart_all_text">Also restarts open apps on Vulkan</string>
     <string name="home_row_open_apps">Open apps</string>
     <string name="home_open_apps_all">All on %1$s</string>
     <plurals name="home_open_apps_behind">
@@ -416,6 +415,7 @@
     <string name="restart_scope_recent_text">Only the apps you used last.</string>
     <string name="home_apply_now">Apply now</string>
     <string name="home_restart_all">Restart all apps</string>
+    <string name="home_more_actions">More actions</string>
     <plurals name="home_restart_behind">
         <item quantity="one">Restart %d app</item>
         <item quantity="other">Restart %d apps</item>
