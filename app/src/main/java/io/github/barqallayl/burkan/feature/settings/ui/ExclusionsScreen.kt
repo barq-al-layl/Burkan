@@ -1,7 +1,6 @@
 package io.github.barqallayl.burkan.feature.settings.ui
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,8 +16,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -58,6 +55,7 @@ import io.github.barqallayl.burkan.designsystem.SeedColors
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.designsystem.burkanMotion
 import io.github.barqallayl.burkan.designsystem.component.BarSize
+import io.github.barqallayl.burkan.designsystem.component.BurkanFilterRow
 import io.github.barqallayl.burkan.designsystem.component.BurkanFloatingSearch
 import io.github.barqallayl.burkan.designsystem.component.BurkanIconBadge
 import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
@@ -72,7 +70,6 @@ import io.github.barqallayl.burkan.designsystem.component.GroupGap
 import io.github.barqallayl.burkan.designsystem.component.ScreenMargin
 import io.github.barqallayl.burkan.designsystem.component.SegmentGap
 import io.github.barqallayl.burkan.designsystem.component.Tone
-import io.github.barqallayl.burkan.designsystem.component.bleedsToScreenEdges
 import io.github.barqallayl.burkan.designsystem.component.glassSource
 import io.github.barqallayl.burkan.designsystem.component.listInset
 import io.github.barqallayl.burkan.designsystem.component.listTop
@@ -135,6 +132,7 @@ private fun ExclusionsContent(
     icon: IconLoader,
 ) {
     val appBar = rememberBurkanAppBar(BarSize.Medium)
+    val oneUi = LocalAppStyle.current == AppStyle.OneUi
     val listState = rememberLazyListState()
     Scaffold(
         modifier = Modifier.topBarScroll(appBar),
@@ -193,8 +191,10 @@ private fun ExclusionsContent(
                         }
                     }
                 }
-                // Part of the list, so it scrolls away with it and leaves the screen to the apps.
-                if (state.apps is AppList.Loaded) {
+                // Part of the list, so it scrolls away with it and leaves the screen to the apps. In Material, a list
+                // with no apps in it has nothing to search or filter, and shows neither.
+                val loaded = state.apps as? AppList.Loaded
+                if (loaded != null && (oneUi || loaded.apps.isNotEmpty())) {
                     item(key = "search") {
                         Column(modifier = Modifier.padding(bottom = 8.dp)) {
                             // One UI's search floats over the foot of the list instead.
@@ -203,7 +203,7 @@ private fun ExclusionsContent(
                                 onSearch,
                             )
                             Filters(filter, onFilter) { option ->
-                                state.apps.apps.matching(
+                                loaded.apps.matching(
                                     "",
                                     option,
                                     state.excluded,
@@ -379,39 +379,16 @@ private fun LockMark() {
     )
 }
 
-/** One filter at a time, as a row of chips that scrolls sideways when it does not fit. */
+/** One filter at a time, with how many apps each holds. */
 @Composable
 private fun Filters(selected: AppFilter, onSelect: (AppFilter) -> Unit, count: (AppFilter) -> Int) {
-    Row(
-        modifier = Modifier
-            .bleedsToScreenEdges()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = ScreenMargin)
-            .padding(top = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        AppFilter.entries.forEach { filter ->
-            FilterChip(
-                selected = filter == selected,
-                onClick = { onSelect(filter) },
-                label = {
-                    Text(
-                        stringResource(
-                            R.string.filter_with_count,
-                            stringResource(filter.label),
-                            count(filter),
-                        ),
-                    )
-                },
-                shape = CircleShape,
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ),
-            )
-        }
-    }
+    BurkanFilterRow(
+        options = AppFilter.entries,
+        selected = selected,
+        onSelect = onSelect,
+        label = { filter -> stringResource(R.string.filter_with_count, stringResource(filter.label), count(filter)) },
+        modifier = Modifier.padding(top = 4.dp),
+    )
 }
 
 private val AppFilter.label: Int

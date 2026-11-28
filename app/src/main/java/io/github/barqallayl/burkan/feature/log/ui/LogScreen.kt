@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,8 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -69,6 +66,7 @@ import io.github.barqallayl.burkan.designsystem.component.BarSize
 import io.github.barqallayl.burkan.designsystem.component.BurkanIconButton
 import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
 import io.github.barqallayl.burkan.designsystem.component.BurkanMessage
+import io.github.barqallayl.burkan.designsystem.component.BurkanFilterRow
 import io.github.barqallayl.burkan.designsystem.component.BurkanSectionTitle
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegment
 import io.github.barqallayl.burkan.designsystem.component.BurkanTonalButton
@@ -76,7 +74,6 @@ import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
 import io.github.barqallayl.burkan.designsystem.component.GroupGap
 import io.github.barqallayl.burkan.designsystem.component.ScreenMargin
 import io.github.barqallayl.burkan.designsystem.component.SegmentGap
-import io.github.barqallayl.burkan.designsystem.component.bleedsToScreenEdges
 import io.github.barqallayl.burkan.designsystem.component.glassSource
 import io.github.barqallayl.burkan.designsystem.component.listInset
 import io.github.barqallayl.burkan.designsystem.component.listTop
@@ -288,7 +285,7 @@ private val LogFilter.label: Int
         LogFilter.Other -> R.string.log_filter_other
     }
 
-/** One chip for each kind of result the log holds, with how many runs ended that way. */
+/** One button for each kind of result the log holds, with how many runs ended that way. */
 @Composable
 private fun Filters(
     runs: List<RunLogEntry>,
@@ -296,36 +293,15 @@ private fun Filters(
     selected: LogFilter,
     onSelect: (LogFilter) -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .bleedsToScreenEdges()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = ScreenMargin)
-            .padding(bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        present.forEach { option ->
-            val count = runs.count { option.accepts(it.result) }
-            FilterChip(
-                selected = option == selected,
-                onClick = { onSelect(option) },
-                label = {
-                    Text(
-                        stringResource(
-                            R.string.filter_with_count,
-                            stringResource(option.label),
-                            count,
-                        ),
-                    )
-                },
-                shape = CircleShape,
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ),
-            )
-        }
-    }
+    BurkanFilterRow(
+        options = present,
+        selected = selected,
+        onSelect = onSelect,
+        label = { option ->
+            stringResource(R.string.filter_with_count, stringResource(option.label), runs.count { option.accepts(it.result) })
+        },
+        modifier = Modifier.padding(bottom = 8.dp),
+    )
 }
 
 /**

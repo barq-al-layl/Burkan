@@ -437,6 +437,9 @@ Metro, one graph:
   sheet's content inside `BurkanSheetPreview`, so it is on the sheet's own colour.
   One option out of several is a `BurkanChoiceList` of radio segments and applies at once with the sheet left
   open.
+- **A filter over a list is `BurkanFilterRow`**, one option at a time with its count: Material's connected toggle
+  buttons in the Material style, sharing the width while they fit and scrolling sideways once they do not, and
+  chips in One UI. A list with nothing in it shows no filter.
 - **One font is bundled, and none is downloaded.** The Material style is set in Google Sans Flex, Material 3
   Expressive's own face, carried as one variable file in `res/font` and set at each weight the scale asks for
   (`designsystem/Typography.kt`): display and the larger headlines bold, titles semibold, labels medium, body
