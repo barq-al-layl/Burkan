@@ -404,8 +404,11 @@ Metro, one graph:
   is a `BurkanSegmentItem`; anything else goes in a `BurkanSegment`. Pass each its index and the group's count.
   There is no free-standing card and no divider: a group of one is still a segment.
   - A group has a `BurkanSectionTitle` when the screen has more than one kind of group.
-  - A segment that needs to stand out takes a container colour from the scheme: `primaryContainer` for the status
-    headline and the current setup step, the held-up container for a notice.
+  - A segment that needs to stand out takes a container colour from the scheme: `primaryContainer` for the current
+    setup step, the held-up container for a notice.
+  - Home's status is not a segment in the Material style: it is the phone set on a shape of the state
+    (`MorphingShape`), the shape and its fill saying the state before a word is read, and morphing from one state to
+    the next.
   - A click or a toggle goes inside the segment (`onClick`, `interaction`), so its ripple follows the corners.
 - **The look is tuned through preferences, not code.** `BurkanTheme` takes every appearance choice as a
   parameter: the scheme's inputs go to MaterialKolor's `DynamicMaterialExpressiveTheme`. The typeface is not a

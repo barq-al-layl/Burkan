@@ -44,6 +44,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -81,6 +82,7 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.graphics.shapes.RoundedPolygon
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -154,6 +156,7 @@ import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
 import io.github.barqallayl.burkan.designsystem.component.ContentMargin
 import io.github.barqallayl.burkan.designsystem.component.GlassRise
 import io.github.barqallayl.burkan.designsystem.component.GroupGap
+import io.github.barqallayl.burkan.designsystem.component.MorphingShape
 import io.github.barqallayl.burkan.designsystem.component.ScreenMargin
 import io.github.barqallayl.burkan.designsystem.component.SegmentedColumn
 import io.github.barqallayl.burkan.designsystem.component.Tone
@@ -692,61 +695,80 @@ private fun RestartScope.label(): String {
 }
 
 /**
- * The status as one card that keeps its shape in every state: a badge, a headline and two lines of explanation.
- * While it is read the badge turns. During a run the badge turns, the headline is the run and the explanation its
- * current step. When the phone cannot be asked, the card says why and carries the way to try again, and grows to
- * take it: the one state in which the owner has something to do here. What each surface runs on is in the list under
- * it.
+ * The answer, first on the screen and always the same size: the phone, each part in what it draws with, set on a
+ * shape of the state, then the answer in words. The shape and its colour say the state before a word is read, and
+ * morph from one state to the next: a twelve-sided cookie in the good colour when all of it is on Vulkan, nine sides
+ * in the held-up amber when part of it is, four sides in the error container when the phone cannot be read, a plain
+ * circle while it is read or changed or not known, and six sides in a quiet grey when nothing is applied.
  */
 @Composable
 private fun StatusGroup(state: HomeState, onRetry: () -> Unit) {
-    val status = state.status
-    val failed = status as? StatusState.Failed
-    val run = state.run as? ApplyRunState.Running
-    BurkanSegment(index = 0, count = 1) {
+    val failed = state.status as? StatusState.Failed
+    val (shape, color) = heroLook(state)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp, bottom = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        MorphingShape(shape, color, Modifier.size(HERO_SHAPE_SIZE)) {
+            HomePhone(state, Modifier.fillMaxWidth().height(PHONE_HEIGHT))
+        }
+        // The answer changes by itself, as the phone is read and as a run goes on. The headline and its note are
+        // one thing to TalkBack, read out once when either changes, without taking over from what is being read.
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(top = 28.dp, bottom = 20.dp),
+            modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // The phone first, each part in what it draws with: the answer at a glance, before the words.
-            HomePhone(
-                state,
-                Modifier
-                    .fillMaxWidth()
-                    .height(PHONE_HEIGHT),
+            Text(
+                statusTitle(state),
+                style = MaterialTheme.typography.headlineMediumEmphasized,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                // A longer answer is set smaller before it takes a second line.
+                autoSize = TextAutoSize.StepBased(
+                    minFontSize = MaterialTheme.typography.headlineSmall.fontSize,
+                    maxFontSize = MaterialTheme.typography.headlineMediumEmphasized.fontSize,
+                ),
+                modifier = Modifier.padding(top = 12.dp, start = 8.dp, end = 8.dp),
             )
-            // The answer changes by itself, as the phone is read and as a run goes on. The headline and its note are
-            // one thing to TalkBack, read out once when either changes, without taking over from what is being read.
-            Column(
-                modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    statusTitle(state),
-                    style = MaterialTheme.typography.headlineSmallEmphasized,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-                // Always two lines' room, used or not, so a longer or shorter sentence does not move what is under it.
-                Text(
-                    statusNote(state),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    minLines = 2,
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                )
-            }
-            // Tonal: the screen's one filled button is the action docked at its foot.
-            if (failed != null) RetryButton(failed, state.isRefreshing, onRetry, filled = false)
+            // Always two lines' room, used or not, so a longer or shorter sentence does not move what is under it.
+            Text(
+                statusNote(state),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                minLines = 2,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+        }
+        // Tonal: the screen's one filled button is the action docked at its foot.
+        if (failed != null) RetryButton(failed, state.isRefreshing, onRetry, filled = false)
+    }
+}
+
+/** The hero's shape and its fill, for the state Home is in. */
+@Composable
+private fun heroLook(state: HomeState): Pair<RoundedPolygon, Color> {
+    val scheme = MaterialTheme.colorScheme
+    val status = burkanStatusColors
+    return when {
+        state.status is StatusState.Failed -> MaterialShapes.Cookie4Sided to scheme.errorContainer
+        state.isPhoneBusy || state.headline == null || state.headline == Headline.Unknown ->
+            MaterialShapes.Circle to scheme.surfaceContainerHigh
+
+        else -> when (state.headline) {
+            Headline.VulkanActive -> MaterialShapes.Cookie12Sided to status.goodContainer
+            Headline.PartlyApplied, Headline.WaitingForLock -> MaterialShapes.Cookie9Sided to status.heldUpContainer
+            else -> MaterialShapes.Cookie6Sided to scheme.surfaceContainerHigh
         }
     }
 }
+
+/** The hero's shape: room around the phone for the shape to be seen as one. */
+private val HERO_SHAPE_SIZE = 184.dp
 
 /** The status card's headline: what is happening, why the phone cannot be asked, or the answer. */
 @Composable
