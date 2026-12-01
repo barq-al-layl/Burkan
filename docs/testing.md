@@ -326,7 +326,7 @@ checks.
 - [x] After a restart of the phone, with the build of 10 October that first carried the fixes to the wait for
       Wi-Fi: the automatic apply succeeded, and System UI was restarted at the next lock. (From the app's own
       log on an S23: 10 Oct 2026, 10:49 and 10:50.)
-- [ ] With no browser on the phone, or every browser disabled, the links in Settings and in a library's sheet do
+- [ ] With no browser on the phone, or every browser disabled, the links in Settings and on a library's screen do
       nothing and the app goes on. (It used to stop.)
 - [ ] The question before Restart all apps says that Burkan gives itself usage access. (Seen in previews only.)
 - [x] A crash with the app in front shows the crash screen with the report; Share opens the share sheet and
@@ -364,8 +364,9 @@ checks.
 - [ ] Settings shows four groups (Applying, Connection, Appearance, About); at the largest text size, Connection's
       value and the Appearance values sit under their names, uncut.
 - [ ] With Shizuku, Redo setup reads "Starts setup again", and its confirmation says nothing about a pairing.
-- [ ] A library's sheet under Open-source licences shows its licence text with no connection, scrolls to its end,
-      and offers Website only.
+- [ ] A library's screen under Open-source licences shows its licence text with no connection, scrolls to its end
+      under the bar, offers Website only, and goes back to the list with the back gesture, where the list is as it
+      was left.
 - [ ] TalkBack on Never restart these apps reads "Chat, checked", not its package name; an app with no name is
       read by its package name.
 

@@ -3,7 +3,6 @@ package io.github.barqallayl.burkan.feature.settings.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,8 +15,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -31,7 +28,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -41,10 +37,8 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import com.composables.icons.materialsymbols.MaterialSymbols
-import com.composables.icons.materialsymbols.outlined.Description
 import com.composables.icons.materialsymbols.outlined.Error
 import com.composables.icons.materialsymbols.outlined.License
-import com.composables.icons.materialsymbols.outlined.Open_in_new
 import com.composables.icons.materialsymbols.outlined.Search
 import com.mikepenz.aboutlibraries.Libs
 import com.mikepenz.aboutlibraries.entity.Library
@@ -52,29 +46,23 @@ import com.mikepenz.aboutlibraries.entity.License
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import io.github.barqallayl.burkan.R
 import io.github.barqallayl.burkan.core.model.messageRes
+import io.github.barqallayl.burkan.core.navigation.LicenceRoute
 import io.github.barqallayl.burkan.core.navigation.LocalNavigator
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.BurkanIcons
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 import io.github.barqallayl.burkan.designsystem.burkanMotion
 import io.github.barqallayl.burkan.designsystem.component.BarSize
-import io.github.barqallayl.burkan.designsystem.component.BurkanBottomSheet
 import io.github.barqallayl.burkan.designsystem.component.BurkanFloatingSearch
 import io.github.barqallayl.burkan.designsystem.component.BurkanMessage
-import io.github.barqallayl.burkan.designsystem.component.BurkanPill
 import io.github.barqallayl.burkan.designsystem.component.BurkanSearchField
-import io.github.barqallayl.burkan.designsystem.component.BurkanSegment
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegmentItem
-import io.github.barqallayl.burkan.designsystem.component.BurkanSheetActions
-import io.github.barqallayl.burkan.designsystem.component.BurkanSheetHeader
-import io.github.barqallayl.burkan.designsystem.component.BurkanSheetPreview
 import io.github.barqallayl.burkan.designsystem.component.BurkanSkeletonItem
 import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
 import io.github.barqallayl.burkan.designsystem.component.FloatingSearchRoom
 import io.github.barqallayl.burkan.designsystem.component.GroupGap
 import io.github.barqallayl.burkan.designsystem.component.ScreenMargin
 import io.github.barqallayl.burkan.designsystem.component.SegmentGap
-import io.github.barqallayl.burkan.designsystem.component.Tone
 import io.github.barqallayl.burkan.designsystem.component.glassSource
 import io.github.barqallayl.burkan.designsystem.component.listInset
 import io.github.barqallayl.burkan.designsystem.component.listTop
@@ -100,13 +88,14 @@ fun LicencesScreen() {
     viewModel.collectSideEffect { effect ->
         when (effect) {
             LicencesSideEffect.Back -> navigator.pop()
+            is LicencesSideEffect.Open -> navigator.push(LicenceRoute(effect.id))
         }
     }
-    LicencesContent(state = state, onBack = viewModel::back)
+    LicencesContent(state = state, onBack = viewModel::back, onOpen = viewModel::open)
 }
 
 @Composable
-private fun LicencesContent(state: LicencesState, onBack: () -> Unit) {
+private fun LicencesContent(state: LicencesState, onBack: () -> Unit, onOpen: (String) -> Unit = {}) {
     val appBar = rememberBurkanAppBar(BarSize.Medium)
     val listState = rememberLazyListState()
     Scaffold(
@@ -140,7 +129,6 @@ private fun LicencesContent(state: LicencesState, onBack: () -> Unit) {
                 modifier = Modifier.padding(innerPadding),
             )
         } else {
-            var opened by remember { mutableStateOf<Library?>(null) }
             var query by rememberSaveable { mutableStateOf("") }
             // Null while the list is read: the screen is already laid out as it will be, in skeleton rows.
             val all = libraries?.libraries
@@ -203,7 +191,7 @@ private fun LicencesContent(state: LicencesState, onBack: () -> Unit) {
                                 count = found.size,
                                 headline = library.name,
                                 supporting = library.detail(),
-                                onClick = { opened = library },
+                                onClick = { onOpen(library.uniqueId) },
                                 trailing = {
                                     Icon(
                                         BurkanIcons.Next,
@@ -227,9 +215,6 @@ private fun LicencesContent(state: LicencesState, onBack: () -> Unit) {
                             .padding(bottom = innerPadding.calculateBottomPadding() + 12.dp),
                     )
                 }
-            }
-            opened?.let { library ->
-                BurkanBottomSheet(onDismiss = { opened = null }) { LibrarySheet(library) }
             }
         }
     }
@@ -316,72 +301,7 @@ private fun Library.detail(): String {
     return stringResource(R.string.licences_item_detail, version, names)
 }
 
-/**
- * What a library is and the text of its licence, which the app carries, so it reads without a connection. Its
- * website is the way out. A licence the app has no text for is opened at its address instead.
- */
-@Composable
-private fun LibrarySheet(library: Library) {
-    val uriHandler = LocalUriHandler.current
-    val texts = library.licenses.mapNotNull { it.licenseContent?.takeIf(String::isNotBlank) }.distinct()
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = ScreenMargin)
-            .padding(bottom = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            BurkanSheetHeader(library.name)
-            // The version and each licence as pills: the two facts the sheet is opened for.
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                library.artifactVersion?.let { BurkanPill(it) }
-                if (library.licenses.isEmpty()) BurkanPill(stringResource(R.string.licences_no_licence))
-                library.licenses.forEach { BurkanPill(it.shortName, tone = Tone.Accent) }
-            }
-            library.description?.takeIf { it.isNotBlank() }?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            }
-        }
-        texts.forEach { text ->
-            BurkanSegment(index = 0, count = 1) {
-                Text(
-                    readableLicence(text),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(16.dp),
-                )
-            }
-        }
-        val website = library.website?.takeIf { it.isNotBlank() }
-        val licence = library.licenses.firstNotNullOfOrNull { it.url?.takeIf(String::isNotBlank) }
-            .takeIf { texts.isEmpty() }
-        if (website != null || licence != null) {
-            BurkanSheetActions(
-                modifier = Modifier.padding(top = 4.dp),
-                dismiss = website?.let { stringResource(R.string.licences_open_website) },
-                onDismiss = { website?.let(uriHandler::openIfPossible) },
-                dismissIcon = MaterialSymbols.Outlined.Open_in_new,
-                confirm = licence?.let { stringResource(R.string.licences_open_licence) },
-                onConfirm = { licence?.let(uriHandler::openIfPossible) },
-                confirmIcon = MaterialSymbols.Outlined.Description,
-            )
-        }
-    }
-}
-
-private val apache = License(
+internal val sampleLicence = License(
     name = "The Apache Software License, Version 2.0",
     url = "https://www.apache.org/licenses/LICENSE-2.0.txt",
     spdxId = "Apache-2.0",
@@ -401,7 +321,7 @@ private val apache = License(
     hash = "Apache-2.0",
 )
 
-private val sampleLibraries = Libs(
+internal val sampleLibraries = Libs(
     libraries = listOf(
         Library(
             uniqueId = "org.example:compose-widgets",
@@ -412,7 +332,7 @@ private val sampleLibraries = Libs(
             developers = emptyList(),
             organization = null,
             scm = null,
-            licenses = setOf(apache),
+            licenses = setOf(sampleLicence),
         ),
         Library(
             uniqueId = "com.example:shell-client",
@@ -423,22 +343,16 @@ private val sampleLibraries = Libs(
             developers = emptyList(),
             organization = null,
             scm = null,
-            licenses = setOf(apache),
+            licenses = setOf(sampleLicence),
         ),
     ),
-    licenses = setOf(apache),
+    licenses = setOf(sampleLicence),
 )
 
 @PreviewWrapper(BurkanPreviewWrapper::class)
 @BurkanPreview
 @Composable
 private fun LicencesPreview() = LicencesContent(LicencesState(sampleLibraries), onBack = {})
-
-@PreviewWrapper(BurkanPreviewWrapper::class)
-@BurkanPreview
-@Composable
-private fun LicencesLibrarySheetPreview() =
-    BurkanSheetPreview { LibrarySheet(sampleLibraries.libraries.first()) }
 
 @PreviewWrapper(BurkanPreviewWrapper::class)
 @BurkanPreview

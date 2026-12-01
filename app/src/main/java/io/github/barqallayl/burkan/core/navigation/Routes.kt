@@ -31,3 +31,7 @@ data object ExclusionsRoute : Route
 
 @Serializable
 data object LicencesRoute : Route
+
+/** One library of [LicencesRoute], by its id in the list the app carries. */
+@Serializable
+data class LicenceRoute(val id: String) : Route

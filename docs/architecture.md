@@ -260,7 +260,9 @@ Four groups: Applying, Connection, Appearance and About.
 - **About**: Report a problem, Source code (on GitHub), the app's licence (Apache-2.0), the libraries' licences on
   their own screen (`LicencesRoute`), and the version last. That list is generated at build time from the
   dependencies (AboutLibraries) and read from the app's resources: no network at run time. Each licence is named by
-  its short name where it has one ("Apache 2.0"), and its text is shown in the library's sheet. The texts are kept in
+  its short name where it has one ("Apache 2.0"), and its text is shown on the library's own screen
+  (`LicenceRoute`, by the library's id), with its name and version in the bar and the way out to its website above
+  the text, which runs for pages. The texts are kept in
   `app/aboutlibraries/licenses/`, since the plugin runs offline and fetches none: a dependency under a licence not
   there yet shows a link to it instead, until its text is added.
   Report a problem opens the browser on a new GitHub issue, started from the form in

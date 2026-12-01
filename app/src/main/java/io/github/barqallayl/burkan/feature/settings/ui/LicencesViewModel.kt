@@ -22,6 +22,9 @@ data class LicencesState(val libraries: Libs? = null, val error: AppError? = nul
 
 sealed interface LicencesSideEffect {
     data object Back : LicencesSideEffect
+
+    /** A library's own screen, with the text of its licence: [id] is its id in the list. */
+    data class Open(val id: String) : LicencesSideEffect
 }
 
 @Inject
@@ -39,4 +42,6 @@ class LicencesViewModel(
     private fun Either<SettingsError, Libs>?.toState() = LicencesState(this?.getOrNull(), this?.leftOrNull())
 
     fun back() = intent { postSideEffect(LicencesSideEffect.Back) }
+
+    fun open(id: String) = intent { postSideEffect(LicencesSideEffect.Open(id)) }
 }
