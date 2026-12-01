@@ -489,11 +489,12 @@ private fun SettingsDialogs(
             )
         }
 
-        else -> BurkanBottomSheet(onDismiss = actions.onDismissDialog) {
+        else -> BurkanBottomSheet(onDismiss = actions.onDismissDialog) { hide ->
             AppearanceChoices(
                 dialog,
                 appearance,
                 actions,
+                hide,
             )
         }
     }
@@ -505,6 +506,7 @@ private fun AppearanceChoices(
     dialog: SettingsDialog,
     appearance: Appearance,
     actions: SettingsActions,
+    hide: (then: () -> Unit) -> Unit = { it() },
 ) {
     when (dialog) {
         SettingsDialog.Style -> BurkanChoiceList(
@@ -513,7 +515,14 @@ private fun AppearanceChoices(
             options = AppStyle.entries,
             selected = appearance.appStyle,
             label = { stringResource(it.label) },
-            onSelect = actions.onAppStyle,
+            // A style changes the sheet as much as the screen, so there is nothing to compare in it: the sheet
+            // goes, and then the new style spreads from the tap across the screen.
+            onSelect = { style ->
+                hide {
+                    actions.onDismissDialog()
+                    actions.onAppStyle(style)
+                }
+            },
             changesLook = true,
         )
 

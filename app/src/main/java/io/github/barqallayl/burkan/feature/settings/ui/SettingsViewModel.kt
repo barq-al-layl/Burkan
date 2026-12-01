@@ -110,7 +110,8 @@ class SettingsViewModel(
 
     fun dismissDialog() = intent { reduce { state.copy(dialog = null) } }
 
-    // The appearance sheets stay open after a choice: the app changes behind them, so the choice can be compared.
+    // The appearance sheets stay open after a choice, the app changing behind them so the choice can be compared;
+    // the style's sheet, which a style changes as much as the screen, closes (see SettingsScreen).
 
     fun setAppStyle(style: AppStyle) = intent { settings.setAppStyle(style) }
 

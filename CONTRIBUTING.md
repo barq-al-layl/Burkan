@@ -442,7 +442,8 @@ Metro, one graph:
   its groups a tone higher. In One UI it is a card floating above the bottom of the screen. A preview draws a
   sheet's content inside `BurkanSheetPreview`, so it is on the sheet's own colour.
   One option out of several is a `BurkanChoiceList` of radio segments and applies at once with the sheet left
-  open. A choice told apart by sight, the colour, is a `BurkanSwatchGrid` in the Material style: swatches of
+  open, so a theme or a colour can be compared in place; the style's sheet closes as a style is chosen, since the
+  sheet changes with it, and the new style spreads from the tap once the sheet has gone. A choice told apart by sight, the colour, is a `BurkanSwatchGrid` in the Material style: swatches of
   what each option makes, the chosen one ringed and its name set heavier.
 - **A row that removes or forgets something** (Redo setup) has its name and icon in the error colour in the
   Material style, its line under them in the quiet colour, and asks in `BurkanConfirm` with `destructive`.
