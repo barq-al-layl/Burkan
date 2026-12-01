@@ -79,8 +79,10 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -251,6 +253,7 @@ fun HomeScreen() {
                 context.getSystemService(InputMethodManager::class.java).showInputMethodPicker()
         }
     }
+    RunOutcomeHaptics(state)
     HomeContent(
         state = state,
         zone = ZoneId.systemDefault(),
@@ -310,6 +313,31 @@ private class HomeActions(
     val onOpenDeveloperOptions: () -> Unit = {},
     val onChooseKeyboard: () -> Unit = {},
 )
+
+/**
+ * The phone answers the end of a run the user watched here: a confirming tick when it went as it should, a rejecting
+ * one when it failed. Only a run seen under way on this screen does: coming back to Home after a run that ended
+ * elsewhere is silent, and so is one the user stopped or that was left for later.
+ */
+@Composable
+private fun RunOutcomeHaptics(state: HomeState) {
+    val haptics = LocalHapticFeedback.current
+    var watching by remember { mutableStateOf(false) }
+    LaunchedEffect(state.run, state.finishedRun) {
+        if (state.run is ApplyRunState.Running) {
+            watching = true
+            return@LaunchedEffect
+        }
+        val outcome = state.finishedRun?.result ?: return@LaunchedEffect
+        if (!watching) return@LaunchedEffect
+        watching = false
+        when (outcome) {
+            RunResult.Succeeded, RunResult.AlreadyApplied -> haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+            RunResult.Failed -> haptics.performHapticFeedback(HapticFeedbackType.Reject)
+            RunResult.Cancelled, RunResult.Postponed -> Unit
+        }
+    }
+}
 
 @Composable
 private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, icon: IconLoader = IconLoader.None) {

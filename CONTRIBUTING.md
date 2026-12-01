@@ -472,6 +472,9 @@ Metro, one graph:
   Do not hand-roll a vector the set has. Anything that points, back, a chevron, an undo, comes from `BurkanIcons`
   (`designsystem/BurkanIcons.kt`), where each is mirrored once for a right-to-left layout: the set has no mirrored
   copies of its own.
+- **The phone answers in touch where an outcome matters**, through Compose's `LocalHapticFeedback`: a switch ticks
+  on and off (`ToggleOn`, `ToggleOff`), and a run the user watched on Home ends in `Confirm` when it went as it
+  should and `Reject` when it failed. Nothing else vibrates: a haptic that fires on every tap stops meaning anything.
 - **Never colour alone** to carry meaning. Pair a status colour with an icon or a label: "Vulkan" and "OpenGL"
   are written out, not shown as green and red dots.
 - **Marks sit in Material's shapes** in the Material style (`designsystem/component/BurkanBadge.kt`): an icon

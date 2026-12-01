@@ -31,7 +31,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -639,6 +641,7 @@ private fun SwitchItem(
     changesLook: Boolean = false,
     enabled: Boolean = true,
 ) {
+    val haptics = LocalHapticFeedback.current
     // A switch that changes the app's look holds still until the new look has begun to spread, with no ripple and no
     // change of shape under the finger, as the appearance sheets' rows do: the old look is pictured as it is tapped.
     val shown = if (changesLook) heldUntilRevealed(checked) else checked
@@ -646,6 +649,8 @@ private fun SwitchItem(
         LocalRippleConfiguration provides if (changesLook) null else LocalRippleConfiguration.current,
     ) {
         SwitchRow(index, count, icon, title, text, shown, enabled, pressMorph = !changesLook) {
+            // A switch answers the finger as the phone's own do: a tick on, a softer one off.
+            haptics.performHapticFeedback(if (checked) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn)
             onCheckedChange(!checked)
         }
     }
