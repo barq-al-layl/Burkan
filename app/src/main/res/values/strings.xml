@@ -127,6 +127,7 @@
     <string name="licences_item_detail">%1$s · %2$s</string>
     <string name="licences_no_licence">No licence named</string>
     <string name="licences_search">Search libraries</string>
+    <string name="licences_loading">Loading libraries</string>
     <plurals name="licences_count">
         <item quantity="one">%1$d library</item>
         <item quantity="other">%1$d libraries</item>

@@ -66,6 +66,7 @@ import io.github.barqallayl.burkan.designsystem.burkanMotion
 import io.github.barqallayl.burkan.designsystem.component.BarSize
 import io.github.barqallayl.burkan.designsystem.component.BurkanIconButton
 import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
+import io.github.barqallayl.burkan.designsystem.component.waitedLongEnough
 import io.github.barqallayl.burkan.designsystem.component.BurkanMessage
 import io.github.barqallayl.burkan.designsystem.component.BurkanFilterRow
 import io.github.barqallayl.burkan.designsystem.component.BurkanSectionTitle
@@ -175,6 +176,8 @@ private fun LogContent(
         },
     ) { innerPadding ->
         val runs = state.runs
+        // The log is read from the phone in a frame or two: an indicator shows only if it takes longer.
+        val slow = waitedLongEnough(runs == null)
         when {
             runs == null -> Box(
                 Modifier
@@ -182,7 +185,7 @@ private fun LogContent(
                     .padding(innerPadding),
                 contentAlignment = Alignment.Center,
             ) {
-                BurkanLoadingIndicator()
+                if (slow) BurkanLoadingIndicator()
             }
 
             runs.isEmpty() && state.isUnreadable -> BurkanMessage(

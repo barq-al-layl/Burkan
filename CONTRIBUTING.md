@@ -349,6 +349,14 @@ Metro, one graph:
   on a Material screen.
 - **A wait of a few seconds turns Material's loading indicator; a longer one, a progress indicator.** Reading the
   status and the light apply are the first kind, restarting every app the second.
+- **A list being read is a skeleton of itself, never a spinner** (`designsystem/component/BurkanSkeleton.kt`):
+  `BurkanSkeletonItem` rows in the list's own shape, with soft blocks where their icon, lines and control will be,
+  each line exactly one line of its text style tall, and what is already known (a search field, a filter bar as
+  `BurkanFilterRowSkeleton`) in its place. They breathe together with the screen's `rememberSkeletonPulse`, and
+  are still with Android's animations removed. The first row tells a screen reader what is loading; the rest say
+  nothing. The list arrives in the same place and nothing moves. Exclusions and the licences do this.
+- **An indicator for a read from the phone itself waits `waitedLongEnough` (200 ms) before it shows**, so a read
+  that is over in a frame or two shows nothing rather than an indicator that flashes. The log and Settings do this.
 - **Material's bars are frosted glass** (`designsystem/component/Glass.kt`, built on Haze). A screen's list runs
   under its top bar, and under a bar of buttons at the bottom, and shows through them blurred and washed with the
   screen's colour. The screen marks its scrolling content with `Modifier.glassSource(appBar)`; `BurkanTopBar`
@@ -539,7 +547,7 @@ Metro, one graph:
 - **Every screen that loads has a loading, an empty and a failed preview**, where the screen has such a state. A
   list that is empty or could not be read shows `BurkanMessage` (`designsystem/component/`): an icon, a title,
   a sentence saying what will appear or what went wrong, and a way on where there is one. Loading keeps the layout
-  of what is loading where it can, so nothing jumps when it arrives.
+  of what is loading where it can, so nothing jumps when it arrives: a list's is its skeleton.
 
 ---
 

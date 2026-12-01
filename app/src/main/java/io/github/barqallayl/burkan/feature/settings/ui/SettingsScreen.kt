@@ -106,6 +106,7 @@ import io.github.barqallayl.burkan.designsystem.component.readableWidth
 import io.github.barqallayl.burkan.designsystem.component.rememberBurkanAppBar
 import io.github.barqallayl.burkan.designsystem.component.segmentContainerColor
 import io.github.barqallayl.burkan.designsystem.component.topBarScroll
+import io.github.barqallayl.burkan.designsystem.component.waitedLongEnough
 import io.github.barqallayl.burkan.designsystem.heldUntilRevealed
 import io.github.barqallayl.burkan.designsystem.isDark
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
@@ -193,6 +194,8 @@ private fun SettingsContent(state: SettingsState, actions: SettingsActions) {
         },
     ) { innerPadding ->
         val values = state.values
+        // The settings are read from the phone in a frame or two: an indicator shows only if it takes longer.
+        val slow = waitedLongEnough(values == null)
         if (values == null) {
             Box(
                 Modifier
@@ -200,7 +203,7 @@ private fun SettingsContent(state: SettingsState, actions: SettingsActions) {
                     .padding(innerPadding),
                 contentAlignment = Alignment.Center,
             ) {
-                BurkanLoadingIndicator()
+                if (slow) BurkanLoadingIndicator()
             }
             return@Scaffold
         }

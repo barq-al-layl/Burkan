@@ -4,6 +4,9 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -14,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
@@ -91,6 +95,61 @@ fun <T> BurkanFilterRow(
         }
     }
 }
+
+/**
+ * Where a [BurkanFilterRow] of [count] options will be while what it filters is read, in its own shapes: in Material
+ * the bar of connected buttons, its options in equal shares; in One UI a row of chips. It is as tall as the row is
+ * at the phone's text size, and breathes with the screen's [pulse].
+ */
+@Composable
+fun BurkanFilterRowSkeleton(count: Int, pulse: State<Float>?, modifier: Modifier = Modifier) {
+    WithSkeletonPulse(pulse) { FilterRowSkeleton(count, modifier) }
+}
+
+@Composable
+private fun FilterRowSkeleton(count: Int, modifier: Modifier) {
+    val label = MaterialTheme.typography.labelLarge.lineHeightMeasured()
+    if (LocalAppStyle.current == AppStyle.OneUi) {
+        Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            repeat(count) { index ->
+                SkeletonBlock(
+                    CircleShape,
+                    Modifier
+                        .width(ChipSkeletonWidths[index % ChipSkeletonWidths.size])
+                        .height(maxOf(CHIP_HEIGHT, label + 12.dp)),
+                )
+            }
+        }
+        return
+    }
+    Row(
+        modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+    ) {
+        repeat(count) { index ->
+            val shapes = when (index) {
+                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                count - 1 -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+            }
+            SkeletonBlock(
+                shapes.shape,
+                Modifier
+                    .weight(1f)
+                    .height(maxOf(BUTTON_HEIGHT, label + 20.dp)),
+            )
+        }
+    }
+}
+
+/** Material's small button, as the connected toggle buttons are, and its label's padding above and below. */
+private val BUTTON_HEIGHT = 40.dp
+
+/** One UI's filter chip. */
+private val CHIP_HEIGHT = 32.dp
+
+/** Chips of a few lengths, as labels with counts are. */
+private val ChipSkeletonWidths = listOf(72.dp, 96.dp, 88.dp, 104.dp)
 
 /**
  * Lays its children out in a row, [spacing] apart. When their own widths fall short of [least], the row fills it:

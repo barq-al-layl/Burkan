@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Checkbox
@@ -25,6 +26,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -36,6 +38,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import com.composables.icons.materialsymbols.MaterialSymbols
@@ -58,19 +64,22 @@ import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.designsystem.burkanMotion
 import io.github.barqallayl.burkan.designsystem.component.BarSize
 import io.github.barqallayl.burkan.designsystem.component.BurkanFilterRow
+import io.github.barqallayl.burkan.designsystem.component.BurkanFilterRowSkeleton
 import io.github.barqallayl.burkan.designsystem.component.BurkanFloatingSearch
 import io.github.barqallayl.burkan.designsystem.component.BurkanIconBadge
-import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
 import io.github.barqallayl.burkan.designsystem.component.BurkanMessage
 import io.github.barqallayl.burkan.designsystem.component.BurkanSearchField
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegment
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegmentItem
+import io.github.barqallayl.burkan.designsystem.component.BurkanSkeletonItem
 import io.github.barqallayl.burkan.designsystem.component.BurkanTonalButton
 import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
 import io.github.barqallayl.burkan.designsystem.component.FloatingSearchRoom
 import io.github.barqallayl.burkan.designsystem.component.GroupGap
 import io.github.barqallayl.burkan.designsystem.component.ScreenMargin
 import io.github.barqallayl.burkan.designsystem.component.SegmentGap
+import io.github.barqallayl.burkan.designsystem.component.SkeletonAppIcon
+import io.github.barqallayl.burkan.designsystem.component.SkeletonCheckbox
 import io.github.barqallayl.burkan.designsystem.component.Tone
 import io.github.barqallayl.burkan.designsystem.component.glassSource
 import io.github.barqallayl.burkan.designsystem.component.listInset
@@ -78,6 +87,7 @@ import io.github.barqallayl.burkan.designsystem.component.listTop
 import io.github.barqallayl.burkan.designsystem.component.oneUiScrollFade
 import io.github.barqallayl.burkan.designsystem.component.readableWidth
 import io.github.barqallayl.burkan.designsystem.component.rememberBurkanAppBar
+import io.github.barqallayl.burkan.designsystem.component.rememberSkeletonPulse
 import io.github.barqallayl.burkan.designsystem.component.scrolledPx
 import io.github.barqallayl.burkan.designsystem.component.segmentContainerColor
 import io.github.barqallayl.burkan.designsystem.component.topBarScroll
@@ -154,6 +164,8 @@ private fun ExclusionsContent(
         val glides = rememberGlidesAfter(found)
         Box(modifier = Modifier.fillMaxSize()) {
             val barInset = innerPadding.listInset()
+            val loadingLabel = stringResource(R.string.exclusions_loading)
+            val pulse = rememberSkeletonPulse(loading = state.apps == AppList.Loading)
             LazyColumn(
                 // The margin is content padding, so the row of chips can run to the screen's edges. The bar's height
                 // is kept clear here instead, so the fade starts under it.
@@ -196,41 +208,27 @@ private fun ExclusionsContent(
                 }
                 // Part of the list, so it scrolls away with it and leaves the screen to the apps. In Material, a list
                 // with no apps in it has nothing to search or filter, and shows neither.
+                // While the apps are read, the search is already there and the filters are in their place, so nothing
+                // moves when the apps arrive.
                 val loaded = state.apps as? AppList.Loaded
-                if (loaded != null && (oneUi || loaded.apps.isNotEmpty())) {
+                val loading = state.apps == AppList.Loading
+                if (loading || (loaded != null && (oneUi || loaded.apps.isNotEmpty()))) {
                     item(key = "search") {
                         Column(modifier = Modifier.padding(bottom = 8.dp)) {
                             // One UI's search floats over the foot of the list instead.
-                            if (LocalAppStyle.current != AppStyle.OneUi) SearchField(
-                                query,
-                                onSearch,
-                            )
-                            Filters(filter, onFilter) { option ->
-                                loaded.apps.matching(
-                                    "",
-                                    option,
-                                    state.excluded,
-                                ).size
+                            if (!oneUi) SearchField(query, onSearch)
+                            if (loaded == null) {
+                                BurkanFilterRowSkeleton(AppFilter.entries.size, pulse, Modifier.padding(top = 4.dp))
+                            } else {
+                                Filters(filter, onFilter) { option ->
+                                    loaded.apps.matching("", option, state.excluded).size
+                                }
                             }
                         }
                     }
                 }
                 when (val apps = state.apps) {
-                    AppList.Loading -> item {
-                        Column(
-                            modifier = Modifier
-                                .fillParentMaxWidth()
-                                .fillParentMaxHeight(LIST_STATE_HEIGHT),
-                            verticalArrangement = Arrangement.spacedBy(
-                                12.dp,
-                                Alignment.CenterVertically,
-                            ),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            BurkanLoadingIndicator()
-                            Text(stringResource(R.string.exclusions_loading))
-                        }
-                    }
+                    AppList.Loading -> appSkeletonItems(loadingLabel, pulse)
 
                     is AppList.Failed -> item {
                         BurkanMessage(
@@ -307,6 +305,45 @@ private fun ExclusionsContent(
         }
     }
 }
+
+/**
+ * Rows in the shape of app rows, as many as fill a phone's screen, while the installed apps are read: an icon, a name
+ * over a package name, a checkbox. The first says, to a screen reader, what is [loading].
+ */
+private fun LazyListScope.appSkeletonItems(loading: String, pulse: State<Float>?) {
+    items(SKELETON_ROWS, key = { "skeleton:$it" }) { index ->
+        BurkanSkeletonItem(
+            index = index,
+            count = SKELETON_ROWS,
+            pulse = pulse,
+            modifier = Modifier
+                .listRowMotion(this, burkanMotion, glides = false)
+                .then(
+                    if (index == 0) {
+                        Modifier.clearAndSetSemantics {
+                            contentDescription = loading
+                            progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+                        }
+                    } else {
+                        Modifier
+                    },
+                ),
+            widths = SkeletonWidths[index % SkeletonWidths.size],
+            leading = { SkeletonAppIcon() },
+            trailing = { SkeletonCheckbox() },
+        )
+    }
+}
+
+/** Names and package names of a few lengths, so the rows read as a list of apps and not as one block repeated. */
+private val SkeletonWidths = listOf(
+    listOf(0.35f, 0.7f),
+    listOf(0.5f, 0.55f),
+    listOf(0.3f, 0.8f),
+    listOf(0.45f, 0.6f),
+)
+
+private const val SKELETON_ROWS = 8
 
 private fun LazyListScope.fixedItems(fixed: List<ExcludableApp>?, icon: IconLoader) {
     item {
@@ -456,8 +493,6 @@ private fun AppItem(
 @Composable
 private fun notInstalled(): String = stringResource(R.string.exclusions_not_installed)
 
-/** How much of the screen the list's loading state takes, so it does not sit in a sliver at the top. */
-private const val LIST_STATE_HEIGHT = 0.5f
 
 private val sampleApps = listOf(
     ExcludableApp(PackageName.known("com.example.calendar"), "Calendar"),
@@ -563,6 +598,12 @@ private fun ExclusionsLargeTextPreview() {
 @Composable
 private fun ExclusionsTealPreview() {
     BurkanPreviewTheme(seedColor = SeedColors.Teal) { ExclusionsPreviewContent(sampleExclusions) }
+}
+
+@BurkanPreview
+@Composable
+private fun ExclusionsLoadingOneUiPreview() {
+    BurkanPreviewTheme(appStyle = AppStyle.OneUi) { ExclusionsPreviewContent(ExclusionsState()) }
 }
 
 @BurkanPreview

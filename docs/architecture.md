@@ -239,7 +239,8 @@ Four groups: Applying, Connection, Appearance and About.
   - Never restart these apps: the user's own exclusions for Restart all apps, chosen from the installed apps on
     their own screen (`ExclusionsRoute`), which can be searched by name or package name and filtered to the
     selected apps, the user's own or the system's. The fixed exclusions are listed read-only beneath, with the
-    app's label and icon where it is installed. Listing the apps has its own loading, empty and failed states.
+    app's label and icon where it is installed. Listing the apps has its own loading, empty and failed states;
+    while the apps are listed, the screen shows the search and rows in the shape of app rows.
     TalkBack reads an app by its name and whether it is ticked; its package name is read only when it has no name.
 - **Connection**
   - Connection: wireless debugging or Shizuku, changed after a confirmation, which starts setup again.

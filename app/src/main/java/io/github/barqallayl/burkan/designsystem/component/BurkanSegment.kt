@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
@@ -315,14 +316,7 @@ fun BurkanSegmentItem(
     // A row's icon and control sit level with the middle of its text. A row that carries more under its text keeps
     // them at the top, beside the text they belong to.
     val verticalAlignment = if (content == null) Alignment.CenterVertically else Alignment.Top
-    val shapes = if (oneUi) {
-        val shape = segmentedShape(index, count)
-        ListItemDefaults.shapes(shape, shape, shape, shape, shape, shape)
-    } else {
-        ListItemDefaults.segmentedShapes(index, count).let { shapes ->
-            if (pressMorph) shapes else shapes.copy(pressedShape = shapes.shape)
-        }
-    }
+    val shapes = segmentItemShapes(index, count, pressMorph)
     val fill = modifier
         .fillMaxWidth()
         .segmentDivider(index)
@@ -409,6 +403,21 @@ fun BurkanSegmentItem(
         )
     }
 }
+
+/**
+ * A row's shapes as [BurkanSegmentItem] draws them: One UI's group corners, which never change, or Material's
+ * segmented ones, which round further while the row is pressed or chosen unless [pressMorph] is false.
+ */
+@Composable
+internal fun segmentItemShapes(index: Int, count: Int, pressMorph: Boolean = true): ListItemShapes =
+    if (LocalAppStyle.current == AppStyle.OneUi) {
+        val shape = segmentedShape(index, count)
+        ListItemDefaults.shapes(shape, shape, shape, shape, shape, shape)
+    } else {
+        ListItemDefaults.segmentedShapes(index, count).let { shapes ->
+            if (pressMorph) shapes else shapes.copy(pressedShape = shapes.shape)
+        }
+    }
 
 /** The title above a group. */
 @Composable

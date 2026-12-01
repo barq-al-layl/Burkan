@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -21,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,6 +34,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import com.composables.icons.materialsymbols.MaterialSymbols
@@ -53,7 +60,6 @@ import io.github.barqallayl.burkan.designsystem.burkanMotion
 import io.github.barqallayl.burkan.designsystem.component.BarSize
 import io.github.barqallayl.burkan.designsystem.component.BurkanBottomSheet
 import io.github.barqallayl.burkan.designsystem.component.BurkanFloatingSearch
-import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
 import io.github.barqallayl.burkan.designsystem.component.BurkanMessage
 import io.github.barqallayl.burkan.designsystem.component.BurkanPill
 import io.github.barqallayl.burkan.designsystem.component.BurkanSearchField
@@ -62,6 +68,7 @@ import io.github.barqallayl.burkan.designsystem.component.BurkanSegmentItem
 import io.github.barqallayl.burkan.designsystem.component.BurkanSheetActions
 import io.github.barqallayl.burkan.designsystem.component.BurkanSheetHeader
 import io.github.barqallayl.burkan.designsystem.component.BurkanSheetPreview
+import io.github.barqallayl.burkan.designsystem.component.BurkanSkeletonItem
 import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
 import io.github.barqallayl.burkan.designsystem.component.FloatingSearchRoom
 import io.github.barqallayl.burkan.designsystem.component.GroupGap
@@ -74,6 +81,7 @@ import io.github.barqallayl.burkan.designsystem.component.listTop
 import io.github.barqallayl.burkan.designsystem.component.oneUiScrollFade
 import io.github.barqallayl.burkan.designsystem.component.readableWidth
 import io.github.barqallayl.burkan.designsystem.component.rememberBurkanAppBar
+import io.github.barqallayl.burkan.designsystem.component.rememberSkeletonPulse
 import io.github.barqallayl.burkan.designsystem.component.scrolledPx
 import io.github.barqallayl.burkan.designsystem.component.topBarScroll
 import io.github.barqallayl.burkan.designsystem.listRowMotion
@@ -124,16 +132,7 @@ private fun LicencesContent(state: LicencesState, onBack: () -> Unit) {
                 text = stringResource(error.messageRes()),
                 modifier = Modifier.padding(innerPadding),
             )
-        } else if (libraries == null) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-                contentAlignment = Alignment.Center,
-            ) {
-                BurkanLoadingIndicator()
-            }
-        } else if (libraries.libraries.isEmpty()) {
+        } else if (libraries?.libraries?.isEmpty() == true) {
             BurkanMessage(
                 icon = MaterialSymbols.Outlined.License,
                 title = stringResource(R.string.licences_empty_title),
@@ -143,9 +142,13 @@ private fun LicencesContent(state: LicencesState, onBack: () -> Unit) {
         } else {
             var opened by remember { mutableStateOf<Library?>(null) }
             var query by rememberSaveable { mutableStateOf("") }
-            val found = remember(libraries, query) { libraries.libraries.matching(query) }
+            // Null while the list is read: the screen is already laid out as it will be, in skeleton rows.
+            val all = libraries?.libraries
+            val found = remember(all, query) { all?.matching(query).orEmpty() }
             val glides = rememberGlidesAfter(found)
             val oneUi = LocalAppStyle.current == AppStyle.OneUi
+            val loadingLabel = stringResource(R.string.licences_loading)
+            val pulse = rememberSkeletonPulse(loading = all == null)
             Box(modifier = Modifier.fillMaxSize()) {
                 val barInset = innerPadding.listInset()
                 LazyColumn(
@@ -175,7 +178,9 @@ private fun LicencesContent(state: LicencesState, onBack: () -> Unit) {
                             modifier = Modifier.padding(bottom = 12.dp),
                         )
                     }
-                    if (found.isEmpty()) {
+                    if (all == null) {
+                        librarySkeletonItems(loadingLabel, pulse)
+                    } else if (found.isEmpty()) {
                         item {
                             BurkanMessage(
                                 icon = MaterialSymbols.Outlined.Search,
@@ -209,7 +214,7 @@ private fun LicencesContent(state: LicencesState, onBack: () -> Unit) {
                         }
                     }
                 }
-                if (oneUi) {
+                if (oneUi && all != null) {
                     BurkanFloatingSearch(
                         query = query,
                         onSearch = { query = it },
@@ -229,6 +234,43 @@ private fun LicencesContent(state: LicencesState, onBack: () -> Unit) {
         }
     }
 }
+
+/**
+ * Rows in the shape of the libraries' rows, as many as fill a phone's screen, while the list is read: a name over
+ * its version and licence. The first says, to a screen reader, what is [loading].
+ */
+private fun LazyListScope.librarySkeletonItems(loading: String, pulse: State<Float>?) {
+    items(SKELETON_ROWS, key = { "skeleton:$it" }) { index ->
+        BurkanSkeletonItem(
+            index = index,
+            count = SKELETON_ROWS,
+            pulse = pulse,
+            modifier = Modifier
+                .listRowMotion(this, burkanMotion, glides = false)
+                .then(
+                    if (index == 0) {
+                        Modifier.clearAndSetSemantics {
+                            contentDescription = loading
+                            progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+                        }
+                    } else {
+                        Modifier
+                    },
+                ),
+            widths = SkeletonWidths[index % SkeletonWidths.size],
+        )
+    }
+}
+
+/** Names and details of a few lengths, so the rows read as a list and not as one block repeated. */
+private val SkeletonWidths = listOf(
+    listOf(0.45f, 0.6f),
+    listOf(0.3f, 0.5f),
+    listOf(0.55f, 0.65f),
+    listOf(0.4f, 0.45f),
+)
+
+private const val SKELETON_ROWS = 10
 
 /** The libraries whose name, or whose licence's name or short name, has [query] in it. */
 private fun List<Library>.matching(query: String): List<Library> {
