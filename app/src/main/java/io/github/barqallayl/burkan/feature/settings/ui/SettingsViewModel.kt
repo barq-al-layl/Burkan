@@ -120,6 +120,8 @@ class SettingsViewModel(
 
     fun setPaletteStyle(style: PaletteStyles) = intent { settings.setPaletteStyle(style) }
 
+    fun setPureBlack(enabled: Boolean) = intent { settings.setPureBlack(enabled) }
+
     /** Forgets the pairing and starts setup from its first step; `App.kt` then shows Setup, not Welcome. */
     fun confirmRedoSetup() = intent {
         reduce { state.copy(dialog = null) }

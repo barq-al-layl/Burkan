@@ -51,11 +51,12 @@ data class Appearance(
     val seedColor: SeedColors,
     val paletteStyle: PaletteStyles,
     val appStyle: AppStyle = AppStyle.Material,
+    val pureBlack: Boolean = SettingsStorage.Defaults.PURE_BLACK,
 )
 
 /** The appearance preferences as one value, for the composition root and for Settings. */
 fun SettingsStorage.appearance(): Flow<Appearance> =
-    combine(themeMode, seedColor, paletteStyle, appStyle, ::Appearance)
+    combine(themeMode, seedColor, paletteStyle, appStyle, pureBlack, ::Appearance)
 
 @Inject
 @ViewModelKey

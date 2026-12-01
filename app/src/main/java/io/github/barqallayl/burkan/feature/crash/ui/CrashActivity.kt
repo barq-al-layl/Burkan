@@ -39,6 +39,7 @@ class CrashActivity : ComponentActivity() {
                 seedColor = SeedColors.defaultFor(style).resolved(),
                 paletteStyle = SettingsStorage.Defaults.paletteStyle.style,
                 appStyle = style,
+                pureBlack = SettingsStorage.Defaults.PURE_BLACK,
             ) {
                 Surface {
                     CrashScreen(

@@ -15,6 +15,7 @@ class FakeSettingsStorage : SettingsStorage {
     override val themeMode = MutableStateFlow(SettingsStorage.Defaults.themeMode)
     override val seedColor = MutableStateFlow(SettingsStorage.Defaults.seedColor)
     override val paletteStyle = MutableStateFlow(SettingsStorage.Defaults.paletteStyle)
+    override val pureBlack = MutableStateFlow(SettingsStorage.Defaults.PURE_BLACK)
     override val applyOnBoot = MutableStateFlow(SettingsStorage.Defaults.APPLY_ON_BOOT)
     override val shellBackend = MutableStateFlow(SettingsStorage.Defaults.shellBackend)
     override val turnOffWirelessDebugging =
@@ -36,6 +37,10 @@ class FakeSettingsStorage : SettingsStorage {
 
     override suspend fun setPaletteStyle(style: PaletteStyles) {
         paletteStyle.value = style
+    }
+
+    override suspend fun setPureBlack(enabled: Boolean) {
+        pureBlack.value = enabled
     }
 
     override suspend fun setApplyOnBoot(enabled: Boolean) {

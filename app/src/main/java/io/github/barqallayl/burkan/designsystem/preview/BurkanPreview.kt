@@ -46,6 +46,7 @@ fun BurkanPreviewTheme(
     seedColor: SeedColors = SeedColors.Blue,
     paletteStyle: PaletteStyles = SettingsStorage.Defaults.paletteStyle,
     appStyle: AppStyle = SettingsStorage.Defaults.appStyle,
+    pureBlack: Boolean = SettingsStorage.Defaults.PURE_BLACK,
     // The phone's own font size, as its user may have set it: a preview at [LargeFontScale] shows what gives way.
     fontScale: Float = 1f,
     content: @Composable () -> Unit,
@@ -65,6 +66,7 @@ fun BurkanPreviewTheme(
             seedColor = seedColor.resolved(),
             paletteStyle = paletteStyle.style,
             appStyle = appStyle,
+            pureBlack = pureBlack,
         ) {
             Surface(content = content)
         }

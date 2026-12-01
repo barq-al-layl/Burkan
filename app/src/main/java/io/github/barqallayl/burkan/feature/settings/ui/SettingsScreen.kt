@@ -14,12 +14,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -34,6 +36,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
@@ -51,6 +54,7 @@ import com.composables.icons.materialsymbols.outlined.Brush
 import com.composables.icons.materialsymbols.outlined.Bug_report
 import com.composables.icons.materialsymbols.outlined.Check
 import com.composables.icons.materialsymbols.outlined.Code
+import com.composables.icons.materialsymbols.outlined.Contrast
 import com.composables.icons.materialsymbols.outlined.Format_paint
 import com.composables.icons.materialsymbols.outlined.Info
 import com.composables.icons.materialsymbols.outlined.License
@@ -100,6 +104,7 @@ import io.github.barqallayl.burkan.designsystem.component.readableWidth
 import io.github.barqallayl.burkan.designsystem.component.rememberBurkanAppBar
 import io.github.barqallayl.burkan.designsystem.component.segmentContainerColor
 import io.github.barqallayl.burkan.designsystem.component.topBarScroll
+import io.github.barqallayl.burkan.designsystem.heldUntilRevealed
 import io.github.barqallayl.burkan.designsystem.isDark
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewTheme
@@ -137,6 +142,7 @@ fun SettingsScreen() {
             onThemeMode = viewModel::setThemeMode,
             onSeedColor = viewModel::setSeedColor,
             onPaletteStyle = viewModel::setPaletteStyle,
+            onPureBlack = viewModel::setPureBlack,
             onConfirmRedoSetup = viewModel::confirmRedoSetup,
             onConfirmSwitchShellBackend = viewModel::confirmSwitchShellBackend,
             onOpenSource = viewModel::openSource,
@@ -159,6 +165,7 @@ private class SettingsActions(
     val onThemeMode: (ThemeMode) -> Unit = {},
     val onSeedColor: (SeedColors) -> Unit = {},
     val onPaletteStyle: (PaletteStyles) -> Unit = {},
+    val onPureBlack: (Boolean) -> Unit = {},
     val onConfirmRedoSetup: () -> Unit = {},
     val onConfirmSwitchShellBackend: () -> Unit = {},
     val onOpenSource: () -> Unit = {},
@@ -516,6 +523,25 @@ private fun AppearanceChoices(
             onSelect = actions.onThemeMode,
             leading = { Icon(it.icon, contentDescription = null) },
             changesLook = true,
+            // Pure black, under the themes and in their group, as it changes only the dark theme: in a light one it
+            // is there but cannot be used. It is Material's: One UI's dark theme is black already.
+            after = if (LocalAppStyle.current == AppStyle.OneUi) {
+                null
+            } else {
+                { index, count ->
+                    SwitchItem(
+                        index = index,
+                        count = count,
+                        icon = MaterialSymbols.Outlined.Contrast,
+                        title = R.string.settings_pure_black,
+                        text = null,
+                        checked = appearance.pureBlack,
+                        onCheckedChange = actions.onPureBlack,
+                        changesLook = true,
+                        enabled = appearance.themeMode.isDark(),
+                    )
+                }
+            },
         )
 
         // Material picks a colour by sight, from swatches of what each makes; One UI keeps its list.
@@ -607,21 +633,52 @@ private fun SwitchItem(
     count: Int,
     icon: ImageVector,
     title: Int,
-    text: Int,
+    text: Int?,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
+    changesLook: Boolean = false,
+    enabled: Boolean = true,
 ) {
+    // A switch that changes the app's look holds still until the new look has begun to spread, with no ripple and no
+    // change of shape under the finger, as the appearance sheets' rows do: the old look is pictured as it is tapped.
+    val shown = if (changesLook) heldUntilRevealed(checked) else checked
+    CompositionLocalProvider(
+        LocalRippleConfiguration provides if (changesLook) null else LocalRippleConfiguration.current,
+    ) {
+        SwitchRow(index, count, icon, title, text, shown, enabled, pressMorph = !changesLook) {
+            onCheckedChange(!checked)
+        }
+    }
+}
+
+@Composable
+private fun SwitchRow(
+    index: Int,
+    count: Int,
+    icon: ImageVector,
+    title: Int,
+    text: Int?,
+    checked: Boolean,
+    enabled: Boolean,
+    pressMorph: Boolean,
+    onClick: () -> Unit,
+) {
+    // Unavailable, the row keeps its place and dims, as Material dims what cannot be used.
+    val content = contentColorFor(segmentContainerColor).let { if (enabled) it else it.copy(alpha = DISABLED_ALPHA) }
     BurkanSegmentItem(
         index = index,
         count = count,
         headline = stringResource(title),
-        supporting = stringResource(text),
+        supporting = text?.let { stringResource(it) },
+        contentColor = content,
         // A setting that is on is not a selected row: only the switch shows it. The row still reads as a switch.
         modifier = Modifier.semantics(mergeDescendants = true) {
             role = Role.Switch
             toggleableState = ToggleableState(checked)
+            if (!enabled) disabled()
         },
-        onClick = { onCheckedChange(!checked) },
+        onClick = onClick.takeIf { enabled },
+        pressMorph = pressMorph,
         leading = { Icon(icon, contentDescription = null) },
         trailing = {
             if (LocalAppStyle.current == AppStyle.OneUi) {
@@ -630,6 +687,7 @@ private fun SwitchItem(
                 Switch(
                     checked = checked,
                     onCheckedChange = null,
+                    enabled = enabled,
                     thumbContent = {
                         if (checked) {
                             Icon(
@@ -644,6 +702,9 @@ private fun SwitchItem(
         },
     )
 }
+
+/** How far an unavailable row's content fades: Material's own for a disabled control. */
+private const val DISABLED_ALPHA = 0.38f
 
 /**
  * A preference that opens a sheet of choices. In Material what is chosen now sits at the end of the row, before the
@@ -766,6 +827,21 @@ private fun SettingsLoadingPreview() = SettingsContent(SettingsState(), Settings
 @Composable
 private fun SettingsThemeSheetPreview() =
     BurkanSheetPreview { AppearanceChoices(SettingsDialog.ThemeMode, sampleAppearance(), SettingsActions()) }
+
+/** In the dark theme Pure black can be used, and is on until turned off. */
+@BurkanPreview
+@Composable
+private fun SettingsThemeSheetDarkPreview() {
+    BurkanPreviewTheme(themeMode = ThemeMode.Dark) {
+        BurkanSheetPreview {
+            AppearanceChoices(
+                SettingsDialog.ThemeMode,
+                sampleAppearance().copy(themeMode = ThemeMode.Dark),
+                SettingsActions(),
+            )
+        }
+    }
+}
 
 @PreviewWrapper(BurkanPreviewWrapper::class)
 @BurkanPreview

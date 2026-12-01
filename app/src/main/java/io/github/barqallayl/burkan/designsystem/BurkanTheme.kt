@@ -25,7 +25,8 @@ import com.materialkolor.material3.rememberDynamicColorScheme
  * colour spec, and Material's type scale set in Google Sans Flex, the face the app carries. As [AppStyle.OneUi] it
  * follows One UI 8.5: the accents still come from [seedColor], as the phone's own colour palette does, but the
  * surfaces are One UI's greys and the type scale is One UI's, in the phone's own font. Every appearance choice
- * arrives as a parameter; shapes are Material's own.
+ * arrives as a parameter; shapes are Material's own. [pureBlack] sets the Material style's dark surfaces in pure
+ * black; One UI's dark theme is black already.
  */
 @Composable
 fun BurkanTheme(
@@ -33,6 +34,7 @@ fun BurkanTheme(
     seedColor: Color,
     paletteStyle: PaletteStyle,
     appStyle: AppStyle = AppStyle.Material,
+    pureBlack: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     // Each style builds its theme its own way, so the content sits at a different place in each. Moved between
@@ -46,6 +48,7 @@ fun BurkanTheme(
                 DynamicMaterialExpressiveTheme(
                     seedColor = seedColor,
                     isDark = isDarkTheme,
+                    isAmoled = pureBlack,
                     style = paletteStyle,
                     specVersion = ColorSpec.SpecVersion.SPEC_2026,
                     typography = MaterialTypography,

@@ -144,6 +144,8 @@ private val SheetMargin = 12.dp
  * One choice out of [options], as a title over a segmented group of radio rows; made for a [BurkanBottomSheet].
  * [text] says what is being chosen, and [leading] draws ahead of an option's label.
  *
+ * [after] adds one segment of the same group under the options, for a setting that belongs with the choice.
+ *
  * [changesLook] is for a choice that changes how the whole app looks, which spreads from the tap in a circle. That
  * circle is the tap's answer, so a row that would start one draws no ripple of its own: two things spreading from
  * one finger at different speeds read as a stutter. Nor does it change shape under the finger, and the mark of
@@ -160,8 +162,11 @@ fun <T> BurkanChoiceList(
     text: String? = null,
     leading: (@Composable (T) -> Unit)? = null,
     changesLook: Boolean = false,
+    after: (@Composable (index: Int, count: Int) -> Unit)? = null,
 ) {
     val shown = if (changesLook) heldUntilRevealed(selected) else selected
+    // What [after] draws is one more segment of the same group, under the options.
+    val count = options.size + if (after != null) 1 else 0
     Column {
         Text(
             title,
@@ -193,7 +198,7 @@ fun <T> BurkanChoiceList(
                 ) {
                     BurkanSegmentChoice(
                         index = index,
-                        count = options.size,
+                        count = count,
                         text = label(option),
                         selected = option == shown,
                         onClick = { onSelect(option) },
@@ -202,6 +207,7 @@ fun <T> BurkanChoiceList(
                     )
                 }
             }
+            after?.invoke(options.size, count)
         }
     }
 }

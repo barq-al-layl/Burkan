@@ -54,13 +54,20 @@ fun App(viewModelFactory: MetroViewModelFactory, onThemeChange: (isDark: Boolean
         LaunchedEffect(isDarkTheme) { onThemeChange(isDarkTheme) }
         // The colours and the style change in a circle spreading from the tap.
         ThemeReveal(
-            ThemeColors(isDarkTheme, appearance.seedColor, appearance.paletteStyle, appearance.appStyle),
+            ThemeColors(
+                isDarkTheme,
+                appearance.seedColor,
+                appearance.paletteStyle,
+                appearance.appStyle,
+                appearance.pureBlack,
+            ),
         ) { colors ->
             BurkanTheme(
                 isDarkTheme = colors.isDark,
                 seedColor = colors.seedColor.resolved(),
                 paletteStyle = colors.paletteStyle.style,
                 appStyle = colors.appStyle,
+                pureBlack = colors.pureBlack,
             ) {
                 // A sheet or a dialog frosts the screens behind it for as long as it is open.
                 val backdrop = remember { GlassBackdrop() }
@@ -84,6 +91,7 @@ private data class ThemeColors(
     val seedColor: SeedColors,
     val paletteStyle: PaletteStyles,
     val appStyle: AppStyle,
+    val pureBlack: Boolean,
 )
 
 /**

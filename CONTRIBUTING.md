@@ -425,6 +425,7 @@ Metro, one graph:
   | Dark theme | Follow system, light, dark | Follow system |
   | Seed colour | The list in `SeedColors` | `SeedColors.Default` |
   | Palette style (Material only) | The list in `PaletteStyles` (every MaterialKolor style) | Tonal spot |
+  | Pure black (Material only, in the Dark theme sheet) | On, off | On |
 
   The size of text is the phone's own setting, and the app does not change it.
 

@@ -28,6 +28,9 @@ interface SettingsStorage {
     val seedColor: Flow<SeedColors>
     val paletteStyle: Flow<PaletteStyles>
 
+    /** In the Material style's dark theme, surfaces of pure black rather than the scheme's near black. */
+    val pureBlack: Flow<Boolean>
+
     /** Apply Vulkan by itself after every restart. */
     val applyOnBoot: Flow<Boolean>
 
@@ -47,6 +50,7 @@ interface SettingsStorage {
     suspend fun setThemeMode(mode: ThemeMode)
     suspend fun setSeedColor(color: SeedColors)
     suspend fun setPaletteStyle(style: PaletteStyles)
+    suspend fun setPureBlack(enabled: Boolean)
     suspend fun setApplyOnBoot(enabled: Boolean)
     suspend fun setShellBackend(backend: ShellBackend)
     suspend fun setTurnOffWirelessDebugging(enabled: Boolean)
@@ -68,6 +72,9 @@ interface SettingsStorage {
         val themeMode: ThemeMode = ThemeMode.FollowSystem
         val seedColor: SeedColors = SeedColors.defaultFor(appStyle)
         val paletteStyle: PaletteStyles = PaletteStyles.TonalSpot
+
+        /** On: the phones Burkan is made for have OLED screens, on which black is both deepest and dimmest. */
+        const val PURE_BLACK: Boolean = true
         const val APPLY_ON_BOOT: Boolean = true
         val shellBackend: ShellBackend = ShellBackend.WirelessDebugging
         const val TURN_OFF_WIRELESS_DEBUGGING: Boolean = true
@@ -99,6 +106,9 @@ class DataStoreSettingsStorage(private val dataStore: DataStore<Preferences>) : 
     override val paletteStyle: Flow<PaletteStyles> =
         read { it.enumValue(Keys.paletteStyle) ?: SettingsStorage.Defaults.paletteStyle }
 
+    override val pureBlack: Flow<Boolean> =
+        read { it[Keys.pureBlack] ?: SettingsStorage.Defaults.PURE_BLACK }
+
     override val applyOnBoot: Flow<Boolean> =
         read { it[Keys.applyOnBoot] ?: SettingsStorage.Defaults.APPLY_ON_BOOT }
 
@@ -126,6 +136,8 @@ class DataStoreSettingsStorage(private val dataStore: DataStore<Preferences>) : 
 
     override suspend fun setPaletteStyle(style: PaletteStyles) =
         write(Keys.paletteStyle, style.name)
+
+    override suspend fun setPureBlack(enabled: Boolean) = write(Keys.pureBlack, enabled)
 
     override suspend fun setApplyOnBoot(enabled: Boolean) = write(Keys.applyOnBoot, enabled)
 
@@ -160,6 +172,7 @@ class DataStoreSettingsStorage(private val dataStore: DataStore<Preferences>) : 
         val themeMode = stringPreferencesKey("theme_mode")
         val seedColor = stringPreferencesKey("seed_color")
         val paletteStyle = stringPreferencesKey("palette_style")
+        val pureBlack = booleanPreferencesKey("pure_black")
         val applyOnBoot = booleanPreferencesKey("apply_on_boot")
         val shellBackend = stringPreferencesKey("shell_backend")
         val turnOffWirelessDebugging = booleanPreferencesKey("turn_off_wireless_debugging")

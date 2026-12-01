@@ -246,7 +246,9 @@ Four groups: Applying, Connection, Appearance and About.
   - Redo setup: returns to Setup at its first step, after a confirmation. With wireless debugging it forgets the
     pairing; with Shizuku there is none, and the row and the confirmation say so.
 - **Appearance**: style (Material or One UI), dark theme, colour and, in the Material style, palette style, each
-  chosen in a bottom sheet. The palette styles keep Material's names, but for CMF, which reads "Material 2026". A
+  chosen in a bottom sheet. In the Material style the Dark theme sheet ends in Pure black, a switch in the same
+  group as the themes, on by default, that draws the dark theme on black for the S23's OLED screen; it can be used
+  only while the app is dark, and One UI's dark theme is black already. The colour is chosen from a grid of swatches in the Material style. The palette styles keep Material's names, but for CMF, which reads "Material 2026". A
   Samsung phone starts in One UI, and that style starts in blue; Material starts from the wallpaper's colour. A
   change applies at once, in a circle that spreads from the tap across the screen and the sheet alike, and leaves
   the user on the screen they were on. The options and defaults are in `CONTRIBUTING.md`.
