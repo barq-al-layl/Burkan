@@ -17,11 +17,13 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -61,7 +63,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SplitButtonDefaults
 import androidx.compose.material3.SplitButtonLayout
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
@@ -69,15 +73,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
@@ -174,7 +181,6 @@ import io.github.barqallayl.burkan.designsystem.component.BurkanSheetActions
 import io.github.barqallayl.burkan.designsystem.component.BurkanSheetHeader
 import io.github.barqallayl.burkan.designsystem.component.BurkanSheetPreview
 import io.github.barqallayl.burkan.designsystem.component.BurkanSnackbarHost
-import io.github.barqallayl.burkan.designsystem.component.previewSnackbar
 import io.github.barqallayl.burkan.designsystem.component.BurkanTonalButton
 import io.github.barqallayl.burkan.designsystem.component.BurkanTooltip
 import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
@@ -183,6 +189,7 @@ import io.github.barqallayl.burkan.designsystem.component.GlassRise
 import io.github.barqallayl.burkan.designsystem.component.GroupGap
 import io.github.barqallayl.burkan.designsystem.component.MorphingShape
 import io.github.barqallayl.burkan.designsystem.component.ScreenMargin
+import io.github.barqallayl.burkan.designsystem.component.SegmentGap
 import io.github.barqallayl.burkan.designsystem.component.SegmentedColumn
 import io.github.barqallayl.burkan.designsystem.component.Tone
 import io.github.barqallayl.burkan.designsystem.component.accentTextColor
@@ -193,9 +200,11 @@ import io.github.barqallayl.burkan.designsystem.component.glassSource
 import io.github.barqallayl.burkan.designsystem.component.listInset
 import io.github.barqallayl.burkan.designsystem.component.listTop
 import io.github.barqallayl.burkan.designsystem.component.oneUiScrollFade
+import io.github.barqallayl.burkan.designsystem.component.previewSnackbar
 import io.github.barqallayl.burkan.designsystem.component.readableWidth
 import io.github.barqallayl.burkan.designsystem.component.rememberBurkanAppBar
 import io.github.barqallayl.burkan.designsystem.component.scrollEdgeFade
+import io.github.barqallayl.burkan.designsystem.component.segmentContainerColor
 import io.github.barqallayl.burkan.designsystem.component.topBarScroll
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewTheme
@@ -229,6 +238,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
 
@@ -1568,47 +1578,53 @@ private fun Surfaces(state: HomeState, onShowBehind: () -> Unit) {
     }
     if (LocalAppStyle.current != AppStyle.OneUi) {
         SegmentedColumn(modifier = Modifier.alpha(if (running) STALE_ALPHA else 1f)) {
-            BurkanSegment(index = 0, count = 2) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 16.dp),
-                    verticalAlignment = Alignment.Top,
-                ) {
-                    val cell = Modifier.weight(1f)
-                    SurfaceCell(
-                        MaterialSymbols.Outlined.Apps,
-                        R.string.home_row_new_apps,
-                        R.string.home_row_new_apps_hint,
-                        renderers?.newApps,
-                        pending,
-                        cell,
-                    )
-                    SurfaceCell(
-                        MaterialSymbols.Outlined.Layers,
-                        R.string.home_row_system_ui,
-                        R.string.home_row_system_ui_hint,
-                        renderers?.systemUi,
-                        pending,
-                        cell,
-                    )
-                    SurfaceCell(
-                        MaterialSymbols.Outlined.Home,
-                        R.string.home_row_launcher,
-                        R.string.home_row_launcher_hint,
-                        renderers?.launcher,
-                        pending,
-                        cell,
-                    )
-                    SurfaceCell(
-                        MaterialSymbols.Outlined.Keyboard,
-                        R.string.home_row_keyboard,
-                        R.string.home_row_keyboard_hint,
-                        renderers?.keyboard,
-                        pending,
-                        cell,
-                    )
-                }
+            // The four surfaces are segments of the group side by side, all as tall as the tallest, above the open
+            // apps, which close the group.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(SegmentGap),
+            ) {
+                val cell = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                SurfaceCell(
+                    MaterialSymbols.Outlined.Apps,
+                    R.string.home_row_new_apps,
+                    R.string.home_row_new_apps_hint,
+                    0,
+                    renderers?.newApps,
+                    pending,
+                    cell,
+                )
+                SurfaceCell(
+                    MaterialSymbols.Outlined.Layers,
+                    R.string.home_row_system_ui,
+                    R.string.home_row_system_ui_hint,
+                    1,
+                    renderers?.systemUi,
+                    pending,
+                    cell,
+                )
+                SurfaceCell(
+                    MaterialSymbols.Outlined.Home,
+                    R.string.home_row_launcher,
+                    R.string.home_row_launcher_hint,
+                    2,
+                    renderers?.launcher,
+                    pending,
+                    cell,
+                )
+                SurfaceCell(
+                    MaterialSymbols.Outlined.Keyboard,
+                    R.string.home_row_keyboard,
+                    R.string.home_row_keyboard_hint,
+                    3,
+                    renderers?.keyboard,
+                    pending,
+                    cell,
+                )
             }
             OpenAppsRow(
                 1,
@@ -1658,19 +1674,23 @@ private enum class Pending(val value: Int, val mark: SurfaceMark) {
 private fun SurfaceRow(index: Int, icon: ImageVector, label: Int, renderer: Renderer?, pending: Pending) {
     val shown = renderer.takeUnless { pending == Pending.Changing }
     val value = stringResource(shown?.nameRes ?: pending.value)
-    val mark = when (shown) {
-        Renderer.Vulkan -> SurfaceMark.Good
-        Renderer.OpenGL -> SurfaceMark.Behind
-        Renderer.NotDrawn, Renderer.Unknown -> SurfaceMark.Unknown
-        null -> pending.mark
-    }
-    SurfaceLine(index, SURFACE_COUNT, icon, stringResource(label), value, mark)
+    SurfaceLine(index, SURFACE_COUNT, icon, stringResource(label), value, surfaceMark(shown, pending))
+}
+
+/** The mark for a surface on [shown], or, with none to show, for what [pending] says. */
+private fun surfaceMark(shown: Renderer?, pending: Pending): SurfaceMark = when (shown) {
+    Renderer.Vulkan -> SurfaceMark.Good
+    Renderer.OpenGL -> SurfaceMark.Behind
+    Renderer.NotDrawn, Renderer.Unknown -> SurfaceMark.Unknown
+    null -> pending.mark
 }
 
 /**
- * A surface as a cell of Material's strip: its icon on a badge in the colour of what it draws with, its name, and the
- * renderer in words under it, so the state is said in words as well as colour. With no [renderer] to show, the cell
- * says what [pending] says on a quiet badge. TalkBack reads the cell as one: the name, then the renderer.
+ * A surface as a cell of Material's strip, a segment of the group at [position] from the start: its icon on a
+ * badge in the colour of what it draws with, and under it its name and the renderer in words, set close as one pair,
+ * so the state is said in words as well as colour, as Material says a value. With no [renderer] to show, the cell
+ * says what [pending] says on a quiet badge. TalkBack reads the cell as one: the name, then the renderer, and offers
+ * a double tap to say what the surface is.
  *
  * Touched and held, the cell says in a bubble above it what part of the phone it is, in [hint]: "System UI" and
  * "Launcher" are Android's words, not everyone's.
@@ -1680,6 +1700,7 @@ private fun SurfaceCell(
     icon: ImageVector,
     label: Int,
     hint: Int,
+    position: Int,
     renderer: Renderer?,
     pending: Pending,
     modifier: Modifier,
@@ -1691,53 +1712,78 @@ private fun SurfaceCell(
         Renderer.OpenGL -> Tone.HeldUp
         else -> Tone.Neutral
     }
-    // The cell's share of the strip is held here: given to the tooltip, it did not reach the strip.
-    Box(modifier) {
-        BurkanTooltip(stringResource(hint), Modifier.fillMaxWidth(), above = true) {
-            SurfaceCellContent(icon, label, shown, pending, tone)
+    // A tap on a cell does nothing else, so it shows the bubble as well as touch and hold does, and the bubble stays
+    // until the next touch elsewhere: a sentence is read slower than the moment a tooltip usually lasts.
+    val bubble = rememberTooltipState(isPersistent = true)
+    val scope = rememberCoroutineScope()
+    val shape = stripCellShape(position)
+    // The cell's share of the strip is held by its segment: given to the tooltip, it did not reach the strip.
+    Surface(
+        modifier = modifier
+            .clip(shape)
+            .clickable(onClickLabel = stringResource(R.string.home_row_explain)) { scope.launch { bubble.show() } },
+        shape = shape,
+        color = segmentContainerColor,
+    ) {
+        BurkanTooltip(stringResource(hint), Modifier.fillMaxSize(), above = true, state = bubble) {
+            SurfaceCellContent(icon, label, stringResource(shown?.nameRes ?: pending.value), tone)
         }
     }
 }
 
 @Composable
-private fun SurfaceCellContent(
-    icon: ImageVector,
-    label: Int,
-    shown: Renderer?,
-    pending: Pending,
-    tone: Tone,
-) {
+private fun SurfaceCellContent(icon: ImageVector, label: Int, value: String, tone: Tone) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp)
-            .semantics(mergeDescendants = true) { },
+            // Each cell is a segment of its own, so its words keep clear of its edges.
+            .padding(horizontal = 8.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        BurkanIconBadge(icon, tone = tone, size = 48.dp, modifier = Modifier.padding(bottom = 4.dp))
-        // A quarter of the width is narrow at a large text size: a word is set smaller rather than broken.
-        Text(
-            stringResource(label),
-            style = MaterialTheme.typography.labelLarge,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            autoSize = TextAutoSize.StepBased(
-                minFontSize = CELL_MIN_TEXT,
-                maxFontSize = MaterialTheme.typography.labelLarge.fontSize,
-            ),
-        )
-        Text(
-            stringResource(shown?.nameRes ?: pending.value),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            autoSize = TextAutoSize.StepBased(
-                minFontSize = CELL_MIN_TEXT,
-                maxFontSize = MaterialTheme.typography.labelMedium.fontSize,
-            ),
-        )
+        // Material's size for an icon's container in a list.
+        BurkanIconBadge(icon, tone = tone, size = 40.dp)
+        // The name and its renderer are one pair, so they sit close, apart from the badge above them.
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            // A quarter of the width is narrow at a large text size: a word is set smaller rather than broken.
+            Text(
+                stringResource(label),
+                style = MaterialTheme.typography.labelLarge,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(
+                    minFontSize = CELL_MIN_TEXT,
+                    maxFontSize = MaterialTheme.typography.labelLarge.fontSize,
+                ),
+            )
+            Text(
+                value,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(
+                    minFontSize = CELL_MIN_TEXT,
+                    maxFontSize = MaterialTheme.typography.labelMedium.fontSize,
+                ),
+            )
+        }
+    }
+}
+
+/** A mark's glyph and colour in the Material style, as the open apps row draws it. */
+@Composable
+private fun materialMark(mark: SurfaceMark): Pair<ImageVector, Color> {
+    val scheme = MaterialTheme.colorScheme
+    val status = burkanStatusColors
+    return when (mark) {
+        SurfaceMark.Good -> MaterialSymbols.Outlined.Check_circle to status.good
+        // Not a fault: it is how every restart leaves things. It wants attention, so it is held up's amber, and the
+        // error colour is kept for what has failed.
+        SurfaceMark.Behind -> MaterialSymbols.Outlined.Error to status.heldUp
+        SurfaceMark.Even -> MaterialSymbols.Outlined.Remove to scheme.onSurfaceVariant
+        SurfaceMark.Unknown -> MaterialSymbols.Outlined.Help to scheme.onSurfaceVariant
+        SurfaceMark.Checking -> MaterialSymbols.Outlined.Hourglass to scheme.onSurfaceVariant
     }
 }
 
@@ -1851,20 +1897,10 @@ private fun SurfaceLine(
         )
         return
     }
-    val scheme = MaterialTheme.colorScheme
-    val status = burkanStatusColors
-    val (mark, markColor) = when (surfaceMark) {
-        SurfaceMark.Good -> MaterialSymbols.Outlined.Check_circle to status.good
-        // Not a fault: it is how every restart leaves things. It wants attention, so it is held up's amber, and the
-        // error colour is kept for what has failed.
-        SurfaceMark.Behind -> MaterialSymbols.Outlined.Error to status.heldUp
-        SurfaceMark.Even -> MaterialSymbols.Outlined.Remove to scheme.onSurfaceVariant
-        SurfaceMark.Unknown -> MaterialSymbols.Outlined.Help to scheme.onSurfaceVariant
-        SurfaceMark.Checking -> MaterialSymbols.Outlined.Hourglass to scheme.onSurfaceVariant
-    }
+    val (mark, markColor) = materialMark(surfaceMark)
     BurkanSegmentItem(
         index = index,
-        count = SURFACE_COUNT,
+        count = count,
         headline = label,
         onClick = onClick,
         leading = { Icon(icon, contentDescription = null) },
@@ -1886,6 +1922,26 @@ private fun TrailingText(text: String) {
 }
 
 private const val SURFACE_COUNT = 5
+
+/** The strip's cells, side by side at the top of their group. */
+private const val STRIP_CELLS = 4
+
+/**
+ * The shape of the strip's cell at [position]: the group's large corners at its outer top corners, Material's extra
+ * small ones wherever it meets another segment, beside it or under it.
+ */
+@Composable
+@ReadOnlyComposable
+private fun stripCellShape(position: Int): Shape {
+    val outer = MaterialTheme.shapes.large
+    val inner = MaterialTheme.shapes.extraSmall
+    return outer.copy(
+        topStart = if (position == 0) outer.topStart else inner.topStart,
+        topEnd = if (position == STRIP_CELLS - 1) outer.topEnd else inner.topEnd,
+        bottomStart = inner.bottomStart,
+        bottomEnd = inner.bottomEnd,
+    )
+}
 
 /** The smallest a strip cell's words are set: Material's smallest label. */
 private val CELL_MIN_TEXT = 11.sp

@@ -199,8 +199,8 @@ The status, and the two actions. The two styles lay it out differently; what it 
   `force-stop` for each app instead.
 - **In the Material style** the screen reads from the top as the answer, then what it is made of, then what
   happened: the phone set on a shape of the state, with the answer in words under it; a strip of the four surfaces,
-  each an icon on a badge in the colour of its renderer with the renderer named under it, which touched and held
-  says what part of the phone it is, and the open apps as a
+  four segments of one group side by side, each an icon on a badge in the colour of its renderer with the surface's
+  name and its renderer in words under it, which tapped or touched and held says what part of the phone it is, and the open apps as a
   row of the same group; then the last run and Apply after restart. Every action is docked at the bottom in
   Material's split button: the main action, and beside it a menu holding Restart all apps, which opens its
   confirmation, and Back to OpenGL. When the status cannot be read the main action is Try again (or Allow). While a

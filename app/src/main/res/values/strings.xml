@@ -391,6 +391,7 @@
     <string name="home_row_system_ui_hint">The status bar, notifications, Quick Settings and the lock screen</string>
     <string name="home_row_launcher_hint">The home screen and the Apps screen</string>
     <string name="home_row_keyboard_hint">The keyboard you type with</string>
+    <string name="home_row_explain">show what this is</string>
     <string name="home_last_run">Last run</string>
     <string name="home_section_surfaces">Surfaces</string>
     <string name="home_section_runs">Runs</string>

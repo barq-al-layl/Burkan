@@ -454,8 +454,9 @@ checks.
       licence. (The 1.0.0 release APK, on an S23 and an S23 Ultra.)
 - [ ] App icons and labels in the exclusions picker, including for the fixed exclusions; scrolling the list stays
       smooth with every app's icon.
-- [ ] In the Material style, touching and holding each renderer cell on Home shows what it is in a bubble above it;
-      with TalkBack, the cell offers touch and hold, and the bubble is read.
+- [ ] In the Material style, tapping or touching and holding each renderer cell on Home shows what it is in a bubble
+      above it, which stays until the next touch elsewhere; with TalkBack, the cell reads its name and renderer and
+      offers "double-tap to show what this is", and the bubble is read.
 - [ ] Opening Never restart these apps for the first time after the app starts, on a phone with many apps, shows
       the search, the filter bar and app-shaped rows breathing until the apps arrive in their place, with nothing
       moving; TalkBack reads "Listing installed apps…" once. The licences open the same way, if their read is slow

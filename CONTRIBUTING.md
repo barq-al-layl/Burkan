@@ -342,9 +342,11 @@ Metro, one graph:
   large text size the label has to be able to grow. One filled button to a screen where that can be had.
 - **A tooltip names what an icon alone does not, and says what a word of Android's means** (`BurkanTooltip`):
   every `BurkanIconButton` shows its label when touched and held, and Home's renderer cells say what part of the
-  phone each is, in a bubble above the cell where the finger does not hide it. A tooltip is never the only place
-  for something that must be read, since it shows only to someone who thinks to hold; nor is it on a row that is
-  tapped or in a sheet, which say what they mean in words.
+  phone each is, in a bubble above the cell where the finger does not hide it. A tap shows it too wherever a tap
+  does nothing else, as on those cells; such a bubble is persistent (`rememberTooltipState(isPersistent = true)`)
+  and stays until the next touch elsewhere, long enough to read a sentence. A tooltip is never the only place for
+  something that must be read; nor is it on a row whose tap does something else, or in a sheet, which say what
+  they mean in words.
   A quieter button takes `burkanTonalButtonColors()`: Material's secondary container in the Material style, grey
   in One UI. Neither is set at a call site.
   Home docks all of its actions in Material's split button (`SplitButtonLayout`): the main action, and a menu of
