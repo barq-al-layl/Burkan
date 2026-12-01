@@ -1576,10 +1576,38 @@ private fun Surfaces(state: HomeState, onShowBehind: () -> Unit) {
                     verticalAlignment = Alignment.Top,
                 ) {
                     val cell = Modifier.weight(1f)
-                    SurfaceCell(MaterialSymbols.Outlined.Apps, R.string.home_row_new_apps, renderers?.newApps, pending, cell)
-                    SurfaceCell(MaterialSymbols.Outlined.Layers, R.string.home_row_system_ui, renderers?.systemUi, pending, cell)
-                    SurfaceCell(MaterialSymbols.Outlined.Home, R.string.home_row_launcher, renderers?.launcher, pending, cell)
-                    SurfaceCell(MaterialSymbols.Outlined.Keyboard, R.string.home_row_keyboard, renderers?.keyboard, pending, cell)
+                    SurfaceCell(
+                        MaterialSymbols.Outlined.Apps,
+                        R.string.home_row_new_apps,
+                        R.string.home_row_new_apps_hint,
+                        renderers?.newApps,
+                        pending,
+                        cell,
+                    )
+                    SurfaceCell(
+                        MaterialSymbols.Outlined.Layers,
+                        R.string.home_row_system_ui,
+                        R.string.home_row_system_ui_hint,
+                        renderers?.systemUi,
+                        pending,
+                        cell,
+                    )
+                    SurfaceCell(
+                        MaterialSymbols.Outlined.Home,
+                        R.string.home_row_launcher,
+                        R.string.home_row_launcher_hint,
+                        renderers?.launcher,
+                        pending,
+                        cell,
+                    )
+                    SurfaceCell(
+                        MaterialSymbols.Outlined.Keyboard,
+                        R.string.home_row_keyboard,
+                        R.string.home_row_keyboard_hint,
+                        renderers?.keyboard,
+                        pending,
+                        cell,
+                    )
                 }
             }
             OpenAppsRow(
@@ -1643,9 +1671,19 @@ private fun SurfaceRow(index: Int, icon: ImageVector, label: Int, renderer: Rend
  * A surface as a cell of Material's strip: its icon on a badge in the colour of what it draws with, its name, and the
  * renderer in words under it, so the state is said in words as well as colour. With no [renderer] to show, the cell
  * says what [pending] says on a quiet badge. TalkBack reads the cell as one: the name, then the renderer.
+ *
+ * Touched and held, the cell says in a bubble above it what part of the phone it is, in [hint]: "System UI" and
+ * "Launcher" are Android's words, not everyone's.
  */
 @Composable
-private fun SurfaceCell(icon: ImageVector, label: Int, renderer: Renderer?, pending: Pending, modifier: Modifier) {
+private fun SurfaceCell(
+    icon: ImageVector,
+    label: Int,
+    hint: Int,
+    renderer: Renderer?,
+    pending: Pending,
+    modifier: Modifier,
+) {
     val shown = renderer.takeUnless { pending == Pending.Changing }
     val tone = when (shown) {
         Renderer.Vulkan -> Tone.Good
@@ -1653,8 +1691,25 @@ private fun SurfaceCell(icon: ImageVector, label: Int, renderer: Renderer?, pend
         Renderer.OpenGL -> Tone.HeldUp
         else -> Tone.Neutral
     }
+    // The cell's share of the strip is held here: given to the tooltip, it did not reach the strip.
+    Box(modifier) {
+        BurkanTooltip(stringResource(hint), Modifier.fillMaxWidth(), above = true) {
+            SurfaceCellContent(icon, label, shown, pending, tone)
+        }
+    }
+}
+
+@Composable
+private fun SurfaceCellContent(
+    icon: ImageVector,
+    label: Int,
+    shown: Renderer?,
+    pending: Pending,
+    tone: Tone,
+) {
     Column(
-        modifier = modifier
+        modifier = Modifier
+            .fillMaxWidth()
             .padding(horizontal = 4.dp)
             .semantics(mergeDescendants = true) { },
         horizontalAlignment = Alignment.CenterHorizontally,
