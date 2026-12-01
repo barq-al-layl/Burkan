@@ -439,6 +439,10 @@ checks.
 - [ ] Apply now, force-stop Burkan, open it and Apply now again within a minute: System UI is left alone.
 - [ ] In the "Still on" sheet, an app's restart button restarts that app alone, and its keep button adds it to
       "Never restart these apps" and takes it off the list; keeping the last one closes the sheet.
+- [ ] Keeping an app in the "Still on" sheet shows "… stays running from now on" with Undo inside the sheet, above
+      its buttons; Undo puts the app back in the list and out of "Never restart these apps". Keeping the last app
+      shows the snackbar on Home instead, and Undo there brings the "still on" count back. With TalkBack the
+      snackbar is read and stays long enough to reach Undo.
 - [ ] After a restart, the "Vulkan is active" notice counts the open apps still on OpenGL, and its "Restart them"
       button restarts those.
 - [ ] Android System (`system`) is no longer listed as behind.

@@ -537,6 +537,52 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `keeping an app can be undone, which puts it back in the list and among the apps restarted`() = runTest {
+        shell.reply(ShellCommands.gfxInfoAll(), stdout = fixture("gfxinfo-all.txt"))
+        val reader = PackageName.known("net.example.reader")
+
+        viewModel().testWithInternalState(this) {
+            val creating = runOnCreate()
+            containerHost.refresh()
+            val before = awaitState { it.behind != null }.behind
+
+            containerHost.keep(reader).join()
+            assertEquals(reader, awaitState { it.justKept != null }.justKept?.packageName)
+
+            containerHost.undoKeep().join()
+            val undone = awaitState { it.justKept == null }
+            assertEquals(before, undone.behind)
+            assertTrue(reader !in settings.userExclusions.first())
+            creating.cancel()
+            cancelAndIgnoreRemainingItems()
+        }
+    }
+
+    @Test
+    fun `an offer to undo that goes unanswered settles the keep, and only that one`() = runTest {
+        shell.reply(ShellCommands.gfxInfoAll(), stdout = fixture("gfxinfo-all.txt"))
+        val reader = PackageName.known("net.example.reader")
+
+        viewModel().testWithInternalState(this) {
+            val creating = runOnCreate()
+            containerHost.refresh()
+            awaitState { it.behind != null }
+            containerHost.keep(reader).join()
+            val kept = awaitState { it.justKept != null }.justKept!!
+
+            // An earlier offer's end leaves this one standing.
+            containerHost.settleKeep(kept.copy(label = "Another")).join()
+            containerHost.settleKeep(kept).join()
+
+            assertEquals(null, awaitState { it.justKept == null }.justKept)
+            containerHost.undoKeep().join()
+            assertTrue(reader in settings.userExclusions.first())
+            creating.cancel()
+            cancelAndIgnoreRemainingItems()
+        }
+    }
+
+    @Test
     fun `with nothing behind there is nothing to show`() = runTest {
         viewModel().testWithInternalState(this) {
             val creating = runOnCreate()

@@ -83,6 +83,8 @@ data class HomeState(
     /** The open apps are being asked about. With [behind] null and this false, they could not be read. */
     val isCheckingBehind: Boolean = false,
     val isShowingBehind: Boolean = false,
+    /** The app just kept from the list of apps behind, while keeping it can still be undone. */
+    val justKept: BehindApp? = null,
     val isConfirmingRevert: Boolean = false,
     /**
      * Android forgets a paired device that has not connected for a while, so a phone neither restarted nor opened in
@@ -286,11 +288,36 @@ class HomeViewModel(
         }
     }
 
-    /** Never restarts an app again, from its row: it joins the exclusions, and leaves the list. */
+    /**
+     * Never restarts an app again, from its row: it joins the exclusions, and leaves the list. It is done at once, and
+     * can be undone for a while after (see [undoKeep]).
+     */
     fun keep(packageName: PackageName) = intent {
         statusRepository.keep(packageName)
+        val kept = state.behind?.firstOrNull { it.packageName == packageName }
         val behind = state.behind?.filterNot { it.packageName == packageName }
-        reduce { state.copy(behind = behind, isShowingBehind = state.isShowingBehind && !behind.isNullOrEmpty()) }
+        reduce {
+            state.copy(
+                behind = behind,
+                isShowingBehind = state.isShowingBehind && !behind.isNullOrEmpty(),
+                justKept = kept,
+            )
+        }
+    }
+
+    /** Restarts the app just kept again: it leaves the exclusions, and goes back to its place in the list. */
+    fun undoKeep() = intent {
+        val kept = state.justKept ?: return@intent
+        statusRepository.unkeep(kept.packageName)
+        val behind = state.behind?.let { apps ->
+            (apps.filterNot { it.packageName == kept.packageName } + kept).sortedBy { it.label.lowercase() }
+        }
+        reduce { state.copy(behind = behind, justKept = null) }
+    }
+
+    /** Keeping [app] can no longer be undone: the offer went unanswered. A later keep's offer is left alone. */
+    fun settleKeep(app: BehindApp) = intent {
+        if (state.justKept == app) reduce { state.copy(justKept = null) }
     }
 
     fun dismissBehind() = intent { reduce { state.copy(isShowingBehind = false) } }

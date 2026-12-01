@@ -405,6 +405,8 @@
     <string name="home_behind_action">Restart them</string>
     <string name="home_behind_more">More for %1$s</string>
     <string name="home_behind_keep">Never restart this app</string>
+    <string name="home_behind_kept">%1$s stays running from now on</string>
+    <string name="home_behind_kept_undo">Undo</string>
     <string name="home_revert">Back to OpenGL</string>
     <string name="home_revert_title">Go back to OpenGL?</string>
     <string name="home_revert_confirm_text">The screen locks briefly while System UI restarts. Vulkan comes back after the next restart if Apply after restart is on.</string>

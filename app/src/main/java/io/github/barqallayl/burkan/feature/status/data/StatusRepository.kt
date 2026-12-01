@@ -63,6 +63,11 @@ class StatusRepository(
         settings.updateUserExclusions { it + packageName }
     }
 
+    /** Takes [packageName] out of the apps no run restarts again. */
+    suspend fun unkeep(packageName: PackageName) {
+        settings.updateUserExclusions { it - packageName }
+    }
+
     /** Closes the connection now rather than keeping it for a next read. */
     suspend fun release() = shellAccess.release()
 

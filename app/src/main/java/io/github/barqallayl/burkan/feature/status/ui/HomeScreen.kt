@@ -56,6 +56,9 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SplitButtonDefaults
 import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Text
@@ -170,6 +173,8 @@ import io.github.barqallayl.burkan.designsystem.component.BurkanSegmentItem
 import io.github.barqallayl.burkan.designsystem.component.BurkanSheetActions
 import io.github.barqallayl.burkan.designsystem.component.BurkanSheetHeader
 import io.github.barqallayl.burkan.designsystem.component.BurkanSheetPreview
+import io.github.barqallayl.burkan.designsystem.component.BurkanSnackbarHost
+import io.github.barqallayl.burkan.designsystem.component.previewSnackbar
 import io.github.barqallayl.burkan.designsystem.component.BurkanTonalButton
 import io.github.barqallayl.burkan.designsystem.component.BurkanTooltip
 import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
@@ -276,6 +281,8 @@ fun HomeScreen() {
             onDismissBehind = viewModel::dismissBehind,
             onOpenExclusions = viewModel::openExclusions,
             onKeep = { viewModel.keep(it) },
+            onUndoKeep = viewModel::undoKeep,
+            onSettleKeep = viewModel::settleKeep,
             onRevert = viewModel::requestRevert,
             onConfirmRevert = viewModel::confirmRevert,
             onDismissRevert = viewModel::dismissRevert,
@@ -303,6 +310,8 @@ private class HomeActions(
     val onDismissBehind: () -> Unit = {},
     val onOpenExclusions: () -> Unit = {},
     val onKeep: (PackageName) -> Unit = {},
+    val onUndoKeep: () -> Unit = {},
+    val onSettleKeep: (BehindApp) -> Unit = {},
     val onRevert: () -> Unit = {},
     val onConfirmRevert: () -> Unit = {},
     val onDismissRevert: () -> Unit = {},
@@ -347,8 +356,15 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
     // In a wide window, or one too short for the answer and the lists one above the other, Material sets them side by
     // side, the actions under the answer.
     val sideBySide = !oneUi && sideBySideWindow()
+    val behind = state.behind
+    val newApps = (state.status as? StatusState.Loaded)?.status?.newApps
+    val showingBehind = state.isShowingBehind && !behind.isNullOrEmpty() && newApps != null
+    val snackbars = remember { SnackbarHostState() }
+    KeptSnackbar(state.justKept, snackbars, actions)
     Scaffold(
         modifier = Modifier.topBarScroll(appBar),
+        // While the sheet of apps behind is open, the word on an app just kept shows in it instead.
+        snackbarHost = { if (!showingBehind) BurkanSnackbarHost(snackbars) },
         topBar = {
             BurkanTopBar(
                 appBar = appBar,
@@ -459,14 +475,13 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
             )
         }
     }
-    val behind = state.behind
-    val newApps = (state.status as? StatusState.Loaded)?.status?.newApps
-    if (state.isShowingBehind && !behind.isNullOrEmpty() && newApps != null) {
+    if (showingBehind) {
         BurkanBottomSheet(onDismiss = actions.onDismissBehind) { hide ->
             BehindSheet(
                 apps = behind,
                 renderer = newApps.other(),
                 icon = icon,
+                snackbarHost = { BurkanSnackbarHost(snackbars, it) },
                 // Keeping the last of them leaves nothing to show: the sheet goes as it does for its own buttons.
                 onKeep = { app -> if (behind.size == 1) hide { actions.onKeep(app) } else actions.onKeep(app) },
                 onConfirm = { ticked -> hide { actions.onConfirmRestartBehind(ticked) } },
@@ -484,6 +499,23 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
             onConfirm = actions.onConfirmRevert,
             onDismiss = actions.onDismissRevert,
         )
+    }
+}
+
+/**
+ * Says that [kept] will stay running from now on, with Undo, for as long as Android's snackbars last (longer with a
+ * screen reader). Undo puts it back among the apps a run restarts; letting the word go settles it.
+ */
+@Composable
+private fun KeptSnackbar(kept: BehindApp?, snackbars: SnackbarHostState, actions: HomeActions) {
+    val message = kept?.let { stringResource(R.string.home_behind_kept, it.label) }
+    val undo = stringResource(R.string.home_behind_kept_undo)
+    LaunchedEffect(kept) {
+        if (kept == null || message == null) return@LaunchedEffect
+        when (snackbars.showSnackbar(message, actionLabel = undo, duration = SnackbarDuration.Long)) {
+            SnackbarResult.ActionPerformed -> actions.onUndoKeep()
+            SnackbarResult.Dismissed -> actions.onSettleKeep(kept)
+        }
     }
 }
 
@@ -512,6 +544,7 @@ private fun ColumnScope.BehindSheet(
     onConfirm: (Set<PackageName>) -> Unit,
     onDismiss: () -> Unit,
     icon: IconLoader = IconLoader.None,
+    snackbarHost: @Composable (Modifier) -> Unit = {},
     onKeep: (PackageName) -> Unit = {},
 ) {
     // Every app is ticked to begin with; an app that leaves the list leaves the ticks with it.
@@ -561,6 +594,8 @@ private fun ColumnScope.BehindSheet(
             }
         }
     }
+    // The word on an app just kept, between the list and the buttons, so it covers neither.
+    snackbarHost(Modifier.animateContentSize(burkanMotion.settle()))
     BurkanSheetActions(
         modifier = Modifier
             .padding(horizontal = ScreenMargin)
@@ -2174,6 +2209,36 @@ private fun HomeBehindSheetPreview() =
 private fun HomeBehindSheetOneUiDarkPreview() {
     BurkanPreviewTheme(themeMode = ThemeMode.Dark, appStyle = AppStyle.OneUi) {
         BurkanSheetPreview { BehindSheet(sampleBehind, Renderer.OpenGL, onConfirm = {}, onDismiss = {}) }
+    }
+}
+
+@PreviewWrapper(BurkanPreviewWrapper::class)
+@BurkanPreview
+@Composable
+private fun HomeBehindSheetKeptPreview() = BehindSheetKept()
+
+@BurkanPreview
+@Composable
+private fun HomeBehindSheetKeptOneUiDarkPreview() {
+    BurkanPreviewTheme(themeMode = ThemeMode.Dark, appStyle = AppStyle.OneUi) { BehindSheetKept() }
+}
+
+/** The sheet of apps behind just after one was kept from it, with the offer to undo that. */
+@Composable
+private fun BehindSheetKept() {
+    val kept = previewSnackbar(
+        stringResource(R.string.home_behind_kept, "Notes"),
+        stringResource(R.string.home_behind_kept_undo),
+    )
+    BurkanSheetPreview {
+        BehindSheet(
+            // The app just kept has left the list.
+            sampleBehind.filterNot { it.label == "Notes" },
+            Renderer.OpenGL,
+            onConfirm = {},
+            onDismiss = {},
+            snackbarHost = { BurkanSnackbarHost(kept, it) },
+        )
     }
 }
 

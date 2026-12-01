@@ -389,6 +389,11 @@ Metro, one graph:
   head, a centred title, text that scrolls while the buttons stay put, and a confirm button that names its action.
   A confirm that removes something, as redoing setup forgets the pairing, is `destructive`, and it and the icon are
   in the error colour. One UI asks the same on its floating sheet. A choice is never a dialog: it is a sheet.
+- **What can be taken back is done at once, and offered back**: no question first, then `BurkanSnackbarHost` says
+  what was done, with Undo, for Android's long snackbar time (longer with a screen reader). A screen has one
+  `SnackbarHostState`, and shows its host in one place at a time: in its `Scaffold`, or inside a sheet open over
+  it, which would otherwise hide it, between the sheet's content and its buttons. Undo shows its result where the
+  user can see it. Ask first, with `BurkanConfirm`, only for what cannot be taken back.
 - **A sheet or a dialog frosts the screens behind it**, in both styles: it calls `GlassBehindWindow()`, and `App`
   blurs its screens for as long as one is open (`glassBackdrop`). The blur is the app's own. Android's blur behind
   a window (`FLAG_BLUR_BEHIND`) does nothing on the Galaxy S23, which is not built with it.

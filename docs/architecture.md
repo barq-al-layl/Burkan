@@ -168,7 +168,10 @@ The status, and the two actions. The two styles lay it out differently; what it 
   only those: the machinery of Restart all apps, limited to them, with the property and the surfaces left as they are.
   Each app is ticked to be restarted, and the sheet's button restarts the ticked ones; unticking an app leaves it
   as it is. Nothing restarts until that button is tapped. Each row's menu puts the app among the apps never
-  restarted, which takes it off the list.
+  restarted, which takes it off the list, at once and without asking: a snackbar says so, with Undo, which takes
+  the app out of the exclusions and puts it back in its place in the list. While the sheet stays open the snackbar
+  shows in it, between the list and its buttons; keeping the last app closes the sheet, and the snackbar shows on
+  Home.
   After going back to OpenGL the same row counts the apps still on Vulkan. An app no run would restart (a
   keyboard, the wallpaper, one the user set aside, the fixed exclusions) is not counted, nor is the system's own
   process, `system`, which no restart moves. The apps are read after the status is shown, from one
