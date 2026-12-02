@@ -40,12 +40,12 @@ import io.github.barqallayl.burkan.designsystem.component.BurkanSegment
 import io.github.barqallayl.burkan.designsystem.component.BurkanTextButton
 import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
 import io.github.barqallayl.burkan.designsystem.component.ContentMargin
-import io.github.barqallayl.burkan.designsystem.component.GlassRise
+import io.github.barqallayl.burkan.designsystem.component.FadeRise
 import io.github.barqallayl.burkan.designsystem.component.GroupGap
 import io.github.barqallayl.burkan.designsystem.component.ScreenMargin
 import io.github.barqallayl.burkan.designsystem.component.burkanButtonShapes
 import io.github.barqallayl.burkan.designsystem.component.burkanTonalButtonColors
-import io.github.barqallayl.burkan.designsystem.component.glass
+import io.github.barqallayl.burkan.designsystem.component.footFade
 import io.github.barqallayl.burkan.designsystem.component.glassSource
 import io.github.barqallayl.burkan.designsystem.component.listInset
 import io.github.barqallayl.burkan.designsystem.component.listTop
@@ -84,14 +84,14 @@ fun CrashScreen(
             )
         },
         bottomBar = {
-            // Frosted in the Material style: the report scrolls on under the buttons.
+            // In the Material style the report scrolls on under the buttons, and fades away above them.
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .glass(appBar, risingOver = GlassRise)
+                    .footFade()
                     .navigationBarsPadding()
                     .padding(horizontal = ContentMargin)
-                    .padding(top = GlassRise, bottom = GroupGap)
+                    .padding(top = FadeRise, bottom = GroupGap)
                     .readableWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {

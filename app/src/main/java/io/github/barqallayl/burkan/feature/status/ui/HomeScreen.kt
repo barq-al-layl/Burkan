@@ -168,7 +168,6 @@ import io.github.barqallayl.burkan.designsystem.component.ActionHeight
 import io.github.barqallayl.burkan.designsystem.component.BarSize
 import io.github.barqallayl.burkan.designsystem.component.BurkanAppBar
 import io.github.barqallayl.burkan.designsystem.component.BurkanBottomSheet
-import io.github.barqallayl.burkan.designsystem.component.BurkanButton
 import io.github.barqallayl.burkan.designsystem.component.BurkanConfirm
 import io.github.barqallayl.burkan.designsystem.component.BurkanIconBadge
 import io.github.barqallayl.burkan.designsystem.component.BurkanIconButton
@@ -185,7 +184,7 @@ import io.github.barqallayl.burkan.designsystem.component.BurkanTonalButton
 import io.github.barqallayl.burkan.designsystem.component.BurkanTooltip
 import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
 import io.github.barqallayl.burkan.designsystem.component.ContentMargin
-import io.github.barqallayl.burkan.designsystem.component.GlassRise
+import io.github.barqallayl.burkan.designsystem.component.FadeRise
 import io.github.barqallayl.burkan.designsystem.component.GroupGap
 import io.github.barqallayl.burkan.designsystem.component.MorphingShape
 import io.github.barqallayl.burkan.designsystem.component.ScreenMargin
@@ -194,8 +193,7 @@ import io.github.barqallayl.burkan.designsystem.component.SegmentedColumn
 import io.github.barqallayl.burkan.designsystem.component.Tone
 import io.github.barqallayl.burkan.designsystem.component.accentTextColor
 import io.github.barqallayl.burkan.designsystem.component.burkanTonalButtonColors
-import io.github.barqallayl.burkan.designsystem.component.colors
-import io.github.barqallayl.burkan.designsystem.component.glass
+import io.github.barqallayl.burkan.designsystem.component.footFade
 import io.github.barqallayl.burkan.designsystem.component.glassSource
 import io.github.barqallayl.burkan.designsystem.component.listInset
 import io.github.barqallayl.burkan.designsystem.component.listTop
@@ -227,11 +225,9 @@ import io.github.barqallayl.burkan.feature.log.model.RunResult
 import io.github.barqallayl.burkan.feature.log.ui.RunResultBadge
 import io.github.barqallayl.burkan.feature.log.ui.RunSummary
 import io.github.barqallayl.burkan.feature.log.ui.failureReason
-import io.github.barqallayl.burkan.feature.log.ui.label
 import io.github.barqallayl.burkan.feature.log.ui.runningLabel
 import io.github.barqallayl.burkan.feature.status.model.BehindApp
 import io.github.barqallayl.burkan.feature.status.model.Headline
-import io.github.barqallayl.burkan.feature.status.model.headline
 import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlin.time.Duration.Companion.milliseconds
@@ -398,15 +394,15 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
         // above is: the main one, which follows what there is to do (see MainAction), and beside it a menu of the
         // rarer ones. One UI docks nothing: its actions are in the summary card, as Samsung's own apps have them.
         bottomBar = {
-            // Frosted glass behind the button, coming in gradually above it: what scrolls under the bar blurs
-            // away rather than being cut off at a line.
+            // The screen's colour behind the button, fading in above it: what scrolls under it dims away rather than
+            // being cut off at a line.
             if (!oneUi && !sideBySide) Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .glass(appBar, risingOver = GlassRise)
+                    .footFade()
                     .navigationBarsPadding()
                     .padding(horizontal = ContentMargin)
-                    .padding(top = GlassRise, bottom = GroupGap)
+                    .padding(top = FadeRise, bottom = GroupGap)
                     .readableWidth(),
             ) {
                 HomeActionButton(state, actions)
@@ -966,6 +962,8 @@ private fun HomeActionButton(state: HomeState, actions: HomeActions) {
                 // on the "Cancel" replacing it.
                 val live = shown == main
                 val failed = state.status as? StatusState.Failed
+                val leadingEnabled = !(shown == MainAction.Retry && state.isRefreshing)
+                val leadingShapes = SplitButtonDefaults.leadingButtonShapesFor(ActionHeight)
                 SplitButtonDefaults.LeadingButton(
                     onClick = {
                         if (live) {
@@ -977,13 +975,14 @@ private fun HomeActionButton(state: HomeState, actions: HomeActions) {
                             }
                         }
                     },
-                    enabled = !(shown == MainAction.Retry && state.isRefreshing),
-                    shapes = SplitButtonDefaults.leadingButtonShapesFor(ActionHeight),
+                    enabled = leadingEnabled,
+                    shapes = leadingShapes,
                     colors = colors,
                     contentPadding = SplitButtonDefaults.leadingButtonContentPaddingFor(ActionHeight),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = ActionHeight),
+                        .heightIn(min = ActionHeight)
+                        .opaqueWhileDisabled(leadingEnabled, leadingShapes.shape),
                 ) {
                     when {
                         shown == MainAction.Retry && state.isRefreshing ->
@@ -1009,17 +1008,19 @@ private fun HomeActionButton(state: HomeState, actions: HomeActions) {
         },
         trailingButton = {
             val label = stringResource(R.string.home_more_actions)
+            val trailingShapes = SplitButtonDefaults.trailingButtonShapesFor(ActionHeight)
             Box {
                 BurkanTooltip(label) {
                     SplitButtonDefaults.TrailingButton(
                         checked = menuOpen,
                         onCheckedChange = { menuOpen = it },
                         enabled = idle,
-                        shapes = SplitButtonDefaults.trailingButtonShapesFor(ActionHeight),
+                        shapes = trailingShapes,
                         colors = colors,
                         contentPadding = SplitButtonDefaults.trailingButtonContentPaddingFor(ActionHeight),
                         modifier = Modifier
                             .heightIn(min = ActionHeight)
+                            .opaqueWhileDisabled(idle, trailingShapes.shape)
                             .semantics { contentDescription = label },
                     ) {
                         val turn by animateFloatAsState(if (menuOpen) HALF_TURN else 0f, motion.move(), label = "menu")
@@ -1058,6 +1059,15 @@ private fun HomeActionButton(state: HomeState, actions: HomeActions) {
         },
     )
 }
+
+/**
+ * The screen's colour behind a button while it is disabled. A disabled button's fill is a see-through tint, which
+ * over the screen's plain colour reads as grey; but Home's buttons float over the content, and there the content
+ * would show through. Not while enabled: its fill is solid, and this would show at its corners as it changes shape.
+ */
+@Composable
+private fun Modifier.opaqueWhileDisabled(enabled: Boolean, shape: Shape): Modifier =
+    if (enabled) this else background(MaterialTheme.colorScheme.surface, shape)
 
 /** The menu arrow turned to point up while its menu is open. */
 private const val HALF_TURN = 180f

@@ -1,6 +1,8 @@
 package io.github.barqallayl.burkan.designsystem.component
 
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -12,13 +14,15 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeInput
-import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
@@ -38,17 +42,12 @@ import io.github.barqallayl.burkan.designsystem.burkanMotion
  */
 fun Modifier.glassSource(bar: BurkanAppBar): Modifier = hazeSource(bar.haze)
 
-/**
- * Frosts a bar from the content marked with [glassSource]. [risingOver] is for a bar at the bottom of the screen:
- * the frost comes in gradually over that much of its upper edge, so the content dims away into it and is not cut
- * off at a line. Keep the bar's own content below that edge: under it the frost is at full strength.
- */
+/** Frosts a top bar from the content marked with [glassSource]. */
 @Composable
-fun Modifier.glass(bar: BurkanAppBar, risingOver: Dp? = null): Modifier {
+fun Modifier.glass(bar: BurkanAppBar): Modifier {
     if (LocalAppStyle.current == AppStyle.OneUi) return this
     val surface = MaterialTheme.colorScheme.surface
     val blurs = LocalGlassBlurs.current
-    val rise = risingOver?.let { with(LocalDensity.current) { it.toPx() } }
     return hazeBlur(
         input = HazeInput.Sources(bar.haze),
         style = HazeBlurStyle {
@@ -58,17 +57,41 @@ fun Modifier.glass(bar: BurkanAppBar, risingOver: Dp? = null): Modifier {
             colorEffects(listOf(HazeColorEffect.tint(surface.copy(alpha = GLASS_TINT))))
             // Where the phone cannot blur, the bar is all but solid, so what is under it does not show through sharp.
             fallbackColorEffect(HazeColorEffect.tint(surface.copy(alpha = GLASS_FALLBACK_TINT)))
-            if (rise != null) {
-                progressive(
-                    HazeProgressive.verticalGradient(startIntensity = 0f, startY = 0f, endIntensity = 1f, endY = rise),
-                )
-            }
         },
     )
 }
 
-/** How far above a bottom bar's buttons its frost comes in. */
-val GlassRise: Dp = 24.dp
+/**
+ * The foot of a screen whose actions are docked at the bottom, in the Material style: a fade of the screen's own
+ * colour over the system's navigation bar and [above] it, clear at its top and the screen's colour at the screen's
+ * edge, so the content passing under the gesture handle dims away rather than meeting it at a line. Nothing is laid
+ * behind the buttons themselves: they float over the content on their own fill, as Material's floating actions do.
+ *
+ * Not glass: a blur reads across a whole bar, but in the sliver around a button it only smears the text passing
+ * under it. Material blurs nothing behind its own floating and docked actions; a scrim, as this is, is its way of
+ * keeping content from fighting what is drawn over it. In One UI, which docks nothing, it does nothing.
+ */
+@Composable
+fun Modifier.footFade(above: Dp = FootFadeAbove): Modifier {
+    if (LocalAppStyle.current == AppStyle.OneUi) return this
+    val surface = MaterialTheme.colorScheme.surface
+    val navigationBar = WindowInsets.navigationBars
+    return drawBehind {
+        val height = (navigationBar.getBottom(this) + above.toPx()).coerceAtMost(size.height)
+        val top = size.height - height
+        drawRect(
+            Brush.verticalGradient(listOf(surface.copy(alpha = 0f), surface), startY = top, endY = size.height),
+            topLeft = Offset(0f, top),
+            size = Size(size.width, height),
+        )
+    }
+}
+
+/** How far above the navigation bar the foot's fade begins. */
+val FootFadeAbove: Dp = 4.dp
+
+/** The room kept above a docked action, between it and the content that ends above it. */
+val FadeRise: Dp = 24.dp
 
 private val GlassBlur = 24.dp
 private val PaneBlur = 12.dp

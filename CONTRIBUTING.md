@@ -364,11 +364,15 @@ Metro, one graph:
   nothing. The list arrives in the same place and nothing moves. Exclusions and the licences do this.
 - **An indicator for a read from the phone itself waits `waitedLongEnough` (200 ms) before it shows**, so a read
   that is over in a frame or two shows nothing rather than an indicator that flashes. The log and Settings do this.
-- **Material's bars are frosted glass** (`designsystem/component/Glass.kt`, built on Haze). A screen's list runs
-  under its top bar, and under a bar of buttons at the bottom, and shows through them blurred and washed with the
-  screen's colour. The screen marks its scrolling content with `Modifier.glassSource(appBar)`; `BurkanTopBar`
-  frosts itself, and a bottom bar takes `Modifier.glass(appBar, risingOver = GlassRise)` with that much padding
-  above its buttons. A screen does not set a bar's colours. A screen's title is as large as its
+- **Material's top bars are frosted glass** (`designsystem/component/Glass.kt`, built on Haze). A screen's list
+  runs under its top bar and shows through it blurred and washed with the screen's colour. The screen marks its
+  scrolling content with `Modifier.glassSource(appBar)`, and `BurkanTopBar` frosts itself. Buttons docked at the
+  foot are not glass, as Material blurs nothing behind its own docked and floating actions: they float over the
+  content on their own fill, and the foot takes `Modifier.footFade()`, a fade of the screen's colour over the
+  navigation bar and `FootFadeAbove` (4 dp) above it, so the content dims away under the gesture handle. Nothing is
+  laid behind the buttons; a disabled one, whose fill is a see-through tint, is backed with the screen's colour so
+  the content does not show through it. `FadeRise` is the room kept above the buttons. A blur reads across a whole
+  bar; around a button it only smears the text under it. A screen does not set a bar's colours. A screen's title is as large as its
   `rememberBurkanAppBar(BarSize…)` asks, with `Modifier.topBarScroll` on the scaffold: medium on Home and on the
   screens that list things or are reached from Settings, large on Settings, small on a step of a task (Setup) or a
   report (the crash screen). A medium or large title shrinks into the bar as the content scrolls, and wraps to a
