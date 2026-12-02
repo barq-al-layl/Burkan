@@ -211,13 +211,12 @@ private fun SettingsContent(state: SettingsState, actions: SettingsActions) {
             modifier = Modifier
                 .fillMaxSize()
                 .glassSource(appBar)
-                .padding(
-                    top = innerPadding.listTop(),
-                    bottom = innerPadding.calculateBottomPadding(),
-                )
+                .padding(top = innerPadding.listTop())
                 .oneUiScrollFade(scrollState)
                 .verticalScroll(scrollState)
                 .padding(top = innerPadding.listInset())
+                // Inside the scroll, so the content runs on under the navigation bar and ends above it.
+                .padding(bottom = innerPadding.calculateBottomPadding())
 
                 .padding(horizontal = ScreenMargin)
                 .padding(bottom = GroupGap)
