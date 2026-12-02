@@ -82,6 +82,7 @@ import io.github.barqallayl.burkan.designsystem.component.SkeletonAppIcon
 import io.github.barqallayl.burkan.designsystem.component.SkeletonCheckbox
 import io.github.barqallayl.burkan.designsystem.component.Tone
 import io.github.barqallayl.burkan.designsystem.component.glassSource
+import io.github.barqallayl.burkan.designsystem.component.listBottom
 import io.github.barqallayl.burkan.designsystem.component.listInset
 import io.github.barqallayl.burkan.designsystem.component.listTop
 import io.github.barqallayl.burkan.designsystem.component.oneUiScrollFade
@@ -92,11 +93,11 @@ import io.github.barqallayl.burkan.designsystem.component.scrolledPx
 import io.github.barqallayl.burkan.designsystem.component.segmentContainerColor
 import io.github.barqallayl.burkan.designsystem.component.topBarScroll
 import io.github.barqallayl.burkan.designsystem.listRowMotion
-import io.github.barqallayl.burkan.designsystem.rememberGlidesAfter
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewTheme
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewWrapper
 import io.github.barqallayl.burkan.designsystem.preview.LargeFontScale
+import io.github.barqallayl.burkan.designsystem.rememberGlidesAfter
 import io.github.barqallayl.burkan.feature.apply.data.FullApplyPlan
 import io.github.barqallayl.burkan.feature.settings.model.AppFilter
 import io.github.barqallayl.burkan.feature.settings.model.AppList
@@ -179,7 +180,7 @@ private fun ExclusionsContent(
                 contentPadding = PaddingValues(
                     start = ScreenMargin,
                     end = ScreenMargin,
-                    bottom = innerPadding.calculateBottomPadding() + GroupGap + FloatingSearchRoom,
+                    bottom = innerPadding.listBottom() + GroupGap + FloatingSearchRoom,
                 ),
                 verticalArrangement = Arrangement.spacedBy(SegmentGap),
             ) {

@@ -64,6 +64,7 @@ import io.github.barqallayl.burkan.designsystem.component.GroupGap
 import io.github.barqallayl.burkan.designsystem.component.ScreenMargin
 import io.github.barqallayl.burkan.designsystem.component.SegmentGap
 import io.github.barqallayl.burkan.designsystem.component.glassSource
+import io.github.barqallayl.burkan.designsystem.component.listBottom
 import io.github.barqallayl.burkan.designsystem.component.listInset
 import io.github.barqallayl.burkan.designsystem.component.listTop
 import io.github.barqallayl.burkan.designsystem.component.oneUiScrollFade
@@ -73,9 +74,9 @@ import io.github.barqallayl.burkan.designsystem.component.rememberSkeletonPulse
 import io.github.barqallayl.burkan.designsystem.component.scrolledPx
 import io.github.barqallayl.burkan.designsystem.component.topBarScroll
 import io.github.barqallayl.burkan.designsystem.listRowMotion
-import io.github.barqallayl.burkan.designsystem.rememberGlidesAfter
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewWrapper
+import io.github.barqallayl.burkan.designsystem.rememberGlidesAfter
 import io.github.barqallayl.burkan.feature.settings.model.SettingsError
 import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
@@ -150,7 +151,7 @@ private fun LicencesContent(state: LicencesState, onBack: () -> Unit, onOpen: (S
                         .readableWidth(),
                     state = listState,
                     contentPadding = PaddingValues(
-                        bottom = innerPadding.calculateBottomPadding() + GroupGap + FloatingSearchRoom,
+                        bottom = innerPadding.listBottom() + GroupGap + FloatingSearchRoom,
                     ),
                     verticalArrangement = Arrangement.spacedBy(SegmentGap),
                 ) {

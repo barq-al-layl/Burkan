@@ -6,8 +6,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -120,6 +123,15 @@ fun PaddingValues.listTop(): Dp = 0.dp
  */
 @Composable
 fun PaddingValues.listInset(): Dp = calculateTopPadding()
+
+/**
+ * The room a list keeps clear at its own bottom, given the scaffold's padding: above the navigation bar, or, while
+ * the keyboard is up, above the keyboard, so the last of a search's results can be scrolled into view. Edge to edge,
+ * the window does not shrink for the keyboard; the list has to.
+ */
+@Composable
+fun PaddingValues.listBottom(): Dp =
+    maxOf(calculateBottomPadding(), WindowInsets.ime.asPaddingValues().calculateBottomPadding())
 
 /**
  * How far a lazy list has been scrolled, for [BurkanTopBar]. Exact while its first item is in view, which is as
