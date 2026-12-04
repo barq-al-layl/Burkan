@@ -50,6 +50,8 @@ fun BurkanTheme(
     val currentContent by rememberUpdatedState(content)
     val content = remember { movableContentOf { currentContent() } }
     val statusColors = remember(isDarkTheme) { statusColors(isDarkTheme) }
+    // The phone's contrast setting, which the schemes generated here follow as the phone's own scheme does.
+    val contrast = contrastLevel(rememberSystemContrast())
     CompositionLocalProvider(LocalAppStyle provides appStyle, LocalStatusColors provides statusColors) {
         when (appStyle) {
             AppStyle.Material -> if (wallpaper) {
@@ -66,6 +68,7 @@ fun BurkanTheme(
                     isAmoled = pureBlack,
                     style = paletteStyle,
                     specVersion = ColorSpec.SpecVersion.SPEC_2026,
+                    contrastLevel = contrast,
                     typography = MaterialTypography,
                     content = content,
                 )
@@ -78,6 +81,7 @@ fun BurkanTheme(
                     seedColor = seedColor,
                     isDark = isDarkTheme,
                     style = PaletteStyle.Fidelity,
+                    contrastLevel = contrast,
                     specVersion = ColorSpec.SpecVersion.SPEC_2026,
                 )
                 val colors = remember(accents, isDarkTheme, seedColor) {
