@@ -198,8 +198,10 @@ checks.
 
 - [ ] With Vulkan active and apps left behind, the docked button (and One UI's first button) reads "Restart N
       apps" and opens the sheet of those apps; with nothing left behind, Apply now is tonal (grey in One UI).
-- [ ] With wireless debugging off, or no Wi-Fi, the status card says why and has Try again; the rows say Unknown,
-      Apply now and Restart all apps are unavailable, and no other card repeats the reason.
+- [ ] With wireless debugging off, or no Wi-Fi, the status card says why and has Try again; the rows say Unknown
+      (in Material, one line says what is not known), Apply now and Restart all apps are unavailable (in Material,
+      the menu opens with both its actions disabled and the reason under each), and no other card repeats the
+      reason.
 - [ ] After a restart that left System UI for the next lock, the headline reads "Waiting for the lock" with a lock
       symbol, the notice about the next lock is not shown, and locking then unlocking turns it into "Vulkan is
       active".

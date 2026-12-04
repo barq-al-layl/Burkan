@@ -1576,9 +1576,10 @@ private const val MARK_GLYPH_SHARE = 0.6f
 private val MarkGlyph = Color(0xFF10131A)
 
 /**
- * The four surfaces and the open apps as a list, each with its renderer and a mark. The rows keep their room in every
- * state: "Checking" while the status is read, "Changing" during a run, which is changing them, and "Unknown" when the
- * phone cannot be asked, whose reason, and the way to try again, are in the status card.
+ * The four surfaces and the open apps as a list, each with its renderer and a mark. The rows keep their room while
+ * the status is read ("Checking") and during a run, which is changing them ("Changing"). When the phone cannot be
+ * asked, One UI's rows each say "Unknown"; Material says it once, in one line in the group's place, as five unknowns
+ * say no more than one. The reason, and the way to try again, are in the status card.
  */
 @Composable
 private fun Surfaces(state: HomeState, onShowBehind: () -> Unit) {
@@ -1590,6 +1591,19 @@ private fun Surfaces(state: HomeState, onShowBehind: () -> Unit) {
         running -> Pending.Changing
         failed -> Pending.Unknown
         else -> Pending.Checking
+    }
+    if (LocalAppStyle.current != AppStyle.OneUi && pending == Pending.Unknown) {
+        SegmentedColumn {
+            BurkanSegmentItem(
+                index = 0,
+                count = 1,
+                headline = stringResource(R.string.home_surfaces_unknown),
+                headlineStyle = MaterialTheme.typography.bodyLarge,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                leading = { Icon(materialMark(SurfaceMark.Unknown).first, contentDescription = null) },
+            )
+        }
+        return
     }
     if (LocalAppStyle.current != AppStyle.OneUi) {
         SegmentedColumn(modifier = Modifier.alpha(if (running) STALE_ALPHA else 1f)) {

@@ -154,8 +154,10 @@ The status, and the two actions. The two styles lay it out differently; what it 
   in previews, nothing moves. The drawing says nothing to TalkBack: the headline and the rows say it all in words.
   It is `PhoneDrawing` in `designsystem/component`, which Welcome draws with too.
 - **When the status cannot be read**, the status card says why under the headline, with Try again (or Allow, where
-  a permission is missing) beneath it; nothing else on the screen repeats the reason. The rows say "Unknown", and
-  Apply now and Restart all apps are unavailable until the phone can be asked.
+  a permission is missing) beneath it; nothing else on the screen repeats the reason. One UI's rows say "Unknown";
+  Material says it once, in one line in their place. Apply now is unavailable until the phone can be asked, and
+  Material's menu lists Restart all apps and Back to OpenGL disabled, with "Burkan cannot reach the phone" under
+  each.
 - **Detail rows**: New apps (from the property), System UI, Launcher, Keyboard — each "Vulkan", "OpenGL",
   "Not drawn yet" (running, with nothing drawn, as the keyboard is from its restart until it is shown) or "Unknown",
   from `dumpsys gfxinfo`, each with its own icon as well as the word. While the status is read the rows
