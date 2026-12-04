@@ -1,7 +1,5 @@
 package io.github.barqallayl.burkan.designsystem.component
 
-import com.composables.icons.materialsymbols.MaterialSymbols
-import com.composables.icons.materialsymbols.outlined.Check
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,9 +18,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.semantics.Role
@@ -31,6 +31,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Check
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 
@@ -42,6 +44,9 @@ import io.github.barqallayl.burkan.designsystem.LocalAppStyle
  * at a large text size or with long labels, they become Material's filter chips, which are made to run on past the
  * edge and scroll, so no label is cut and no group is half off the screen. One UI keeps its row of chips. Either way
  * the row runs to the screen's edges, so it scrolls under them rather than stopping at the margin.
+ *
+ * An option's [icon], when there is one, goes ahead of its label. On a chip the tick of the chosen one takes its place.
+ * A row inside a container sets [onContainer], so Material's unchosen buttons take a tone that stands out from it.
  */
 @Composable
 fun <T> BurkanFilterRow(
@@ -50,14 +55,16 @@ fun <T> BurkanFilterRow(
     onSelect: (T) -> Unit,
     label: @Composable (T) -> String,
     modifier: Modifier = Modifier,
+    icon: ((T) -> ImageVector)? = null,
+    onContainer: Boolean = false,
 ) {
     if (LocalAppStyle.current == AppStyle.OneUi) {
-        ChipRow(options, selected, onSelect, label, modifier)
+        ChipRow(options, selected, onSelect, label, icon, modifier)
         return
     }
     val margin = ScreenMargin
     val gap = ButtonGroupDefaults.ConnectedSpaceBetween
-    val buttons = @Composable { ConnectedButtons(options, selected, onSelect, label) }
+    val buttons = @Composable { ConnectedButtons(options, selected, onSelect, label, icon, onContainer) }
     SubcomposeLayout(modifier.bleedsToScreenEdges()) { constraints ->
         val room = (constraints.maxWidth - margin.roundToPx() * 2).coerceAtLeast(0)
         // Measured for their own widths only, never placed: what decides between the two forms.
@@ -69,7 +76,7 @@ fun <T> BurkanFilterRow(
                     FillOrKeep(least = room.toDp(), spacing = gap, content = buttons)
                 }
             } else {
-                ChipRow(options, selected, onSelect, label)
+                ChipRow(options, selected, onSelect, label, icon)
             }
         }.map { it.measure(constraints.copy(minHeight = 0)) }
         val height = placeables.maxOfOrNull { it.height } ?: 0
@@ -94,7 +101,15 @@ private fun <T> ConnectedButtons(
     selected: T,
     onSelect: (T) -> Unit,
     label: @Composable (T) -> String,
+    icon: ((T) -> ImageVector)?,
+    onContainer: Boolean,
 ) {
+    // Material's unchosen button is the surface container's tone, which is the tone of a container it sits in.
+    val colors = if (onContainer) {
+        ToggleButtonDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest)
+    } else {
+        ToggleButtonDefaults.colors()
+    }
     options.forEachIndexed { index, option ->
         ToggleButton(
             checked = option == selected,
@@ -105,6 +120,8 @@ private fun <T> ConnectedButtons(
                 else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
             },
             modifier = Modifier.semantics { role = Role.RadioButton },
+            icon = icon?.let { symbol -> { Icon(symbol(option), contentDescription = null) } },
+            colors = colors,
         ) {
             Text(label(option), maxLines = 1)
         }
@@ -121,6 +138,7 @@ private fun <T> ChipRow(
     selected: T,
     onSelect: (T) -> Unit,
     label: @Composable (T) -> String,
+    icon: ((T) -> ImageVector)?,
     modifier: Modifier = Modifier,
 ) {
     val oneUi = LocalAppStyle.current == AppStyle.OneUi
@@ -137,16 +155,11 @@ private fun <T> ChipRow(
                 selected = chosen,
                 onClick = { onSelect(option) },
                 label = { Text(label(option)) },
-                leadingIcon = if (chosen && !oneUi) {
-                    {
-                        Icon(
-                            MaterialSymbols.Outlined.Check,
-                            contentDescription = null,
-                            modifier = Modifier.size(FilterChipDefaults.IconSize),
-                        )
-                    }
-                } else {
-                    null
+                leadingIcon = when {
+                    chosen && !oneUi -> MaterialSymbols.Outlined.Check
+                    else -> icon?.invoke(option)
+                }?.let { symbol ->
+                    { Icon(symbol, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
                 },
                 shape = if (oneUi) CircleShape else FilterChipDefaults.shape,
                 colors = if (oneUi) {
