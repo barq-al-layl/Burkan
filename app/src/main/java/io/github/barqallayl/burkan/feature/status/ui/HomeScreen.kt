@@ -2242,9 +2242,10 @@ private fun LastRun(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                RunSummary(run, zone)
+                val reason = run.failureReason?.takeIf { showError }
+                RunSummary(run, zone, reasonShown = reason != null)
                 // Only a run that failed has more to say.
-                run.failureReason?.takeIf { showError }?.let { error ->
+                reason?.let { error ->
                     Text(
                         stringResource(error.logResource),
                         style = MaterialTheme.typography.bodyMedium,

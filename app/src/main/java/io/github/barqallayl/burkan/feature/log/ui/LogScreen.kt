@@ -340,9 +340,9 @@ private fun RunItem(
         ) {
             RunResultBadge(run.result)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                RunSummary(run, zone, timeOnly = true)
                 // Why it failed, without opening it: what the Log is most often opened for. Opened, the steps say it.
                 val reason = run.failureReason
+                RunSummary(run, zone, timeOnly = true, reasonShown = reason != null)
                 AnimatedVisibility(
                     visible = reason != null && !expanded,
                     enter = motion.expandInPlace(),

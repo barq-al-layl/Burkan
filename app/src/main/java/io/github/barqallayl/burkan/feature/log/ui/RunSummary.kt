@@ -25,6 +25,8 @@ import io.github.barqallayl.burkan.core.ui.LocalCurrentYear
 import io.github.barqallayl.burkan.core.ui.durationText
 import io.github.barqallayl.burkan.core.ui.formatDateTime
 import io.github.barqallayl.burkan.core.ui.formatTime
+import io.github.barqallayl.burkan.designsystem.AppStyle
+import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 import io.github.barqallayl.burkan.designsystem.component.BurkanPill
 import io.github.barqallayl.burkan.designsystem.component.BurkanStatusMark
 import io.github.barqallayl.burkan.designsystem.component.Tone
@@ -77,11 +79,21 @@ val RunLogEntry.failureReason: AppErrorType?
  * then when, why and for how long. The pill moves under the name when the two do not fit side by side. With
  * [timeOnly] the second line gives the time without the date, for a list that is headed by its days. The result is
  * said once to TalkBack, in the pill or, without one, with the run's name.
+ *
+ * [reasonShown] says that the row gives a failed run's reason beside it. In Material the reason, in the error colour
+ * under the red mark, then says the run failed, and a red Failed pill would say it a third time; One UI keeps its pill.
  */
 @Composable
-fun RunSummary(run: RunLogEntry, zone: ZoneId, modifier: Modifier = Modifier, timeOnly: Boolean = false) {
+fun RunSummary(
+    run: RunLogEntry,
+    zone: ZoneId,
+    modifier: Modifier = Modifier,
+    timeOnly: Boolean = false,
+    reasonShown: Boolean = false,
+) {
     val result = stringResource(run.resultLabel)
-    val pill = run.result.wantsAttention
+    val saidByReason = reasonShown && run.result == RunResult.Failed && LocalAppStyle.current == AppStyle.Material
+    val pill = run.result.wantsAttention && !saidByReason
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
