@@ -219,7 +219,12 @@ private fun ExclusionsContent(
                             // One UI's search floats over the foot of the list instead.
                             if (!oneUi) SearchField(query, onSearch)
                             if (loaded == null) {
-                                BurkanFilterRowSkeleton(AppFilter.entries.size, pulse, Modifier.padding(top = 4.dp))
+                                BurkanFilterRowSkeleton(
+                                    AppFilter.entries.size,
+                                    pulse,
+                                    Modifier.padding(top = 4.dp),
+                                    chips = true,
+                                )
                             } else {
                                 Filters(filter, onFilter) { option ->
                                     loaded.apps.matching("", option, state.excluded).size
