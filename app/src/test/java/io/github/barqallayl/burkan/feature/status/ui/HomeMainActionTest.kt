@@ -16,6 +16,8 @@ import io.github.barqallayl.burkan.feature.status.model.BehindApp
 import io.github.barqallayl.burkan.feature.status.model.Headline
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -100,6 +102,34 @@ class HomeMainActionTest {
             finishedRun = run(RunResult.Failed, AppErrorType.NoWifi),
         )
         assertEquals(MainAction.Done, state.mainAction)
+    }
+
+    @Test
+    fun `the next lock notice waits for the phone to be read`() {
+        assertFalse(HomeState(status = StatusState.Loading, systemUiAtNextLock = true).showsNextLockNotice)
+    }
+
+    @Test
+    fun `the next lock notice is not shown when the phone cannot be asked`() {
+        val state = HomeState(status = StatusState.Failed(ConnectionError.NoWifi), systemUiAtNextLock = true)
+        assertFalse(state.showsNextLockNotice)
+    }
+
+    @Test
+    fun `the headline says it when System UI is all that is left`() {
+        assertFalse(HomeState(status = systemUiLeft, systemUiAtNextLock = true).showsNextLockNotice)
+    }
+
+    @Test
+    fun `the next lock notice is not shown once System UI is on Vulkan`() {
+        assertFalse(HomeState(status = active, systemUiAtNextLock = true).showsNextLockNotice)
+    }
+
+    @Test
+    fun `the next lock notice says why System UI waits when more is left`() {
+        val launcherLeft = StatusState.Loaded(RendererStatus(Vulkan, OpenGL, OpenGL, Vulkan))
+        assertTrue(HomeState(status = launcherLeft, systemUiAtNextLock = true).showsNextLockNotice)
+        assertFalse(HomeState(status = launcherLeft).showsNextLockNotice)
     }
 
     private fun run(result: RunResult, error: AppErrorType? = null) = RunLogEntry(

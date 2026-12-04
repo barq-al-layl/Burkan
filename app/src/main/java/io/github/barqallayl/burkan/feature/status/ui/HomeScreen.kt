@@ -1956,7 +1956,7 @@ private fun ColumnScope.Notices(state: HomeState, onOpenDeveloperOptions: () -> 
         lastWait?.let { WaitingNotice(it, onOpenDeveloperOptions) }
     }
     // When System UI is all that is left, the headline says it; with more left, the notice says why System UI waits.
-    SlidingNotice(visible = state.systemUiAtNextLock && state.headline != Headline.WaitingForLock) { NextLockNotice() }
+    SlidingNotice(visible = state.showsNextLockNotice) { NextLockNotice() }
     SlidingNotice(visible = state.pairingCanLapse) { PairingLapseNotice(onOpenDeveloperOptions) }
 }
 
@@ -2424,7 +2424,8 @@ private fun HomeCannotConnectPreview() = HomePreviewContent(
     sample(
         status = StatusState.Failed(ConnectionError.WirelessDebuggingRefused),
         lastRun = sampleLightRun.copy(result = RunResult.Failed, error = AppErrorType.NoWifi),
-    ),
+        // Left by the last run after a restart: with nothing read, it must not bring up its notice.
+    ).copy(systemUiAtNextLock = true),
 )
 
 @PreviewWrapper(BurkanPreviewWrapper::class)

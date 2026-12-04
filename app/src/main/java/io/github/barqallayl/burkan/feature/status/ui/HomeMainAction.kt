@@ -1,6 +1,7 @@
 package io.github.barqallayl.burkan.feature.status.ui
 
 import io.github.barqallayl.burkan.core.model.AppErrorType
+import io.github.barqallayl.burkan.core.model.Renderer
 import io.github.barqallayl.burkan.feature.apply.data.ApplyRunState
 import io.github.barqallayl.burkan.feature.log.ui.failureReason
 import io.github.barqallayl.burkan.feature.status.model.Headline
@@ -9,6 +10,17 @@ import io.github.barqallayl.burkan.feature.status.model.headline
 /** The answer the status card gives, once the status is read: null while it is read, and when it could not be. */
 val HomeState.headline: Headline?
     get() = (status as? StatusState.Loaded)?.status?.headline(systemUiAtNextLock)
+
+/**
+ * Whether Home says that System UI waits for the next lock, beside a status that has more than System UI left. When
+ * System UI is all that is left the headline says it, and until the phone has been read there is nothing to say it
+ * beside: the notice speaks of what was read, never of what was last known.
+ */
+val HomeState.showsNextLockNotice: Boolean
+    get() {
+        val read = (status as? StatusState.Loaded)?.status ?: return false
+        return systemUiAtNextLock && read.systemUi == Renderer.OpenGL && headline == Headline.PartlyApplied
+    }
 
 /**
  * What Home offers as its one main action, which follows what there is to do. Material docks it at the foot of the

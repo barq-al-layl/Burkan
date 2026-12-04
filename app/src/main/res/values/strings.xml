@@ -360,7 +360,7 @@
     <string name="home_waiting_network_text">Turn on Wireless debugging and tick “Always allow on this network”, then tap Apply now.</string>
     <string name="home_waiting_open_developer_options">Open Developer options</string>
     <string name="home_next_lock_title">System UI switches at the next lock</string>
-    <string name="home_next_lock_text">Everything else is on Vulkan. System UI restarts the next time you lock the phone, so the screen does not lock on you now.</string>
+    <string name="home_next_lock_text">System UI restarts the next time you lock the phone, so the screen does not lock on you now.</string>
     <string name="home_pairing_lapse_title">Android may forget Burkan’s pairing</string>
     <string name="home_pairing_lapse_text">Android forgets a pairing unused for 7 days, and Burkan would have to pair again. Turn on “Disable adb authorization timeout” in Developer options.</string>
     <string name="home_open_log">Log</string>
