@@ -69,6 +69,7 @@ import io.github.barqallayl.burkan.designsystem.component.BurkanFloatingSearch
 import io.github.barqallayl.burkan.designsystem.component.BurkanIconBadge
 import io.github.barqallayl.burkan.designsystem.component.BurkanMessage
 import io.github.barqallayl.burkan.designsystem.component.BurkanSearchField
+import io.github.barqallayl.burkan.designsystem.component.BurkanSearchHeader
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegment
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegmentItem
 import io.github.barqallayl.burkan.designsystem.component.BurkanSkeletonItem
@@ -88,8 +89,10 @@ import io.github.barqallayl.burkan.designsystem.component.listTop
 import io.github.barqallayl.burkan.designsystem.component.oneUiScrollFade
 import io.github.barqallayl.burkan.designsystem.component.readableWidth
 import io.github.barqallayl.burkan.designsystem.component.rememberBurkanAppBar
+import io.github.barqallayl.burkan.designsystem.component.rememberSearchHeaderScroll
 import io.github.barqallayl.burkan.designsystem.component.rememberSkeletonPulse
 import io.github.barqallayl.burkan.designsystem.component.scrolledPx
+import io.github.barqallayl.burkan.designsystem.component.searchHeaderScroll
 import io.github.barqallayl.burkan.designsystem.component.segmentContainerColor
 import io.github.barqallayl.burkan.designsystem.component.topBarScroll
 import io.github.barqallayl.burkan.designsystem.listRowMotion
@@ -148,15 +151,49 @@ private fun ExclusionsContent(
     val appBar = rememberBurkanAppBar(BarSize.Medium)
     val oneUi = LocalAppStyle.current == AppStyle.OneUi
     val listState = rememberLazyListState()
+    val loaded = state.apps as? AppList.Loaded
+    val loading = state.apps == AppList.Loading
+    val pulse = rememberSkeletonPulse(loading = loading)
+    // While the apps are read, the search is already there and the filters are in their place, so nothing moves when
+    // the apps arrive. In Material, a list with no apps in it has nothing to search or filter, and shows neither.
+    val searches = loading || (loaded != null && (oneUi || loaded.apps.isNotEmpty()))
+    // Material's search and filters stay by the bar, going as the list is scrolled on and back on the first scroll
+    // the other way. One UI's filters are part of the list, and its search floats over the foot of it.
+    val header = searches && !oneUi
+    val headerScroll = rememberSearchHeaderScroll(listState)
+    val searchBlock: @Composable () -> Unit = {
+        if (loaded == null) {
+            BurkanFilterRowSkeleton(AppFilter.entries.size, pulse, Modifier.padding(top = 4.dp), chips = true)
+        } else {
+            Filters(filter, onFilter) { option -> loaded.apps.matching("", option, state.excluded).size }
+        }
+    }
     Scaffold(
-        modifier = Modifier.topBarScroll(appBar),
+        modifier = Modifier
+            .topBarScroll(appBar)
+            .then(if (header) Modifier.searchHeaderScroll(headerScroll) else Modifier),
         topBar = {
-            BurkanTopBar(
-                onBack = onBack,
-                appBar = appBar,
-                contentScroll = { listState.scrolledPx() },
-                title = stringResource(R.string.exclusions_title),
-            )
+            Column {
+                BurkanTopBar(
+                    onBack = onBack,
+                    appBar = appBar,
+                    contentScroll = { listState.scrolledPx() },
+                    title = stringResource(R.string.exclusions_title),
+                )
+                if (header) {
+                    BurkanSearchHeader(headerScroll, appBar) {
+                        Column(
+                            Modifier
+                                .readableWidth()
+                                .padding(horizontal = ScreenMargin)
+                                .padding(top = SegmentGap, bottom = 8.dp),
+                        ) {
+                            SearchField(query, onSearch)
+                            searchBlock()
+                        }
+                    }
+                }
+            }
         },
     ) { innerPadding ->
         val found = remember(state.apps, query, filter, state.excluded) {
@@ -166,7 +203,6 @@ private fun ExclusionsContent(
         Box(modifier = Modifier.fillMaxSize()) {
             val barInset = innerPadding.listInset()
             val loadingLabel = stringResource(R.string.exclusions_loading)
-            val pulse = rememberSkeletonPulse(loading = state.apps == AppList.Loading)
             LazyColumn(
                 // The margin is content padding, so the row of chips can run to the screen's edges. The bar's height
                 // is kept clear here instead, so the fade starts under it.
@@ -179,13 +215,17 @@ private fun ExclusionsContent(
                 state = listState,
                 contentPadding = PaddingValues(
                     start = ScreenMargin,
+                    // Material's bar and search grow and shrink as the list scrolls: as padding, the list
+                    // moves with them wherever it is scrolled to, keeping its gap below them as One UI's
+                    // item for the bar does.
+                    top = if (oneUi) 0.dp else barInset + SegmentGap,
                     end = ScreenMargin,
                     bottom = innerPadding.listBottom() + GroupGap + FloatingSearchRoom,
                 ),
                 verticalArrangement = Arrangement.spacedBy(SegmentGap),
             ) {
                 // In One UI the list runs under the bar: this keeps its start below it, and measures the scroll for it.
-                if (barInset > 0.dp) item(key = "bar") { Spacer(Modifier.height(barInset)) }
+                if (oneUi && barInset > 0.dp) item(key = "bar") { Spacer(Modifier.height(barInset)) }
                 val narrowed = query.isNotBlank() || filter != AppFilter.All
                 item {
                     // What the screen is for, in a card of its own ahead of the list.
@@ -207,30 +247,9 @@ private fun ExclusionsContent(
                         }
                     }
                 }
-                // Part of the list, so it scrolls away with it and leaves the screen to the apps. In Material, a list
-                // with no apps in it has nothing to search or filter, and shows neither.
-                // While the apps are read, the search is already there and the filters are in their place, so nothing
-                // moves when the apps arrive.
-                val loaded = state.apps as? AppList.Loaded
-                val loading = state.apps == AppList.Loading
-                if (loading || (loaded != null && (oneUi || loaded.apps.isNotEmpty()))) {
+                if (searches && oneUi) {
                     item(key = "search") {
-                        Column(modifier = Modifier.padding(bottom = 8.dp)) {
-                            // One UI's search floats over the foot of the list instead.
-                            if (!oneUi) SearchField(query, onSearch)
-                            if (loaded == null) {
-                                BurkanFilterRowSkeleton(
-                                    AppFilter.entries.size,
-                                    pulse,
-                                    Modifier.padding(top = 4.dp),
-                                    chips = true,
-                                )
-                            } else {
-                                Filters(filter, onFilter) { option ->
-                                    loaded.apps.matching("", option, state.excluded).size
-                                }
-                            }
-                        }
+                        Column(modifier = Modifier.padding(bottom = 8.dp)) { searchBlock() }
                     }
                 }
                 when (val apps = state.apps) {

@@ -56,6 +56,7 @@ import io.github.barqallayl.burkan.designsystem.component.BarSize
 import io.github.barqallayl.burkan.designsystem.component.BurkanFloatingSearch
 import io.github.barqallayl.burkan.designsystem.component.BurkanMessage
 import io.github.barqallayl.burkan.designsystem.component.BurkanSearchField
+import io.github.barqallayl.burkan.designsystem.component.BurkanSearchHeader
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegmentItem
 import io.github.barqallayl.burkan.designsystem.component.BurkanSkeletonItem
 import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
@@ -70,8 +71,10 @@ import io.github.barqallayl.burkan.designsystem.component.listTop
 import io.github.barqallayl.burkan.designsystem.component.oneUiScrollFade
 import io.github.barqallayl.burkan.designsystem.component.readableWidth
 import io.github.barqallayl.burkan.designsystem.component.rememberBurkanAppBar
+import io.github.barqallayl.burkan.designsystem.component.rememberSearchHeaderScroll
 import io.github.barqallayl.burkan.designsystem.component.rememberSkeletonPulse
 import io.github.barqallayl.burkan.designsystem.component.scrolledPx
+import io.github.barqallayl.burkan.designsystem.component.searchHeaderScroll
 import io.github.barqallayl.burkan.designsystem.component.topBarScroll
 import io.github.barqallayl.burkan.designsystem.listRowMotion
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
@@ -99,18 +102,42 @@ fun LicencesScreen() {
 private fun LicencesContent(state: LicencesState, onBack: () -> Unit, onOpen: (String) -> Unit = {}) {
     val appBar = rememberBurkanAppBar(BarSize.Medium)
     val listState = rememberLazyListState()
+    val oneUi = LocalAppStyle.current == AppStyle.OneUi
+    var query by rememberSaveable { mutableStateOf("") }
+    // Material's search stays by the bar, going as the list is scrolled on and back on the first scroll the other
+    // way. One UI's floats over the foot of the list instead. Neither is there with nothing to search.
+    val header = !oneUi && state.error == null && state.libraries?.libraries?.isEmpty() != true
+    val headerScroll = rememberSearchHeaderScroll(listState)
     Scaffold(
-        modifier = Modifier.topBarScroll(appBar),
+        modifier = Modifier
+            .topBarScroll(appBar)
+            .then(if (header) Modifier.searchHeaderScroll(headerScroll) else Modifier),
         topBar = {
-            BurkanTopBar(
-                onBack = onBack,
-                appBar = appBar,
-                contentScroll = { listState.scrolledPx() },
-                title = stringResource(R.string.settings_licences),
-                subtitle = (state.libraries?.libraries?.size ?: 0).takeIf { it > 0 }?.let { count ->
-                    pluralStringResource(R.plurals.licences_count, count, count)
-                },
-            )
+            Column {
+                BurkanTopBar(
+                    onBack = onBack,
+                    appBar = appBar,
+                    contentScroll = { listState.scrolledPx() },
+                    title = stringResource(R.string.settings_licences),
+                    subtitle = (state.libraries?.libraries?.size ?: 0).takeIf { it > 0 }?.let { count ->
+                        pluralStringResource(R.plurals.licences_count, count, count)
+                    },
+                )
+                if (header) {
+                    BurkanSearchHeader(headerScroll, appBar) {
+                        BurkanSearchField(
+                            query = query,
+                            onSearch = { query = it },
+                            placeholder = stringResource(R.string.licences_search),
+                            clearLabel = stringResource(R.string.search_clear),
+                            modifier = Modifier
+                                .padding(horizontal = ScreenMargin)
+                                .readableWidth()
+                                .padding(top = SegmentGap, bottom = 12.dp),
+                        )
+                    }
+                }
+            }
         },
     ) { innerPadding ->
         val libraries = state.libraries
@@ -130,12 +157,10 @@ private fun LicencesContent(state: LicencesState, onBack: () -> Unit, onOpen: (S
                 modifier = Modifier.padding(innerPadding),
             )
         } else {
-            var query by rememberSaveable { mutableStateOf("") }
             // Null while the list is read: the screen is already laid out as it will be, in skeleton rows.
             val all = libraries?.libraries
             val found = remember(all, query) { all?.matching(query).orEmpty() }
             val glides = rememberGlidesAfter(found)
-            val oneUi = LocalAppStyle.current == AppStyle.OneUi
             val loadingLabel = stringResource(R.string.licences_loading)
             val pulse = rememberSkeletonPulse(loading = all == null)
             Box(modifier = Modifier.fillMaxSize()) {
@@ -151,22 +176,16 @@ private fun LicencesContent(state: LicencesState, onBack: () -> Unit, onOpen: (S
                         .readableWidth(),
                     state = listState,
                     contentPadding = PaddingValues(
+                        // Material's bar and search grow and shrink as the list scrolls: as padding, the list
+                        // moves with them wherever it is scrolled to, keeping its gap below them as One UI's
+                        // item for the bar does.
+                        top = if (oneUi) 0.dp else barInset + SegmentGap,
                         bottom = innerPadding.listBottom() + GroupGap + FloatingSearchRoom,
                     ),
                     verticalArrangement = Arrangement.spacedBy(SegmentGap),
                 ) {
                     // In One UI the list runs under the bar: this keeps its start below it, and measures the scroll for it.
-                    if (barInset > 0.dp) item(key = "bar") { Spacer(Modifier.height(barInset)) }
-                    // Part of the list, so it scrolls away with it. One UI's floats over the foot of the list instead.
-                    if (!oneUi) item(key = "search") {
-                        BurkanSearchField(
-                            query = query,
-                            onSearch = { query = it },
-                            placeholder = stringResource(R.string.licences_search),
-                            clearLabel = stringResource(R.string.search_clear),
-                            modifier = Modifier.padding(bottom = 12.dp),
-                        )
-                    }
+                    if (oneUi && barInset > 0.dp) item(key = "bar") { Spacer(Modifier.height(barInset)) }
                     if (all == null) {
                         librarySkeletonItems(loadingLabel, pulse)
                     } else if (found.isEmpty()) {
