@@ -68,6 +68,7 @@ fun App(viewModelFactory: MetroViewModelFactory, onThemeChange: (isDark: Boolean
                 paletteStyle = colors.paletteStyle.style,
                 appStyle = colors.appStyle,
                 pureBlack = colors.pureBlack,
+                wallpaper = colors.seedColor == SeedColors.Wallpaper,
             ) {
                 // A sheet or a dialog frosts the screens behind it for as long as it is open.
                 val backdrop = remember { GlassBackdrop() }

@@ -2,6 +2,9 @@ package io.github.barqallayl.burkan.designsystem
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -11,6 +14,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.materialkolor.PaletteStyle
@@ -22,7 +27,9 @@ import com.materialkolor.material3.rememberDynamicColorScheme
  * The app's theme, in one of its two styles.
  *
  * As [AppStyle.Material] it is Material 3 Expressive with a scheme generated from [seedColor] under Material's 2026
- * colour spec, and Material's type scale set in Google Sans Flex, the face the app carries. As [AppStyle.OneUi] it
+ * colour spec, and Material's type scale set in Google Sans Flex, the face the app carries. When the colour is the
+ * [wallpaper]'s, the scheme is the phone's own, as Android's apps draw it: the wallpaper's other colours and the style
+ * chosen for the phone are in it, so [paletteStyle] does not apply. As [AppStyle.OneUi] it
  * follows One UI 8.5: the accents still come from [seedColor], as the phone's own colour palette does, but the
  * surfaces are One UI's greys and the type scale is One UI's, in the phone's own font. Every appearance choice
  * arrives as a parameter; shapes are Material's own. [pureBlack] sets the Material style's dark surfaces in pure
@@ -35,6 +42,7 @@ fun BurkanTheme(
     paletteStyle: PaletteStyle,
     appStyle: AppStyle = AppStyle.Material,
     pureBlack: Boolean = false,
+    wallpaper: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     // Each style builds its theme its own way, so the content sits at a different place in each. Moved between
@@ -44,7 +52,14 @@ fun BurkanTheme(
     val statusColors = remember(isDarkTheme) { statusColors(isDarkTheme) }
     CompositionLocalProvider(LocalAppStyle provides appStyle, LocalStatusColors provides statusColors) {
         when (appStyle) {
-            AppStyle.Material -> {
+            AppStyle.Material -> if (wallpaper) {
+                MaterialExpressiveTheme(
+                    colorScheme = rememberPhoneColorScheme(isDarkTheme, pureBlack),
+                    motionScheme = MotionScheme.expressive(),
+                    typography = MaterialTypography,
+                    content = content,
+                )
+            } else {
                 DynamicMaterialExpressiveTheme(
                     seedColor = seedColor,
                     isDark = isDarkTheme,
@@ -75,6 +90,34 @@ fun BurkanTheme(
                     colorScheme = colors,
                     typography = OneUiTypography,
                     content = content,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The phone's own scheme, made from its wallpaper as Android's apps have it. Changing the wallpaper's colours changes
+ * the configuration, which builds it again. [pureBlack] sets the dark theme's screen in black and its text in white,
+ * as the generated schemes do it.
+ */
+@Composable
+private fun rememberPhoneColorScheme(isDark: Boolean, pureBlack: Boolean): ColorScheme {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    return remember(context, configuration, isDark, pureBlack) {
+        if (!isDark) {
+            dynamicLightColorScheme(context)
+        } else {
+            val scheme = dynamicDarkColorScheme(context)
+            if (!pureBlack) {
+                scheme
+            } else {
+                scheme.copy(
+                    background = Color.Black,
+                    onBackground = Color.White,
+                    surface = Color.Black,
+                    onSurface = Color.White,
                 )
             }
         }

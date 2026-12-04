@@ -35,6 +35,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -350,6 +351,7 @@ private class AppearanceRow(
     val value: String,
     val dialog: SettingsDialog,
     val swatch: Color? = null,
+    val enabled: Boolean = true,
 )
 
 @Composable
@@ -380,20 +382,28 @@ private fun AppearanceItems(appearance: Appearance, actions: SettingsActions) {
                 swatch = appearance.seedColor.resolved(),
             ),
         )
-        // Palette styles and typefaces are Material's: One UI has one palette and the phone's own font.
+        // Palette styles and typefaces are Material's: One UI has one palette and the phone's own font. With the
+        // wallpaper's colour the scheme is the phone's own, in the style chosen for the phone: the row stays, to say
+        // so, and the choice made here waits for a colour of the app's own.
         if (appearance.appStyle == AppStyle.Material) {
+            val byPhone = appearance.seedColor == SeedColors.Wallpaper
             add(
                 AppearanceRow(
                     MaterialSymbols.Outlined.Format_paint,
                     R.string.settings_palette_style,
-                    stringResource(appearance.paletteStyle.label),
+                    stringResource(
+                        if (byPhone) R.string.settings_palette_style_by_phone else appearance.paletteStyle.label,
+                    ),
                     SettingsDialog.PaletteStyle,
+                    enabled = !byPhone,
                 ),
             )
         }
     }
     rows.forEachIndexed { index, row ->
-        ChoiceItem(index, rows.size, row.icon, row.title, row.value, row.swatch) { actions.onShow(row.dialog) }
+        ChoiceItem(index, rows.size, row.icon, row.title, row.value, row.swatch, row.enabled) {
+            actions.onShow(row.dialog)
+        }
     }
 }
 
@@ -566,7 +576,11 @@ private fun AppearanceChoices(
                 label = { stringResource(it.label) },
                 onSelect = actions.onSeedColor,
                 swatch = { color, size ->
-                    PaletteSwatch(appearance.paletteStyle, color.resolved(), appearance.themeMode.isDark(), size)
+                    if (color == SeedColors.Wallpaper) {
+                        PhoneSwatch(size)
+                    } else {
+                        PaletteSwatch(appearance.paletteStyle, color.resolved(), appearance.themeMode.isDark(), size)
+                    }
                 },
             )
         } else BurkanChoiceList(
@@ -621,6 +635,26 @@ private fun PaletteSwatch(style: PaletteStyles, seedColor: Color, isDark: Boolea
     val primary = Color(scheme.primaryPalette.tone(SWATCH_PRIMARY_TONE))
     val secondary = Color(scheme.secondaryPalette.tone(SWATCH_SECONDARY_TONE))
     val tertiary = Color(scheme.tertiaryPalette.tone(SWATCH_TERTIARY_TONE))
+    SwatchDisc(primary, secondary, tertiary, diameter)
+}
+
+/**
+ * What the wallpaper's colour gives: the phone's own scheme, whatever palette style is chosen here. Its palettes are
+ * Android's, at the same tones as [PaletteSwatch]'s: 200 is tone 80, 100 is tone 90, 400 is tone 60.
+ */
+@Composable
+private fun PhoneSwatch(diameter: Dp) {
+    SwatchDisc(
+        primary = colorResource(android.R.color.system_accent1_200),
+        secondary = colorResource(android.R.color.system_accent2_100),
+        tertiary = colorResource(android.R.color.system_accent3_400),
+        diameter = diameter,
+    )
+}
+
+/** A disc of three colours: [primary] across its top, [secondary] then [tertiary] in the direction of reading. */
+@Composable
+private fun SwatchDisc(primary: Color, secondary: Color, tertiary: Color, diameter: Dp) {
     Canvas(
         Modifier
             .size(diameter)
@@ -736,17 +770,22 @@ private fun ChoiceItem(
     title: Int,
     value: String,
     swatch: Color? = null,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     val oneUi = LocalAppStyle.current == AppStyle.OneUi
     val underName = oneUi || LocalDensity.current.fontScale > VALUE_UNDER_NAME_ABOVE_FONT_SCALE
+    // Unavailable, the row keeps its place and dims, as a switch row does.
+    val content = contentColorFor(segmentContainerColor).let { if (enabled) it else it.copy(alpha = DISABLED_ALPHA) }
     BurkanSegmentItem(
         index = index,
         count = count,
         headline = stringResource(title),
+        modifier = if (enabled) Modifier else Modifier.semantics { disabled() },
         supporting = if (underName) value else null,
-        supportingColor = valueColor,
-        onClick = onClick,
+        supportingColor = valueColor?.takeIf { enabled },
+        contentColor = content,
+        onClick = onClick.takeIf { enabled },
         leading = { Icon(icon, contentDescription = null) },
         trailing = {
             Row(
@@ -759,7 +798,7 @@ private fun ChoiceItem(
                         .background(swatch, CircleShape),
                 )
                 if (!underName) {
-                    TrailingValue(value)
+                    TrailingValue(value, enabled)
                 }
                 Chevron()
             }
@@ -769,11 +808,12 @@ private fun ChoiceItem(
 
 /** What a row is set to, or simply says, at its end. */
 @Composable
-private fun TrailingValue(value: String) {
+private fun TrailingValue(value: String, enabled: Boolean = true) {
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
     Text(
         value,
         style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = if (enabled) color else color.copy(alpha = DISABLED_ALPHA),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.widthIn(max = VALUE_MAX_WIDTH),
@@ -806,6 +846,7 @@ private fun sample(
     dialog: SettingsDialog? = null,
     exclusions: Int = 0,
     appStyle: AppStyle = AppStyle.Material,
+    seedColor: SeedColors = SeedColors.Blue,
 ) = SettingsState(
     values = SettingsValues(
         applyOnBoot = SettingsStorage.Defaults.APPLY_ON_BOOT,
@@ -813,7 +854,7 @@ private fun sample(
         turnOffWirelessDebugging = SettingsStorage.Defaults.TURN_OFF_WIRELESS_DEBUGGING,
         allowExternalTriggers = SettingsStorage.Defaults.ALLOW_EXTERNAL_TRIGGERS,
         exclusionCount = exclusions,
-        appearance = sampleAppearance(appStyle),
+        appearance = sampleAppearance(appStyle, seedColor),
     ),
     dialog = dialog,
     version = "1.0.0",
@@ -821,10 +862,11 @@ private fun sample(
 
 private fun sampleAppearance(
     appStyle: AppStyle = AppStyle.Material,
+    seedColor: SeedColors = SeedColors.Blue,
 ) = Appearance(
     appStyle = appStyle,
     themeMode = SettingsStorage.Defaults.themeMode,
-    seedColor = SeedColors.Blue,
+    seedColor = seedColor,
     paletteStyle = SettingsStorage.Defaults.paletteStyle,
 )
 
@@ -870,6 +912,15 @@ private fun SettingsSeedColorSheetPreview() =
 @Composable
 private fun SettingsRedoSetupPreview() =
     SettingsContent(sample(SettingsDialog.RedoSetup), SettingsActions())
+
+/** With the wallpaper's colour, the phone sets the palette: the row says so and cannot be opened. */
+@BurkanPreview
+@Composable
+private fun SettingsWallpaperPreview() {
+    BurkanPreviewTheme(seedColor = SeedColors.Wallpaper) {
+        SettingsContent(sample(seedColor = SeedColors.Wallpaper), SettingsActions())
+    }
+}
 
 @BurkanPreview
 @Composable

@@ -67,6 +67,7 @@ fun BurkanPreviewTheme(
             paletteStyle = paletteStyle.style,
             appStyle = appStyle,
             pureBlack = pureBlack,
+            wallpaper = seedColor == SeedColors.Wallpaper,
         ) {
             Surface(content = content)
         }

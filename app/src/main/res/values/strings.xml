@@ -104,6 +104,7 @@
     <string name="settings_theme">Dark theme</string>
     <string name="settings_seed_color">Color</string>
     <string name="settings_palette_style">Palette style</string>
+    <string name="settings_palette_style_by_phone">Set by the phone</string>
     <string name="settings_pure_black">Pure black</string>
     <string name="settings_redo_setup">Redo setup</string>
     <string name="settings_redo_setup_text">Forgets the pairing</string>
