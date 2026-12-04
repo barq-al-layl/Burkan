@@ -125,6 +125,8 @@
     <string name="settings_source">Source code</string>
     <string name="settings_licence">Licence</string>
     <string name="settings_licences">Open-source licences</string>
+    <!-- TalkBack reads it after "Double-tap to". -->
+    <string name="settings_open_in_browser">open in your browser</string>
     <string name="licences_item_detail">%1$s · %2$s</string>
     <string name="licences_no_licence">No licence named</string>
     <string name="licences_search">Search libraries</string>

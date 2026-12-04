@@ -91,6 +91,7 @@ import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
 import io.github.barqallayl.burkan.designsystem.component.BurkanPill
 import io.github.barqallayl.burkan.designsystem.component.BurkanSectionTitle
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegmentItem
+import io.github.barqallayl.burkan.designsystem.component.clickLabel
 import io.github.barqallayl.burkan.designsystem.component.BurkanSheetPreview
 import io.github.barqallayl.burkan.designsystem.component.BurkanSwatchRow
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegment
@@ -473,29 +474,34 @@ private fun SeedSwatch(color: SeedColors, appearance: Appearance, size: Dp) {
  */
 @Composable
 private fun AboutItems(version: String, actions: SettingsActions) {
+    // TalkBack says so before the row is tapped: these three leave the app for the browser.
+    val opensInBrowser = Modifier.clickLabel(stringResource(R.string.settings_open_in_browser))
     BurkanSegmentItem(
         index = 0,
         count = ABOUT_ITEMS,
         headline = stringResource(R.string.settings_report_problem),
+        modifier = opensInBrowser,
         onClick = actions.onReportProblem,
         leading = { Icon(MaterialSymbols.Outlined.Bug_report, contentDescription = null) },
-        trailing = { Chevron() },
+        trailing = { OutwardArrow() },
     )
     BurkanSegmentItem(
         index = 1,
         count = ABOUT_ITEMS,
         headline = stringResource(R.string.settings_source),
+        modifier = opensInBrowser,
         onClick = actions.onOpenSource,
         leading = { Icon(MaterialSymbols.Outlined.Code, contentDescription = null) },
-        trailing = { Chevron() },
+        trailing = { OutwardArrow() },
     )
     BurkanSegmentItem(
         index = 2,
         count = ABOUT_ITEMS,
         headline = stringResource(R.string.settings_licence),
+        modifier = opensInBrowser,
         onClick = actions.onOpenLicence,
         leading = { Icon(MaterialSymbols.Outlined.Balance, contentDescription = null) },
-        trailing = { Chevron() },
+        trailing = { OutwardArrow() },
     )
     BurkanSegmentItem(
         index = 3,
@@ -854,12 +860,20 @@ private val valueColor: Color?
 /** A value longer than this is cut short, so the row's name always has the room it needs. */
 private val VALUE_MAX_WIDTH = 150.dp
 
-/** Marks a row that opens something: another screen, or a page in the browser. One UI's rows carry no such mark. */
+/** Marks a row that opens another screen or a sheet in the app. One UI's rows carry no such mark. */
 @Composable
 private fun Chevron() {
     if (LocalAppStyle.current == AppStyle.OneUi) return
     Icon(BurkanIcons.Next, contentDescription = null)
 }
+
+/** Marks a row that leaves the app for a page in the browser, where a chevron would promise a screen of its own. */
+@Composable
+private fun OutwardArrow() {
+    if (LocalAppStyle.current == AppStyle.OneUi) return
+    Icon(BurkanIcons.OpensOutside, contentDescription = null)
+}
+
 
 private const val APPLYING_ITEMS = 2
 private const val CONNECTION_ITEMS = 4

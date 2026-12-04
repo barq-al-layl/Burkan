@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.vector.VectorGroup
 import androidx.compose.ui.graphics.vector.VectorPath
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.outlined.Arrow_back
+import com.composables.icons.materialsymbols.outlined.Arrow_outward
 import com.composables.icons.materialsymbols.outlined.Chevron_left
 import com.composables.icons.materialsymbols.outlined.Chevron_right
 import com.composables.icons.materialsymbols.outlined.Undo
@@ -26,6 +27,9 @@ object BurkanIcons {
 
     /** A row's chevron to what it opens. */
     val Next: ImageVector by lazy { MaterialSymbols.Outlined.Chevron_right.autoMirrored() }
+
+    /** A row's arrow out of the app, to a page in the browser: it points away, past the end. */
+    val OpensOutside: ImageVector by lazy { MaterialSymbols.Outlined.Arrow_outward.autoMirrored() }
 
     /** Going back on something done: OpenGL again. */
     val Undo: ImageVector by lazy { MaterialSymbols.Outlined.Undo.autoMirrored() }

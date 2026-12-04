@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -442,3 +443,9 @@ fun BurkanSectionTitle(text: String, modifier: Modifier = Modifier) {
 
 /** Supporting text is the content colour, quieter: it follows whatever container the segment has. */
 private const val SUPPORTING_ALPHA = 0.74f
+
+/**
+ * Gives a row's click the [label] TalkBack reads with it, as in "Double-tap to open in your browser". It carries only
+ * the label: on the row itself, the row's own click keeps its action, and TalkBack reads the two as one.
+ */
+fun Modifier.clickLabel(label: String): Modifier = semantics { onClick(label = label, action = null) }
