@@ -428,6 +428,9 @@
     <string name="home_apply_now">Apply now</string>
     <string name="home_restart_all">Restart all apps</string>
     <string name="home_more_actions">More actions</string>
+    <string name="home_menu_unreachable">Burkan cannot reach the phone</string>
+    <string name="home_menu_reading">Waiting for the phone to be read</string>
+    <string name="home_menu_nothing_on_vulkan">Nothing is on Vulkan</string>
     <plurals name="home_restart_behind">
         <item quantity="one">Restart %d app</item>
         <item quantity="other">Restart %d apps</item>

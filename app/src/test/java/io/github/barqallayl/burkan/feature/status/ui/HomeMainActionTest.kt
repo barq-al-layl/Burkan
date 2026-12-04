@@ -132,6 +132,41 @@ class HomeMainActionTest {
         assertFalse(HomeState(status = launcherLeft).showsNextLockNotice)
     }
 
+    @Test
+    fun `the menu opens when the phone cannot be read, with both actions held back`() {
+        val state = HomeState(status = StatusState.Failed(ConnectionError.NoWifi))
+        assertTrue(state.menuOpens)
+        assertEquals(MenuBlock.Unreachable, state.restartAllBlock)
+        assertEquals(MenuBlock.Unreachable, state.revertBlock)
+    }
+
+    @Test
+    fun `the menu stays shut while a run is under way or waits for Done`() {
+        val running = ApplyRunState.Running(ApplyKind.Light, RunTrigger.Manual, RunPhase.Reading)
+        assertFalse(HomeState(status = active, run = running).menuOpens)
+        assertFalse(HomeState(status = active, runSteps = listOf(RunPhase.Reading)).menuOpens)
+    }
+
+    @Test
+    fun `Back to OpenGL is held back while nothing is on Vulkan`() {
+        val state = HomeState(status = notApplied)
+        assertEquals(null, state.restartAllBlock)
+        assertEquals(MenuBlock.NothingOnVulkan, state.revertBlock)
+    }
+
+    @Test
+    fun `Back to OpenGL can be taken once something is on Vulkan`() {
+        assertEquals(null, HomeState(status = active).revertBlock)
+        assertEquals(null, HomeState(status = systemUiLeft).revertBlock)
+    }
+
+    @Test
+    fun `Back to OpenGL waits for the phone to be read`() {
+        val state = HomeState(status = StatusState.Loading)
+        assertEquals(null, state.restartAllBlock)
+        assertEquals(MenuBlock.Reading, state.revertBlock)
+    }
+
     private fun run(result: RunResult, error: AppErrorType? = null) = RunLogEntry(
         startedAt = Instant.parse("2026-10-01T09:30:00Z"),
         trigger = RunTrigger.Manual,

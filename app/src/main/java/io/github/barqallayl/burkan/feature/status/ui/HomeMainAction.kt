@@ -66,3 +66,38 @@ val HomeState.mainAction: MainAction
             Headline.NotApplied, Headline.PartlyApplied, Headline.Unknown, null -> MainAction.Apply
         }
     }
+
+/** Why one of the rarer actions in Material's split button menu cannot be taken now. */
+enum class MenuBlock {
+    /** The phone cannot be asked, so it cannot be told to do anything either. */
+    Unreachable,
+
+    /** The phone is being read: what is on Vulkan is not known yet. */
+    Reading,
+
+    /** Nothing is on Vulkan, so there is nothing to go back from. */
+    NothingOnVulkan,
+}
+
+/**
+ * Whether the split button's menu opens. Not while a run is under way, nor until the user has seen how one went:
+ * Done is then the one thing to do. A phone that cannot be read does not close it: the menu then says why each of
+ * its actions cannot be taken.
+ */
+val HomeState.menuOpens: Boolean
+    get() = run == ApplyRunState.Idle && runSteps.isEmpty()
+
+/** Why Restart all apps cannot be taken now, or null when it can. */
+val HomeState.restartAllBlock: MenuBlock?
+    get() = if (status is StatusState.Failed) MenuBlock.Unreachable else null
+
+/** Why Back to OpenGL cannot be taken now, or null when it can: only once something is on Vulkan. */
+val HomeState.revertBlock: MenuBlock?
+    get() = when (status) {
+        is StatusState.Failed -> MenuBlock.Unreachable
+        StatusState.Loading -> MenuBlock.Reading
+        is StatusState.Loaded -> when (headline) {
+            Headline.VulkanActive, Headline.PartlyApplied, Headline.WaitingForLock -> null
+            Headline.NotApplied, Headline.Unknown, null -> MenuBlock.NothingOnVulkan
+        }
+    }

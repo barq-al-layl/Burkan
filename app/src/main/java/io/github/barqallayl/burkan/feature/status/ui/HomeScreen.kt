@@ -51,12 +51,15 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -933,8 +936,9 @@ private val SIDE_BY_SIDE_MAX_WIDTH = 1280.dp
  * (or Allow) when the phone cannot be read, which says it is at it while it is. When a run ends it becomes Done,
  * filled, as One UI's card has it: the run's steps stay until the user has seen how it went and says so (or Choose
  * keyboard, when the run could not put theirs back). Each keeps the same place and size, so the bar does not change
- * shape. The menu's actions are there only while nothing is under way or waiting for Done and the phone can be read;
- * Back to OpenGL only once something is on Vulkan.
+ * shape. The menu opens while nothing is under way or waiting for Done. It lists both its actions always, as
+ * Material's menus do, and holds back what cannot be taken now with the reason under it ([restartAllBlock],
+ * [revertBlock]).
  */
 @Composable
 private fun HomeActionButton(state: HomeState, actions: HomeActions) {
@@ -944,11 +948,7 @@ private fun HomeActionButton(state: HomeState, actions: HomeActions) {
     val actionStyle = ButtonDefaults.textStyleFor(ActionHeight)
     val quiet = main == MainAction.ApplyQuietly || main == MainAction.Cancel
     val colors = if (quiet) burkanTonalButtonColors() else ButtonDefaults.buttonColors()
-    // Not while a run is under way, nor until the user has seen how one went: Done is then the one thing to do.
-    val idle = state.run == ApplyRunState.Idle && state.runSteps.isEmpty() && state.status !is StatusState.Failed
-    val applied = state.headline
-    val canRevert = applied == Headline.VulkanActive || applied == Headline.PartlyApplied ||
-        applied == Headline.WaitingForLock
+    val opens = state.menuOpens
     var menuOpen by remember { mutableStateOf(false) }
     SplitButtonLayout(
         modifier = Modifier.fillMaxWidth(),
@@ -1019,13 +1019,13 @@ private fun HomeActionButton(state: HomeState, actions: HomeActions) {
                     SplitButtonDefaults.TrailingButton(
                         checked = menuOpen,
                         onCheckedChange = { menuOpen = it },
-                        enabled = idle,
+                        enabled = opens,
                         shapes = trailingShapes,
                         colors = colors,
                         contentPadding = SplitButtonDefaults.trailingButtonContentPaddingFor(ActionHeight),
                         modifier = Modifier
                             .heightIn(min = ActionHeight)
-                            .opaqueWhileDisabled(idle, trailingShapes.shape)
+                            .opaqueWhileDisabled(opens, trailingShapes.shape)
                             .semantics { contentDescription = label },
                     ) {
                         val turn by animateFloatAsState(if (menuOpen) HALF_TURN else 0f, motion.move(), label = "menu")
@@ -1038,32 +1038,53 @@ private fun HomeActionButton(state: HomeState, actions: HomeActions) {
                         )
                     }
                 }
-                DropdownMenu(
-                    expanded = menuOpen && idle,
-                    onDismissRequest = { menuOpen = false },
-                    shape = MaterialTheme.shapes.large,
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.home_restart_all)) },
-                        leadingIcon = { Icon(MaterialSymbols.Outlined.Refresh, contentDescription = null) },
-                        onClick = {
+                DropdownMenuPopup(expanded = menuOpen && opens, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
+                        val restartIcon = MaterialSymbols.Outlined.Refresh
+                        HomeMenuItem(0, R.string.home_restart_all, restartIcon, state.restartAllBlock) {
                             menuOpen = false
                             actions.onRestartAll()
-                        },
-                    )
-                    if (canRevert) DropdownMenuItem(
-                        text = { Text(stringResource(R.string.home_revert)) },
-                        leadingIcon = { Icon(BurkanIcons.Undo, contentDescription = null) },
-                        onClick = {
+                        }
+                        HomeMenuItem(1, R.string.home_revert, BurkanIcons.Undo, state.revertBlock) {
                             menuOpen = false
                             actions.onRevert()
-                        },
-                    )
+                        }
+                    }
                 }
             }
         },
     )
 }
+
+/** One of the split button's menu actions, held back with the reason under it while [block] says it cannot be taken. */
+@Composable
+private fun HomeMenuItem(
+    index: Int,
+    @StringRes label: Int,
+    icon: ImageVector,
+    block: MenuBlock?,
+    onClick: () -> Unit,
+) {
+    DropdownMenuItem(
+        onClick = onClick,
+        text = { Text(stringResource(label)) },
+        shape = MenuDefaults.itemShape(index, MENU_ITEMS).shape,
+        leadingIcon = { Icon(icon, contentDescription = null) },
+        supportingText = block?.let { { Text(stringResource(it.reason)) } },
+        enabled = block == null,
+    )
+}
+
+/** What the menu says under an action it holds back. */
+private val MenuBlock.reason: Int
+    @StringRes get() = when (this) {
+        MenuBlock.Unreachable -> R.string.home_menu_unreachable
+        MenuBlock.Reading -> R.string.home_menu_reading
+        MenuBlock.NothingOnVulkan -> R.string.home_menu_nothing_on_vulkan
+    }
+
+/** Restart all apps, and Back to OpenGL. */
+private const val MENU_ITEMS = 2
 
 /**
  * The screen's colour behind a button while it is disabled. A disabled button's fill is a see-through tint, which
