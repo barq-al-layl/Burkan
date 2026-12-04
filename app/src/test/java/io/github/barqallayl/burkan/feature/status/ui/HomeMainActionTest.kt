@@ -1,5 +1,6 @@
 package io.github.barqallayl.burkan.feature.status.ui
 
+import io.github.barqallayl.burkan.core.model.AppErrorType
 import io.github.barqallayl.burkan.core.model.Renderer.OpenGL
 import io.github.barqallayl.burkan.core.model.Renderer.Vulkan
 import io.github.barqallayl.burkan.core.model.RendererStatus
@@ -9,10 +10,14 @@ import io.github.barqallayl.burkan.feature.apply.data.RunPhase
 import io.github.barqallayl.burkan.feature.apply.model.ApplyKind
 import io.github.barqallayl.burkan.feature.apply.model.RunTrigger
 import io.github.barqallayl.burkan.feature.connection.model.ConnectionError
+import io.github.barqallayl.burkan.feature.log.model.RunLogEntry
+import io.github.barqallayl.burkan.feature.log.model.RunResult
 import io.github.barqallayl.burkan.feature.status.model.BehindApp
 import io.github.barqallayl.burkan.feature.status.model.Headline
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /** Home's main action follows what there is to do. */
 class HomeMainActionTest {
@@ -63,4 +68,47 @@ class HomeMainActionTest {
         val run = ApplyRunState.Running(ApplyKind.Light, RunTrigger.Manual, RunPhase.Reading)
         assertEquals(MainAction.Cancel, HomeState(status = active, run = run).mainAction)
     }
+
+    @Test
+    fun `a run that has ended waits for Done, whatever is left to do`() {
+        val state = HomeState(
+            status = active,
+            behind = listOf(chat),
+            runSteps = listOf(RunPhase.Reading),
+            finishedRun = run(RunResult.Succeeded),
+        )
+        assertEquals(MainAction.Done, state.mainAction)
+        // Put away, it offers what is left.
+        assertEquals(MainAction.RestartBehind(1), state.copy(runSteps = emptyList(), finishedRun = null).mainAction)
+    }
+
+    @Test
+    fun `a run that could not put the keyboard back offers to choose it in place of Done`() {
+        val state = HomeState(
+            status = active,
+            runSteps = listOf(RunPhase.Reading),
+            finishedRun = run(RunResult.Failed, AppErrorType.KeyboardNotRestored),
+        )
+        assertEquals(MainAction.ChooseKeyboard, state.mainAction)
+    }
+
+    @Test
+    fun `a failed run waits for Done even when the phone can no longer be asked`() {
+        val state = HomeState(
+            status = StatusState.Failed(ConnectionError.NoWifi),
+            runSteps = listOf(RunPhase.Reading),
+            finishedRun = run(RunResult.Failed, AppErrorType.NoWifi),
+        )
+        assertEquals(MainAction.Done, state.mainAction)
+    }
+
+    private fun run(result: RunResult, error: AppErrorType? = null) = RunLogEntry(
+        startedAt = Instant.parse("2026-10-01T09:30:00Z"),
+        trigger = RunTrigger.Manual,
+        kind = ApplyKind.Light,
+        result = result,
+        duration = 6.seconds,
+        steps = emptyList(),
+        error = error,
+    )
 }

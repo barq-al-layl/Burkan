@@ -192,6 +192,8 @@ checks.
 - [ ] Opening Home with wireless debugging off refreshes the status, and wireless debugging is off again after.
 - [x] In One UI, a run shows as a list of steps in place of the surfaces, each ticked as it ends, and Done puts
       the surfaces back.
+- [ ] In Material, a run's steps stay after it ends, the docked button reads Done and the menu beside it is
+      unavailable; Done puts the strip back.
 - [ ] A run that fails marks the step that failed. (Seen only on an emulator.)
 
 - [ ] With Vulkan active and apps left behind, the docked button (and One UI's first button) reads "Restart N

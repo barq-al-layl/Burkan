@@ -230,10 +230,8 @@ import io.github.barqallayl.burkan.feature.status.model.BehindApp
 import io.github.barqallayl.burkan.feature.status.model.Headline
 import java.time.ZoneId
 import java.time.ZoneOffset
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
@@ -932,9 +930,11 @@ private val SIDE_BY_SIDE_MAX_WIDTH = 1280.dp
  * Material's docked actions: Material's split button, the main action as wide as the screen allows, and beside it a
  * menu of the rarer ones, Restart all apps and Back to OpenGL. The main action follows what there is to do
  * ([MainAction]): filled where there is something to do, tonal where there is not or to stop a run, and Try again
- * (or Allow) when the phone cannot be read, which says it is at it while it is. Each keeps the same place and size,
- * so the bar does not change shape. The menu's actions are there only while nothing is under way and the phone can be
- * read; Back to OpenGL only once something is on Vulkan.
+ * (or Allow) when the phone cannot be read, which says it is at it while it is. When a run ends it becomes Done,
+ * filled, as One UI's card has it: the run's steps stay until the user has seen how it went and says so (or Choose
+ * keyboard, when the run could not put theirs back). Each keeps the same place and size, so the bar does not change
+ * shape. The menu's actions are there only while nothing is under way or waiting for Done and the phone can be read;
+ * Back to OpenGL only once something is on Vulkan.
  */
 @Composable
 private fun HomeActionButton(state: HomeState, actions: HomeActions) {
@@ -944,7 +944,8 @@ private fun HomeActionButton(state: HomeState, actions: HomeActions) {
     val actionStyle = ButtonDefaults.textStyleFor(ActionHeight)
     val quiet = main == MainAction.ApplyQuietly || main == MainAction.Cancel
     val colors = if (quiet) burkanTonalButtonColors() else ButtonDefaults.buttonColors()
-    val idle = state.run == ApplyRunState.Idle && state.status !is StatusState.Failed
+    // Not while a run is under way, nor until the user has seen how one went: Done is then the one thing to do.
+    val idle = state.run == ApplyRunState.Idle && state.runSteps.isEmpty() && state.status !is StatusState.Failed
     val applied = state.headline
     val canRevert = applied == Headline.VulkanActive || applied == Headline.PartlyApplied ||
         applied == Headline.WaitingForLock
@@ -972,6 +973,8 @@ private fun HomeActionButton(state: HomeState, actions: HomeActions) {
                                 is MainAction.RestartBehind -> actions.onShowBehind()
                                 MainAction.Retry -> actions.onRetry()
                                 MainAction.Cancel -> actions.onCancelRun()
+                                MainAction.Done -> actions.onDismissRun()
+                                MainAction.ChooseKeyboard -> actions.onChooseKeyboard()
                             }
                         }
                     },
@@ -998,6 +1001,8 @@ private fun HomeActionButton(state: HomeState, actions: HomeActions) {
                                     stringResource(failed?.error?.retryLabel() ?: R.string.home_apply_now)
 
                                 MainAction.Cancel -> stringResource(R.string.home_cancel_run)
+                                MainAction.Done -> stringResource(R.string.home_done)
+                                MainAction.ChooseKeyboard -> stringResource(R.string.home_choose_keyboard)
                             },
                             style = actionStyle,
                             maxLines = 1,
@@ -1180,17 +1185,12 @@ private fun OneUiSummary(state: HomeState, actions: HomeActions) {
                     )
                 }
                 SummaryAction(
-                    action = when {
-                        run != null -> SummaryActions.Cancel
-                        state.runSteps.isNotEmpty() ->
-                            if (state.finishedRun?.failureReason == AppErrorType.KeyboardNotRestored) {
-                                SummaryActions.ChooseKeyboard
-                            } else {
-                                SummaryActions.Done
-                            }
-
-                        state.status is StatusState.Failed -> SummaryActions.Retry
-                        else -> SummaryActions.Apply
+                    action = when (state.mainAction) {
+                        MainAction.Cancel -> SummaryActions.Cancel
+                        MainAction.Done -> SummaryActions.Done
+                        MainAction.ChooseKeyboard -> SummaryActions.ChooseKeyboard
+                        MainAction.Retry -> SummaryActions.Retry
+                        MainAction.Apply, MainAction.ApplyQuietly, is MainAction.RestartBehind -> SummaryActions.Apply
                     },
                     state = state,
                     actions = actions,
@@ -1336,27 +1336,14 @@ private const val STACK_ABOVE_FONT_SCALE = 1.15f
 
 /**
  * Material's middle of Home: what the phone is made of, as one strip of its four parts and a row for its open apps,
- * or, while a run is under way, the run's steps in their place. The two swap as one content giving way to another.
- *
- * Unlike One UI's, the steps do not wait for the user to put them away: Material's docked button is the main action
- * and has no Done. They stay [STEPS_LINGER] after the run ends, so its last tick or mark is seen, and then give way
- * to the strip, which shows what the run left; how it went is in the answer above and under Runs.
+ * or, from the start of a run until the user has seen how it went and pressed Done, the run's steps in their place.
+ * The two swap as one content giving way to another.
  */
 @Composable
 private fun MaterialProgress(state: HomeState, onShowBehind: () -> Unit) {
     val motion = burkanMotion
-    val running = state.run is ApplyRunState.Running
-    var showSteps by remember { mutableStateOf(running) }
-    LaunchedEffect(running) {
-        if (running) {
-            showSteps = true
-        } else {
-            delay(STEPS_LINGER)
-            showSteps = false
-        }
-    }
     AnimatedContent(
-        targetState = showSteps && state.runSteps.isNotEmpty(),
+        targetState = state.runSteps.isNotEmpty(),
         transitionSpec = {
             fadeIn(motion.appear()) togetherWith fadeOut(motion.vanish()) using
                 SizeTransform(clip = false) { _, _ -> motion.move() }
@@ -1387,9 +1374,6 @@ private fun OneUiProgress(state: HomeState, onShowBehind: () -> Unit) {
         }
     }
 }
-
-/** How long Material's steps stay after a run ends: long enough to see the last of them ticked. */
-private val STEPS_LINGER = 1500.milliseconds
 
 private const val SWAP_OUT_MILLIS = 90
 private const val SWAP_IN_MILLIS = 220
@@ -2534,6 +2518,21 @@ private fun HomeRunFinishedOneUiDarkPreview() {
         )
     }
 }
+
+/** A run that has ended: its steps stay, and the docked button is Done. */
+@PreviewWrapper(BurkanPreviewWrapper::class)
+@BurkanPreview
+@Composable
+private fun HomeRunFinishedPreview() = HomePreviewContent(
+    sample(
+        status = StatusState.Loaded(
+            RendererStatus(Renderer.Vulkan, Renderer.Vulkan, Renderer.Vulkan, Renderer.Vulkan),
+        ),
+        lastRun = sampleLightRun,
+        runSteps = sampleSteps + RunPhase.Step(StepKind.RestartKeyboard) + RunPhase.Checking,
+        finishedRun = sampleLightRun,
+    ),
+)
 
 @PreviewWrapper(BurkanPreviewWrapper::class)
 @BurkanPreview

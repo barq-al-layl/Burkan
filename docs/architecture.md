@@ -206,7 +206,8 @@ The status, and the two actions. The two styles lay it out differently; what it 
   confirmation, and Back to OpenGL. When the status cannot be read the main action is Try again (or Allow). While a
   run is in progress the phone is swept by its line and the words say what the run is doing, the strip gives way to
   the run's steps as a checklist, each ticked as it ends, the main action becomes Cancel, and the menu is
-  unavailable.
+  unavailable. When the run has ended the main action is Done, filled, and the steps stay until it is pressed, which
+  puts the strip back; when the run could not put the keyboard back it is Choose keyboard instead.
   In a window 600dp wide or more, or less than 480dp tall as a phone held sideways is, the answer and its actions
   stand at the start and the strip and runs at the end, side by side, each pane scrolling on its own.
 - **In the One UI style** nothing is docked: a summary card at the top carries the state in large words, the main

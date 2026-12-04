@@ -1,6 +1,8 @@
 package io.github.barqallayl.burkan.feature.status.ui
 
+import io.github.barqallayl.burkan.core.model.AppErrorType
 import io.github.barqallayl.burkan.feature.apply.data.ApplyRunState
+import io.github.barqallayl.burkan.feature.log.ui.failureReason
 import io.github.barqallayl.burkan.feature.status.model.Headline
 import io.github.barqallayl.burkan.feature.status.model.headline
 
@@ -27,11 +29,22 @@ sealed interface MainAction {
 
     /** A run is under way, and the action stops it. */
     data object Cancel : MainAction
+
+    /** A run has ended and its steps are still shown: the user puts them away once they have seen how it went. */
+    data object Done : MainAction
+
+    /**
+     * A run has ended and could not put the user's keyboard back: choosing it again is the one thing left to do, and
+     * puts the run away as [Done] would.
+     */
+    data object ChooseKeyboard : MainAction
 }
 
 val HomeState.mainAction: MainAction
     get() = when {
         run is ApplyRunState.Running -> MainAction.Cancel
+        runSteps.isNotEmpty() ->
+            if (finishedRun?.failureReason == AppErrorType.KeyboardNotRestored) MainAction.ChooseKeyboard else MainAction.Done
         status is StatusState.Failed -> MainAction.Retry
         else -> when (headline) {
             Headline.VulkanActive -> behind?.takeIf { it.isNotEmpty() }?.let { MainAction.RestartBehind(it.size) }
