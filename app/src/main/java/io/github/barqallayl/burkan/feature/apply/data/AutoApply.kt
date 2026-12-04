@@ -214,6 +214,15 @@ class AutoApply(
         storage.set(storage.state.first().copy(systemUiAtNextLock = false))
     }
 
+    /**
+     * Apply after restart turned on or off, from Settings or from Home. Turned off, nothing is left waiting to run;
+     * turned on, it waits for the next restart.
+     */
+    suspend fun setEnabled(enabled: Boolean) {
+        settings.setApplyOnBoot(enabled)
+        if (!enabled) stopWaiting()
+    }
+
     /** Stops waiting: the user turned the automatic apply off, or setup starts again. */
     suspend fun stopWaiting() = changing.withLock { forget() }
 

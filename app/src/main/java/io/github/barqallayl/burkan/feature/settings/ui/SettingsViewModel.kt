@@ -93,11 +93,7 @@ class SettingsViewModel(
         appearance,
     )
 
-    fun setApplyOnBoot(enabled: Boolean) = intent {
-        settings.setApplyOnBoot(enabled)
-        // Turned off, nothing should still be waiting to run.
-        if (!enabled) autoApply.stopWaiting()
-    }
+    fun setApplyOnBoot(enabled: Boolean) = intent { autoApply.setEnabled(enabled) }
 
     fun setTurnOffWirelessDebugging(enabled: Boolean) =
         intent { settings.setTurnOffWirelessDebugging(enabled) }

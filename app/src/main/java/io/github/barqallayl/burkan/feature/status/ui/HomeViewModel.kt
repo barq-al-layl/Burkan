@@ -20,6 +20,7 @@ import io.github.barqallayl.burkan.core.store.UserSettings
 import io.github.barqallayl.burkan.feature.apply.ApplyLauncher
 import io.github.barqallayl.burkan.feature.apply.data.ApplyController
 import io.github.barqallayl.burkan.feature.apply.data.ApplyRunState
+import io.github.barqallayl.burkan.feature.apply.data.AutoApply
 import io.github.barqallayl.burkan.feature.apply.data.AutoApplyStorage
 import io.github.barqallayl.burkan.feature.apply.data.RunPhase
 import io.github.barqallayl.burkan.feature.apply.model.ApplyKind
@@ -112,6 +113,7 @@ class HomeViewModel(
     private val launcher: ApplyLauncher,
     private val runLog: RunLogStore,
     private val autoApply: AutoApplyStorage,
+    private val applyAfterRestart: AutoApply,
     private val settings: SettingsStore,
     private val clock: Clock,
     private val icons: AppIcons,
@@ -342,6 +344,9 @@ class HomeViewModel(
     fun openLog() = intent { postSideEffect(HomeSideEffect.OpenLog) }
 
     fun openSettings() = intent { postSideEffect(HomeSideEffect.OpenSettings) }
+
+    /** Apply after restart, switched from Home as from Settings. */
+    fun setApplyOnBoot(enabled: Boolean) = intent { applyAfterRestart.setEnabled(enabled) }
 
     /** Never restart these apps, from the note about them in the Restart all apps sheet. */
     fun openExclusions() = intent {

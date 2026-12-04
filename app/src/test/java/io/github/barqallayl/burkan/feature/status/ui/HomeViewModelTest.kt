@@ -17,13 +17,17 @@ import io.github.barqallayl.burkan.core.store.SettingsStore
 import io.github.barqallayl.burkan.feature.apply.FakeAppIcons
 import io.github.barqallayl.burkan.feature.apply.FakeApplyLauncher
 import io.github.barqallayl.burkan.feature.apply.FakeAutoApplyStorage
+import io.github.barqallayl.burkan.feature.apply.FakeBootCount
 import io.github.barqallayl.burkan.feature.apply.FakeCapturedSettingsStorage
 import io.github.barqallayl.burkan.feature.apply.FakeDeviceSettings
 import io.github.barqallayl.burkan.feature.apply.FakeLockEvents
 import io.github.barqallayl.burkan.feature.apply.FakeRecentApps
+import io.github.barqallayl.burkan.feature.apply.FakeRunAlerts
 import io.github.barqallayl.burkan.feature.apply.FakeRunAnnouncer
 import io.github.barqallayl.burkan.feature.apply.FakeSystemUiRestarts
+import io.github.barqallayl.burkan.feature.apply.FakeWifiWatch
 import io.github.barqallayl.burkan.feature.apply.data.ApplyController
+import io.github.barqallayl.burkan.feature.apply.data.AutoApply
 import io.github.barqallayl.burkan.feature.apply.data.CapturedSettings
 import io.github.barqallayl.burkan.feature.apply.data.FixtureDevice
 import io.github.barqallayl.burkan.feature.apply.data.FixtureDevice.replyLikeFixtureDevice
@@ -51,6 +55,7 @@ import org.orbitmvi.orbit.test.Item
 import org.orbitmvi.orbit.test.OrbitScopedTestContextInternal
 import org.orbitmvi.orbit.test.testWithInternalState
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -94,6 +99,7 @@ class HomeViewModelTest {
     /** How many times the status was read. Each read of it starts by asking for the property. */
     private fun statusReads() = shell.lines.count { it == "getprop debug.hwui.renderer" }
     private val autoApply = FakeAutoApplyStorage()
+    private val wifiWatch = FakeWifiWatch()
 
     private fun TestScope.viewModel() = HomeViewModel(
         StatusRepository(access, installedApps, settings, wirelessDebugging, FixtureDevice.Self),
@@ -101,6 +107,17 @@ class HomeViewModelTest {
         launcher,
         RunLogStore(log, backgroundScope),
         autoApply,
+        AutoApply(
+            settings,
+            FakeDeviceStateStorage(),
+            autoApply,
+            wirelessDebugging,
+            wifiWatch,
+            launcher,
+            FakeRunAlerts(),
+            FakeLockEvents(),
+            FakeBootCount(),
+        ),
         SettingsStore(settings, FakeDeviceStateStorage(), backgroundScope),
         clock,
         FakeAppIcons(),
@@ -109,6 +126,35 @@ class HomeViewModelTest {
     private val notApplied = StatusState.Loaded(
         RendererStatus(Renderer.OpenGL, Renderer.OpenGL, Renderer.OpenGL, Renderer.OpenGL),
     )
+
+    @Test
+    fun `switching Apply after restart off from Home stores it and stops any wait`() = runTest {
+        autoApply.state.value = AutoApplyState(WaitReason.Wifi)
+        wifiWatch.watching = true
+
+        viewModel().testWithInternalState(this) {
+            containerHost.setApplyOnBoot(false).join()
+            cancelAndIgnoreRemainingItems()
+        }
+
+        assertFalse(settings.applyOnBoot.value)
+        assertEquals(AutoApplyState(), autoApply.state.value)
+        assertFalse(wifiWatch.watching)
+    }
+
+    @Test
+    fun `switching it back on from Home only stores it`() = runTest {
+        settings.applyOnBoot.value = false
+        autoApply.state.value = AutoApplyState(WaitReason.Wifi)
+
+        viewModel().testWithInternalState(this) {
+            containerHost.setApplyOnBoot(true).join()
+            cancelAndIgnoreRemainingItems()
+        }
+
+        assertTrue(settings.applyOnBoot.value)
+        assertEquals(AutoApplyState(WaitReason.Wifi), autoApply.state.value)
+    }
 
     @Test
     fun `opening Home puts back the settings a run left changed when the app died under it`() = runTest {

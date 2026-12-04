@@ -67,6 +67,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SplitButtonDefaults
 import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
@@ -100,10 +101,14 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -297,6 +302,7 @@ fun HomeScreen() {
             onDismissRun = viewModel::dismissRun,
             onOpenLog = viewModel::openLog,
             onOpenSettings = viewModel::openSettings,
+            onApplyOnBoot = viewModel::setApplyOnBoot,
             onOpenDeveloperOptions = viewModel::openDeveloperOptions,
             onChooseKeyboard = viewModel::chooseKeyboard,
         ),
@@ -326,6 +332,7 @@ private class HomeActions(
     val onDismissRun: () -> Unit = {},
     val onOpenLog: () -> Unit = {},
     val onOpenSettings: () -> Unit = {},
+    val onApplyOnBoot: (Boolean) -> Unit = {},
     val onOpenDeveloperOptions: () -> Unit = {},
     val onChooseKeyboard: () -> Unit = {},
 )
@@ -2152,7 +2159,7 @@ private fun PairingLapseNotice(onOpenDeveloperOptions: () -> Unit) {
 
 /**
  * What stands behind the status, as one group: the newest run, which opens the log, and whether Vulkan is applied
- * by itself after a restart, which opens Settings.
+ * by itself after a restart, which Material switches here and One UI opens Settings for.
  */
 @Composable
 private fun Details(state: HomeState, zone: ZoneId, actions: HomeActions, showError: Boolean) {
@@ -2183,26 +2190,7 @@ private fun Details(state: HomeState, zone: ZoneId, actions: HomeActions, showEr
                 leading = { BurkanIconBadge(MaterialSymbols.Outlined.Power_settings_new) },
             )
         } else if (applyOnBoot != null) {
-            BurkanSegmentItem(
-                index = 1,
-                count = count,
-                headline = stringResource(R.string.settings_apply_on_boot),
-                supporting = stringResource(
-                    if (applyOnBoot) R.string.home_after_restart_on_text else R.string.home_after_restart_off_text,
-                ),
-                onClick = actions.onOpenSettings,
-                leading = { BurkanIconBadge(MaterialSymbols.Outlined.Power_settings_new) },
-                // A state, not a control: Material writes it as the row's trailing text.
-                trailing = {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        TrailingText(stringResource(if (applyOnBoot) R.string.value_on else R.string.value_off))
-                        Icon(BurkanIcons.Next, contentDescription = null)
-                    }
-                },
-            )
+            ApplyOnBootSwitch(applyOnBoot, count, actions.onApplyOnBoot)
         }
         if (revertRow) {
             BurkanSegmentItem(
@@ -2216,6 +2204,44 @@ private fun Details(state: HomeState, zone: ZoneId, actions: HomeActions, showEr
             )
         }
     }
+}
+
+/**
+ * Whether Vulkan is applied by itself after a restart, as a switch, in the Material style: the row flips it, as
+ * Settings' own switch does, and says under its name what being on or off means.
+ */
+@Composable
+private fun ApplyOnBootSwitch(checked: Boolean, count: Int, onCheckedChange: (Boolean) -> Unit) {
+    val haptics = LocalHapticFeedback.current
+    BurkanSegmentItem(
+        index = 1,
+        count = count,
+        headline = stringResource(R.string.settings_apply_on_boot),
+        supporting = stringResource(
+            if (checked) R.string.home_after_restart_on_text else R.string.home_after_restart_off_text,
+        ),
+        // A setting that is on is not a selected row: only the switch shows it. The row still reads as a switch.
+        modifier = Modifier.semantics(mergeDescendants = true) {
+            role = Role.Switch
+            toggleableState = ToggleableState(checked)
+        },
+        onClick = {
+            haptics.performHapticFeedback(if (checked) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn)
+            onCheckedChange(!checked)
+        },
+        leading = { BurkanIconBadge(MaterialSymbols.Outlined.Power_settings_new) },
+        trailing = {
+            Switch(
+                checked = checked,
+                onCheckedChange = null,
+                thumbContent = {
+                    if (checked) {
+                        Icon(MaterialSymbols.Outlined.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                    }
+                },
+            )
+        },
+    )
 }
 
 /**
