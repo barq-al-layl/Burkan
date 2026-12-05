@@ -259,7 +259,7 @@ Four groups: Applying, Connection, Appearance and About.
   default that draws the dark theme on black for the S23's OLED screen; it can be used only while the app is dark.
   In One UI the dark theme is chosen in a sheet, and its dark theme is black already. A Samsung phone starts in One
   UI.
-  A change applies at once, in a circle that spreads from the tap across the screen and the sheet alike, and leaves
+  A change applies at once, wiped down the screen and the sheet alike on one level line, and leaves
   the user on the screen they were on. The options and defaults are in `CONTRIBUTING.md`.
 - **About**: Report a problem, Source code (on GitHub), the app's licence (Apache-2.0), the libraries' licences on
   their own screen (`LicencesRoute`), and the version last. That list is generated at build time from the

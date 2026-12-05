@@ -255,13 +255,13 @@ checks.
 - [ ] Every screen at the largest text size, and in the light theme.
 - [x] Changing the style in Settings changes it in place. (It used to throw the user back to Home; fixed and
       seen working since.)
-- [x] Tapping a colour in its sheet, in the Material style: the row draws no ripple and stays as it was, the new
-      look spreads from the tap, and the row's mark turns on inside the circle. (Seen frame by frame on an S23,
-      10 Oct 2026. The circle shows about an eighth of a second after the touch; there used to be a fixed wait
-      of 120 ms on top of that, for the ripple and the mark to settle. What is left is the setting being saved.)
-- [x] The same for a style in the Material style, and for a theme and a colour in the One UI style: each change
-      spreads from the tap, with the sheet changing in the same circle. (Seen on an S23 with the 1.1.0 release
-      build, 11 Oct 2026; the change of style frame by frame.)
+- [ ] Tapping a dark theme button in the Material style: the button draws no ripple and stays as it was, the new
+      look wipes down from the top of the screen, and the button turns on as the line passes it. (The circle the
+      wipe replaced was seen frame by frame on an S23, 10 Oct 2026, showing about an eighth of a second after the
+      touch. The wipe has not been seen on a phone.)
+- [ ] The same for a style in the Material style, and for a theme in the One UI style: each change wipes down the
+      screen, with the sheet changing on the same line, last, as the line reaches it. (The circle was seen so on
+      an S23 with the 1.1.0 release build, 11 Oct 2026; not the wipe.)
 - [ ] The row already chosen still ripples.
 - [ ] With no font of its own, the Material style is in the phone's font, whichever the user has chosen in the
       phone's settings, and the log's steps and the crash report are in the phone's fixed-width font, with their
@@ -299,9 +299,9 @@ checks.
 - [ ] One UI's floating buttons in the light theme, barely scrolled and well scrolled: a light disc with a soft
       shadow around it, and nothing grey behind the icon. (Seen on an S23, 11 Oct 2026, which makes this one
       done for the light theme; the dark theme was not looked at again after the shadow was moved outside.)
-- [x] Tapping one colour and then another straight away: the second circle starts from the second tap, inside
-      the first, which is pictured as far as it had got. (Seen frame by frame on an S23, Material style, with
-      150 ms between the taps. The order of events is covered by `ThemeRevealTest`.)
+- [ ] Tapping one theme and then another straight away: the second wipe starts again from the top, over the
+      first, which is pictured as far as it had got. (The circle did so on an S23, 150 ms between the taps. The
+      order of events is covered by `ThemeRevealTest`; the wipe has not been seen on a phone.)
 - [x] Going from Home to Settings in the Material style: the old screen fades out, then the new one fades in
       while it slides a short way. (Seen frame by frame on an S23.)
 - [ ] The same in a right-to-left language: the slide runs the other way, in both styles. (Not seen on a device.)
@@ -357,7 +357,7 @@ checks.
 - [x] In One UI the bar's round buttons and the floating search are glass: what scrolls under them shows through
       blurred. (On an S23, on Home and the exclusions list.)
 - [ ] In the Material style: a bottom sheet is as wide as the screen and docked to its bottom edge, its content
-      clear of the navigation bar, and it still joins the circle a change of theme spreads in. (Seen only in
+      clear of the navigation bar, and it still changes on the wipe's line with the screen. (Seen only in
       previews, which draw a sheet without its window.)
 
 - [ ] Settings shows four groups (Applying, Connection, Appearance, About); at the largest text size, Connection's

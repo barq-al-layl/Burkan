@@ -31,7 +31,6 @@ import io.github.barqallayl.burkan.designsystem.component.glassBackdrop
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 import io.github.barqallayl.burkan.designsystem.ThemeReveal
 import io.github.barqallayl.burkan.designsystem.isDark
-import io.github.barqallayl.burkan.designsystem.recordsRevealOrigin
 import org.orbitmvi.orbit.compose.collectAsState
 
 /**
@@ -49,7 +48,7 @@ fun App(viewModelFactory: MetroViewModelFactory, onThemeChange: (isDark: Boolean
         val isDarkTheme = appearance.themeMode.isDark()
         // The system bars' icons are the activity's to colour, and it only knows the system's own theme.
         LaunchedEffect(isDarkTheme) { onThemeChange(isDarkTheme) }
-        // The colours and the style change in a circle spreading from the tap.
+        // The theme and the style change in a wipe down the screen.
         ThemeReveal(
             ThemeColors(
                 isDarkTheme,
@@ -65,11 +64,7 @@ fun App(viewModelFactory: MetroViewModelFactory, onThemeChange: (isDark: Boolean
                 // A sheet or a dialog frosts the screens behind it for as long as it is open.
                 val backdrop = remember { GlassBackdrop() }
                 CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
-                    Surface(
-                        modifier = Modifier
-                            .recordsRevealOrigin()
-                            .glassBackdrop(backdrop),
-                    ) {
+                    Surface(modifier = Modifier.glassBackdrop(backdrop)) {
                         AppNavigation(opening)
                     }
                 }

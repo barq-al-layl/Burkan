@@ -453,9 +453,10 @@ Metro, one graph:
 
   `SettingsStorage.appearance()` combines their flows into one `Appearance`; `App.kt` collects it through
   `AppViewModel` and passes the values to `BurkanTheme`. The scheme is always generated from one blue in
-  Material's tonal spot palette, under its 2026 colour spec. A change of theme or style is revealed in a circle growing from where the user tapped
-  (`ThemeReveal`); a sheet, being a window of its own, joins the same circle as a `RevealParticipant`. `App` reports whether the
-  app is dark through `onThemeChange`, and `MainActivity` colours the system bars' icons to match. Defaults live
+  Material's tonal spot palette, under its 2026 colour spec. A change of theme or style is wiped down the screen,
+  a level line running from the top edge to the bottom with the new look above it (`ThemeReveal`); a sheet, being
+  a window of its own, changes on the same line as a `RevealParticipant`. `App` reports whether the app is dark
+  through `onThemeChange`, and `MainActivity` colours the system bars' icons to match. Defaults live
   in one `Defaults` object in the storage class, so a preview and a fresh install agree.
 - **A list row is `BurkanSegmentItem`**, Material's segmented list item: a pressed row and a selected or ticked one
   change shape as well as colour. A setting that is switched on is not a selected row; only its switch shows it.
@@ -465,7 +466,7 @@ Metro, one graph:
   sheet's content inside `BurkanSheetPreview`, so it is on the sheet's own colour.
   One option out of several is a `BurkanChoiceList` of radio segments and applies at once with the sheet left
   open, so a theme can be compared in place; the style's sheet closes as a style is chosen, since the sheet
-  changes with it, and the new style spreads from the tap once the sheet has gone.
+  changes with it, and the new style wipes down the screen once the sheet has gone.
 - **A row that removes or forgets something** (Redo setup) has its name and icon in the error colour in the
   Material style, its line under them in the quiet colour, and asks in `BurkanConfirm` with `destructive`.
 - **A filter over a list is `BurkanFilterRow`**, one option at a time with its count: Material's connected toggle

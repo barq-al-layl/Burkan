@@ -64,7 +64,7 @@ class ThemeRevealTest {
         rule.mainClock.advanceTimeByFrame()
     }
 
-    private fun radius(): Float = checkNotNull(scene).radius()
+    private fun progress(): Float = checkNotNull(scene).progress()
 
     private companion object {
         const val FRAME_MILLIS = 16L
@@ -97,18 +97,18 @@ class ThemeRevealTest {
         target = "second"
         pass(200)
         assertEquals("second", shown.last())
-        val firstReveal = radius()
+        val firstReveal = progress()
         assertTrue(firstReveal > 0f, "the first reveal has not begun")
 
         target = "third"
         pass(48)
-        val afterTheTap = radius()
+        val afterTheTap = progress()
         pass(48)
 
-        // The new look is shown already, in a circle of its own that starts small and is growing.
+        // The new look is shown already, in a wipe of its own that starts again from the top and is coming down.
         assertEquals(listOf("first", "second", "third"), shown)
         assertTrue(afterTheTap < firstReveal, "the second reveal began at $afterTheTap, where the first had got to")
-        assertTrue(radius() > afterTheTap, "the second reveal stood still at ${radius()}")
+        assertTrue(progress() > afterTheTap, "the second reveal stood still at ${progress()}")
     }
 
     @Test
