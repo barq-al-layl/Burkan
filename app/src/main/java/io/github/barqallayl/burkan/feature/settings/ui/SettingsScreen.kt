@@ -82,6 +82,7 @@ import io.github.barqallayl.burkan.designsystem.component.clickLabel
 import io.github.barqallayl.burkan.designsystem.component.BurkanSheetPreview
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegment
 import io.github.barqallayl.burkan.designsystem.component.BurkanFilterRow
+import io.github.barqallayl.burkan.designsystem.component.FilterFit
 import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
 import io.github.barqallayl.burkan.designsystem.component.GroupGap
 import io.github.barqallayl.burkan.designsystem.component.OneUiSwitch
@@ -368,6 +369,7 @@ private fun AppearanceItems(appearance: Appearance, actions: SettingsActions) {
                 icon = { it.icon },
                 modifier = Modifier.padding(horizontal = InlineChoicePadding),
                 onContainer = true,
+                fit = FilterFit.Shrink,
             )
         }
     }
@@ -766,6 +768,15 @@ private fun SettingsAppearancePreview() = AppearancePreview(sampleAppearance())
 private fun SettingsAppearanceDarkPreview() {
     BurkanPreviewTheme(themeMode = ThemeMode.Dark) {
         AppearancePreview(sampleAppearance().copy(themeMode = ThemeMode.Dark))
+    }
+}
+
+/** At one and a half times the text size the dark theme is still one row: its labels get smaller to fit. */
+@BurkanPreview
+@Composable
+private fun SettingsAppearanceLargeTextPreview() {
+    BurkanPreviewTheme(fontScale = 1.5f) {
+        AppearancePreview(sampleAppearance())
     }
 }
 

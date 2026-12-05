@@ -138,7 +138,7 @@
     <string name="licences_empty_text">This build has no list of libraries. The source code has one.</string>
     <string name="licences_failed_title">Licences could not be shown</string>
     <string name="dialog_cancel">Cancel</string>
-    <string name="theme_follow_system">Follow system</string>
+    <string name="theme_follow_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="exclusions_title">Never restart these apps</string>

@@ -3,7 +3,11 @@ package io.github.barqallayl.burkan.designsystem.component
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -21,16 +25,23 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.outlined.Check
 import io.github.barqallayl.burkan.designsystem.AppStyle
@@ -45,6 +56,9 @@ import io.github.barqallayl.burkan.designsystem.LocalAppStyle
  * edge and scroll, so no label is cut and no group is half off the screen. One UI keeps its row of chips. Either way
  * the row runs to the screen's edges, so it scrolls under them rather than stopping at the margin.
  *
+ * A short choice of settings that reads as one control passes [FilterFit.Shrink], and stays a bar of buttons
+ * whatever the width: see [FilterFit].
+ *
  * An option's [icon], when there is one, goes ahead of its label. On a chip the tick of the chosen one takes its place.
  * A row inside a container sets [onContainer], so Material's unchosen buttons take a tone that stands out from it.
  */
@@ -57,6 +71,7 @@ fun <T> BurkanFilterRow(
     modifier: Modifier = Modifier,
     icon: ((T) -> ImageVector)? = null,
     onContainer: Boolean = false,
+    fit: FilterFit = FilterFit.Wrap,
 ) {
     if (LocalAppStyle.current == AppStyle.OneUi) {
         ChipRow(options, selected, onSelect, label, icon, modifier)
@@ -64,6 +79,47 @@ fun <T> BurkanFilterRow(
     }
     val margin = ScreenMargin
     val gap = ButtonGroupDefaults.ConnectedSpaceBetween
+    if (fit == FilterFit.Shrink) {
+        BoxWithConstraints(
+            modifier
+                .bleedsToScreenEdges()
+                .padding(horizontal = margin),
+        ) {
+            // Material's padding above and below, and less at the sides, as its compact buttons have, so that a
+            // label has room at a large text size before it has to get smaller.
+            val material =
+                ToggleButtonDefaults.contentPaddingFor(ToggleButtonDefaults.size, hasStartIcon = icon != null)
+            val padding = PaddingValues(
+                horizontal = SHRINK_SIDE_PADDING.dp,
+                vertical = material.calculateTopPadding(),
+            )
+            // What of a button's equal share is not its label: the padding, and the icon with its gap.
+            val direction = LocalLayoutDirection.current
+            val sides = padding.calculateStartPadding(direction) + padding.calculateEndPadding(direction)
+            val iconRoom = if (icon != null) ToggleButtonDefaults.IconSize + ToggleButtonDefaults.IconSpacing else 0.dp
+            val share = (maxWidth - gap * (options.size - 1)) / options.size
+            val labels = options.map { label(it) }
+            // The icons go first, as the label says what the button is and the icon only echoes it; the labels get
+            // smaller only when they do not fit even without them.
+            val fullSize = MaterialTheme.typography.labelLarge.fontSize
+            val keepsIcons = icon != null && sharedLabelSize(labels, share - sides - iconRoom) == fullSize
+            val labelSize = if (keepsIcons) fullSize else sharedLabelSize(labels, share - sides)
+            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                ConnectedButtons(
+                    options,
+                    selected,
+                    onSelect,
+                    label,
+                    icon.takeIf { keepsIcons },
+                    onContainer,
+                    modifier = Modifier.weight(1f),
+                    labelSize = labelSize,
+                    contentPadding = padding,
+                )
+            }
+        }
+        return
+    }
     val buttons = @Composable { ConnectedButtons(options, selected, onSelect, label, icon, onContainer) }
     SubcomposeLayout(modifier.bleedsToScreenEdges()) { constraints ->
         val room = (constraints.maxWidth - margin.roundToPx() * 2).coerceAtLeast(0)
@@ -84,6 +140,22 @@ fun <T> BurkanFilterRow(
     }
 }
 
+/** How a [BurkanFilterRow] in the Material style meets a width its buttons do not fit in. */
+enum class FilterFit {
+    /**
+     * It becomes a row of chips that scrolls sideways, every label whole: for a filter over a list, whose labels
+     * carry counts and can run long.
+     */
+    Wrap,
+
+    /**
+     * It stays one bar of buttons sharing the width equally. When the labels do not fit, the buttons drop their
+     * icons first, then the labels get smaller together until the longest fits its button, down to
+     * [MIN_LABEL_SIZE], then end in an ellipsis: for a short choice of settings, which reads as one control.
+     */
+    Shrink,
+}
+
 /** What [BurkanFilterRow] composes in the Material style: a probe to measure, then one of two forms. */
 private enum class FilterForm { Probe, Group, Chips }
 
@@ -94,7 +166,11 @@ private enum class FilterForm { Probe, Group, Chips }
 fun fitsAsConnectedGroup(widths: List<Int>, gap: Int, room: Int): Boolean =
     widths.sum() + gap * (widths.size - 1).coerceAtLeast(0) <= room
 
-/** The options as Material's connected toggle buttons, the chosen one checked. */
+/**
+ * The options as Material's connected toggle buttons, the chosen one checked. Each button takes [modifier], and
+ * its label is set at [labelSize] and its content inside [contentPadding] when they are given, in place of
+ * Material's own.
+ */
 @Composable
 private fun <T> ConnectedButtons(
     options: List<T>,
@@ -103,6 +179,9 @@ private fun <T> ConnectedButtons(
     label: @Composable (T) -> String,
     icon: ((T) -> ImageVector)?,
     onContainer: Boolean,
+    modifier: Modifier = Modifier,
+    labelSize: TextUnit = TextUnit.Unspecified,
+    contentPadding: PaddingValues? = null,
 ) {
     // Material's unchosen button is the surface container's tone, which is the tone of a container it sits in.
     val colors = if (onContainer) {
@@ -119,14 +198,46 @@ private fun <T> ConnectedButtons(
                 options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                 else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
             },
-            modifier = Modifier.semantics { role = Role.RadioButton },
+            modifier = modifier.semantics { role = Role.RadioButton },
             icon = icon?.let { symbol -> { Icon(symbol(option), contentDescription = null) } },
             colors = colors,
+            contentPadding = contentPadding
+                ?: ToggleButtonDefaults.contentPaddingFor(ToggleButtonDefaults.size, hasStartIcon = icon != null),
         ) {
-            Text(label(option), maxLines = 1)
+            Text(label(option), fontSize = labelSize, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
+
+/**
+ * The size, in steps of [LABEL_SIZE_STEP], at which the longest of [labels] fits in [room]: the buttons' own label
+ * size when it fits, and never below [MIN_LABEL_SIZE]. One size for all, so that the bar reads as one control
+ * rather than one button set smaller than the rest.
+ */
+@Composable
+private fun sharedLabelSize(labels: List<String>, room: Dp): TextUnit {
+    val style = MaterialTheme.typography.labelLarge
+    val measurer = rememberTextMeasurer()
+    val roomPx = with(LocalDensity.current) { room.roundToPx() }
+    return remember(labels, roomPx, style, measurer) {
+        fun fits(size: Float) = labels.all { text ->
+            measurer.measure(text, style.copy(fontSize = size.sp), maxLines = 1, softWrap = false).size.width <= roomPx
+        }
+
+        var size = style.fontSize.value
+        while (size > MIN_LABEL_SIZE && !fits(size)) size -= LABEL_SIZE_STEP
+        size.coerceAtLeast(MIN_LABEL_SIZE).sp
+    }
+}
+
+/** The smallest a shrinking label gets, in sp, before it ends in an ellipsis: Material's smallest label. */
+private const val MIN_LABEL_SIZE = 11f
+
+/** A shrinking bar's padding either side of a button's content, in dp: Material's for a compact button. */
+private const val SHRINK_SIDE_PADDING = 12
+
+/** How much smaller a shrinking label gets at a time, in sp. */
+private const val LABEL_SIZE_STEP = 0.5f
 
 /**
  * The options as a row of filter chips that scrolls sideways, from the screen's margin. One UI's are round and filled

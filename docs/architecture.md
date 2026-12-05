@@ -255,12 +255,11 @@ Four groups: Applying, Connection, Appearance and About.
     pairing; with Shizuku there is none, and the row and the confirmation say so.
 - **Appearance**: style (Material or One UI) and dark theme. The app is drawn from one blue in both styles,
   whatever the wallpaper, and in Material's tonal spot palette. The style is chosen in a bottom sheet. In the
-  Material style the dark theme is a row of buttons in the group itself, followed by Pure black, a switch on by
-  default that draws the dark theme on black for the S23's OLED screen; it can be used only while the app is dark.
-  In One UI the dark theme is chosen in a sheet, and its dark theme is black already. A Samsung phone starts in One
-  UI.
-  A change applies at once, wiped down the screen and the sheet alike on one level line, and leaves
-  the user on the screen they were on. The options and defaults are in `CONTRIBUTING.md`.
+  Material style the dark theme is one row of buttons in the group itself, at any text size, followed by Pure
+  black, a switch on by default that draws the dark theme on black for the S23's OLED screen; it can be used only
+  while the app is dark. In One UI the dark theme is chosen in a sheet, and its dark theme is black already. A
+  Samsung phone starts in One UI. A change applies at once, wiped down the screen and the sheet alike on one level
+  line, and leaves the user on the screen they were on. The options and defaults are in `CONTRIBUTING.md`.
 - **About**: Report a problem, Source code (on GitHub), the app's licence (Apache-2.0), the libraries' licences on
   their own screen (`LicencesRoute`), and the version last. That list is generated at build time from the
   dependencies (AboutLibraries) and read from the app's resources: no network at run time. Each licence is named by

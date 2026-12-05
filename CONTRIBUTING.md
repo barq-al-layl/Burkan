@@ -446,7 +446,7 @@ Metro, one graph:
   | Preference | Options | Default |
   |---|---|---|
   | Style | Material, One UI | One UI on a Samsung phone, Material elsewhere |
-  | Dark theme | Follow system, light, dark | Follow system |
+  | Dark theme | System, light, dark | System |
   | Pure black (Material only, under Dark theme) | On, off | On |
 
   The size of text is the phone's own setting, and the app does not change it.
@@ -470,8 +470,11 @@ Metro, one graph:
 - **A row that removes or forgets something** (Redo setup) has its name and icon in the error colour in the
   Material style, its line under them in the quiet colour, and asks in `BurkanConfirm` with `destructive`.
 - **A filter over a list is `BurkanFilterRow`**, one option at a time with its count: Material's connected toggle
-  buttons in the Material style, sharing the width while they fit and scrolling sideways once they do not, and
-  chips in One UI. A list with nothing in it shows no filter.
+  buttons in the Material style, sharing the width while they fit and turning into chips that scroll sideways once
+  they do not, and chips in One UI. A list with nothing in it shows no filter. A short choice of settings, the dark
+  theme, takes `FilterFit.Shrink`: it stays one bar of buttons sharing the width at any text size. When the labels
+  do not fit, the buttons drop their icons first, then the labels get smaller together until the longest fits, down
+  to 11 sp.
 - **One font is bundled, and none is downloaded.** The Material style is set in Google Sans Flex, Material 3
   Expressive's own face, carried as one variable file in `res/font` and set at each weight the scale asks for
   (`designsystem/Typography.kt`): display and the larger headlines bold, titles semibold, labels medium, body

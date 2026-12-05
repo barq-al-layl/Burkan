@@ -253,6 +253,10 @@ checks.
       system's App info, where it sits correctly inside Samsung's icon shape.)
 - [x] Every screen in the dark theme on the phone itself, in the One UI style.
 - [ ] Every screen at the largest text size, and in the light theme.
+- [ ] In the Material style at font scales 1.3 and 1.5, the dark theme bar keeps "System", "Light" and "Dark" whole:
+      the icons go first, then the labels get smaller. (On an S23 at both scales, 5 Dec 2026, the labels shrank
+      with their icons kept and "System" was cut to "Syst…". With the icons going first, all three were whole at
+      full size at both scales on the Android 14 emulator set to the S23's 360 dp width, 5 Dec 2026.)
 - [x] Changing the style in Settings changes it in place. (It used to throw the user back to Home; fixed and
       seen working since.)
 - [ ] Tapping a dark theme button in the Material style: the button draws no ripple and stays as it was, the new
