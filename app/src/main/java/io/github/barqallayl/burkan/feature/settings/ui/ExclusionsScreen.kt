@@ -67,8 +67,8 @@ import io.github.barqallayl.burkan.designsystem.component.BurkanFilterRowSkeleto
 import io.github.barqallayl.burkan.designsystem.component.BurkanFloatingSearch
 import io.github.barqallayl.burkan.designsystem.component.BurkanIconBadge
 import io.github.barqallayl.burkan.designsystem.component.BurkanMessage
-import io.github.barqallayl.burkan.designsystem.component.BurkanSearchField
-import io.github.barqallayl.burkan.designsystem.component.BurkanSearchHeader
+import io.github.barqallayl.burkan.designsystem.component.BurkanListTitle
+import io.github.barqallayl.burkan.designsystem.component.BurkanSearchAppBar
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegment
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegmentItem
 import io.github.barqallayl.burkan.designsystem.component.BurkanSkeletonItem
@@ -156,8 +156,9 @@ private fun ExclusionsContent(
     // While the apps are read, the search is already there and the filters are in their place, so nothing moves when
     // the apps arrive. In Material, a list with no apps in it has nothing to search or filter, and shows neither.
     val searches = loading || (loaded != null && (oneUi || loaded.apps.isNotEmpty()))
-    // Material's search and filters stay by the bar, going as the list is scrolled on and back on the first scroll
-    // the other way. One UI's filters are part of the list, and its search floats over the foot of it.
+    // Material's search is the top bar, going as the list is scrolled on and back on the first scroll the other
+    // way, and the title heads the list. One UI's search floats over the foot of the list. In both the filters are
+    // part of the list.
     val header = searches && !oneUi
     val headerScroll = rememberSearchHeaderScroll(listState)
     val searchBlock: @Composable () -> Unit = {
@@ -168,30 +169,25 @@ private fun ExclusionsContent(
         }
     }
     Scaffold(
-        modifier = Modifier
-            .topBarScroll(appBar)
-            .then(if (header) Modifier.searchHeaderScroll(headerScroll) else Modifier),
+        modifier = if (header) Modifier.searchHeaderScroll(headerScroll) else Modifier.topBarScroll(appBar),
         topBar = {
-            Column {
+            if (header) {
+                BurkanSearchAppBar(
+                    query = query,
+                    onSearch = onSearch,
+                    placeholder = stringResource(R.string.exclusions_search),
+                    clearLabel = stringResource(R.string.search_clear),
+                    onBack = onBack,
+                    scroll = headerScroll,
+                    appBar = appBar,
+                )
+            } else {
                 BurkanTopBar(
                     onBack = onBack,
                     appBar = appBar,
                     contentScroll = { listState.scrolledPx() },
                     title = stringResource(R.string.exclusions_title),
                 )
-                if (header) {
-                    BurkanSearchHeader(headerScroll, appBar) {
-                        Column(
-                            Modifier
-                                .readableWidth()
-                                .padding(horizontal = ScreenMargin)
-                                .padding(top = SegmentGap, bottom = 8.dp),
-                        ) {
-                            SearchField(query, onSearch)
-                            searchBlock()
-                        }
-                    }
-                }
             }
         },
     ) { innerPadding ->
@@ -226,6 +222,7 @@ private fun ExclusionsContent(
                 // In One UI the list runs under the bar: this keeps its start below it, and measures the scroll for it.
                 if (oneUi && barInset > 0.dp) item(key = "bar") { Spacer(Modifier.height(barInset)) }
                 val narrowed = query.isNotBlank() || filter != AppFilter.All
+                if (header) item(key = "title") { BurkanListTitle(stringResource(R.string.exclusions_title)) }
                 item {
                     // What the screen is for, in a card of its own ahead of the list.
                     BurkanSegment(
@@ -246,7 +243,7 @@ private fun ExclusionsContent(
                         }
                     }
                 }
-                if (searches && oneUi) {
+                if (searches) {
                     item(key = "search") {
                         Column(modifier = Modifier.padding(bottom = 8.dp)) { searchBlock() }
                     }
@@ -477,17 +474,6 @@ private val AppFilter.label: Int
         AppFilter.User -> R.string.exclusions_filter_user
         AppFilter.System -> R.string.exclusions_filter_system
     }
-
-/** Searches the apps by name or package name. */
-@Composable
-private fun SearchField(query: String, onSearch: (String) -> Unit) {
-    BurkanSearchField(
-        query = query,
-        onSearch = onSearch,
-        placeholder = stringResource(R.string.exclusions_search),
-        clearLabel = stringResource(R.string.search_clear),
-    )
-}
 
 @Composable
 private fun AppItem(

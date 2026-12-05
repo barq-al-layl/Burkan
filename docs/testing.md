@@ -465,6 +465,10 @@ checks.
       the search, the filter bar and app-shaped rows breathing until the apps arrive in their place, with nothing
       moving; TalkBack reads "Listing installed apps…" once. The licences open the same way, if their read is slow
       enough to see.
+- [ ] In the Material style, Never restart these apps and the licences: the search is the top bar, glass over the
+      list; typing filters the list as it is typed, with the keyboard up; the bar goes as the list is scrolled on
+      and comes back on the first scroll up, the glass over the status bar staying; the title heads the list and
+      is a heading for TalkBack. In light, dark and pure black. (Previews only.)
 - [ ] Moving between screens slides and fades on the shared X axis with no flash of the background, and the
       predictive back gesture follows the same motion.
 
