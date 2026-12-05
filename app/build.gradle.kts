@@ -242,6 +242,7 @@ dependencies {
     implementation(libs.arrow.core)
     implementation(libs.bouncycastle.pkix)
     implementation(libs.composeIcons.materialSymbols.outlined)
+    implementation(libs.composeIcons.materialSymbols.outlinedFilled)
     implementation(libs.conscrypt.android)
     implementation(libs.kermit)
     implementation(libs.kotlinx.serialization.json)

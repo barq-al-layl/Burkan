@@ -57,6 +57,7 @@ arrow-core = { module = "io.arrow-kt:arrow-core", version.ref = "arrow" }
 bouncycastle-pkix = { module = "org.bouncycastle:bcpkix-jdk15to18", version.ref = "bouncycastle" }
 composable-preview-scanner-android = { module = "io.github.sergio-sastre.ComposablePreviewScanner:android", version.ref = "composablePreviewScanner" }
 composeIcons-materialSymbols-outlined = { module = "com.composables:icons-material-symbols-outlined-cmp", version.ref = "composeIcons" }
+composeIcons-materialSymbols-outlinedFilled = { module = "com.composables:icons-material-symbols-outlined-filled-cmp", version.ref = "composeIcons" }
 conscrypt-android = { module = "org.conscrypt:conscrypt-android", version.ref = "conscrypt" }
 haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
 haze-blur = { module = "dev.chrisbanes.haze:haze-blur", version.ref = "haze" }

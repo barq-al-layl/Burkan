@@ -148,6 +148,8 @@ import com.composables.icons.materialsymbols.outlined.Settings
 import com.composables.icons.materialsymbols.outlined.Verified_user
 import com.composables.icons.materialsymbols.outlined.Warning
 import com.composables.icons.materialsymbols.outlined.Web_asset
+import com.composables.icons.materialsymbols.outlinedfilled.History
+import com.composables.icons.materialsymbols.outlinedfilled.Settings
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import io.github.barqallayl.burkan.R
 import io.github.barqallayl.burkan.core.model.AppError
@@ -384,13 +386,14 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
                 contentScroll = { scrollState.value },
                 title = stringResource(R.string.app_name),
                 actions = {
+                    // Filled, as a bar's actions are when they stand alone at the top of an app's first screen.
                     BurkanIconButton(
-                        icon = MaterialSymbols.Outlined.History,
+                        icon = MaterialSymbols.OutlinedFilled.History,
                         label = stringResource(R.string.home_open_log),
                         onClick = actions.onOpenLog,
                     )
                     BurkanIconButton(
-                        icon = MaterialSymbols.Outlined.Settings,
+                        icon = MaterialSymbols.OutlinedFilled.Settings,
                         label = stringResource(R.string.home_open_settings),
                         onClick = actions.onOpenSettings,
                     )
