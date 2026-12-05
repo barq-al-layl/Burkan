@@ -33,7 +33,7 @@ Burkan does it on the phone. It pairs once with the phone's own Wireless Debuggi
 
 <div align="center">
 
-### One UI *(default on Samsung)*
+### One UI
 <p align="center">
   <img src="app/src/test/screenshots/io.github.barqallayl.burkan.feature.status.ui.HomeScreenKt.HomeActiveOneUiDarkPreview.WITH_BACKGROUND.png" width="23%" alt="One UI Home Active" />
   <img src="app/src/test/screenshots/io.github.barqallayl.burkan.feature.status.ui.HomeScreenKt.HomeRunningOneUiDarkPreview.WITH_BACKGROUND.png" width="23%" alt="One UI Running State" />
@@ -41,7 +41,7 @@ Burkan does it on the phone. It pairs once with the phone's own Wireless Debuggi
   <img src="app/src/test/screenshots/io.github.barqallayl.burkan.feature.log.ui.LogScreenKt.LogExpandedOneUiDarkPreview.WITH_BACKGROUND.png" width="23%" alt="One UI Run Log" />
 </p>
 
-### Material 3 Expressive
+### Material 3 Expressive *(default)*
 <p align="center">
   <img src="app/src/test/screenshots/io.github.barqallayl.burkan.feature.status.ui.HomeScreenKt.HomeActiveDarkPreview.WITH_BACKGROUND.png" width="23%" alt="Material 3 Home Active" />
   <img src="app/src/test/screenshots/io.github.barqallayl.burkan.feature.status.ui.HomeScreenKt.HomeRunningDarkPreview.WITH_BACKGROUND.png" width="23%" alt="Material 3 Running State" />

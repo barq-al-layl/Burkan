@@ -39,6 +39,7 @@ import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 import io.github.barqallayl.burkan.designsystem.RevealParticipant
 import io.github.barqallayl.burkan.designsystem.emphasis
 import io.github.barqallayl.burkan.designsystem.heldUntilRevealed
+import io.github.barqallayl.burkan.designsystem.recordsRevealOrigin
 import kotlinx.coroutines.launch
 
 /**
@@ -49,8 +50,9 @@ import kotlinx.coroutines.launch
  * [content] is handed `hide`, which slides the sheet away and then runs what it is given. Something that changes
  * the screen underneath, or removes the sheet, goes there so it happens once the sheet has gone.
  *
- * A sheet is a window of its own, so it joins the wipe a change of theme or style runs down the screen: the new
- * look above the line, the old below it, as on the screen behind.
+ * A sheet is a window of its own, so it joins the reveal a change of look runs over the screen, in the same circle
+ * from the tap for a theme and on the same line down the screen for a style, as on the screen behind. It notes its
+ * own taps for the circle, as the app's window never sees them.
  */
 @Composable
 fun BurkanBottomSheet(
@@ -74,7 +76,7 @@ fun BurkanBottomSheet(
     ) {
         GlassBehindWindow()
         RevealParticipant {
-            SheetSurface {
+            SheetSurface(modifier = Modifier.recordsRevealOrigin()) {
                 content { then ->
                     scope.launch { sheetState.hide() }.invokeOnCompletion { then() }
                 }
@@ -132,11 +134,11 @@ private val SheetMargin = 12.dp
  *
  * [after] adds one segment of the same group under the options, for a setting that belongs with the choice.
  *
- * [changesLook] is for a choice that changes how the whole app looks, which wipes down the screen. The old look is
- * pictured the moment the row is tapped, and has to be at rest: a ripple caught in the picture would be seen to
- * stop half way below the line. So a row that would start a wipe draws no ripple and does not change shape under
- * the finger, and the mark of which row is chosen moves only once the wipe has begun. The row already chosen
- * changes nothing and keeps its ripple.
+ * [changesLook] is for a choice that changes how the whole app looks: a theme spreads from the tap in a circle, a
+ * style wipes down the screen. The old look is pictured the moment the row is tapped, and has to be at rest: a
+ * ripple caught in the picture would be seen to stop half way. So a row that would start a reveal draws no ripple
+ * and does not change shape under the finger, and the mark of which row is chosen moves only once the reveal has
+ * begun. The row already chosen changes nothing and keeps its ripple.
  */
 @Composable
 fun <T> BurkanChoiceList(

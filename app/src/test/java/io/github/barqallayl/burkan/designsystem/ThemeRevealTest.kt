@@ -64,7 +64,7 @@ class ThemeRevealTest {
         rule.mainClock.advanceTimeByFrame()
     }
 
-    private fun progress(): Float = checkNotNull(scene).progress()
+    private fun reveals(): List<Reveal> = checkNotNull(scene).reveals.toList()
 
     private companion object {
         const val FRAME_MILLIS = 16L
@@ -92,23 +92,38 @@ class ThemeRevealTest {
     }
 
     @Test
-    fun `a change made during a reveal takes over from it and spreads in its turn`() {
+    fun `a change made during a reveal starts its own, and the first runs on to its end`() {
         start()
         target = "second"
         pass(200)
         assertEquals("second", shown.last())
-        val firstReveal = progress()
-        assertTrue(firstReveal > 0f, "the first reveal has not begun")
+        val first = reveals().single()
+        val firstAtTheTap = first.progress.value
+        assertTrue(firstAtTheTap > 0f, "the first reveal has not begun")
 
         target = "third"
         pass(48)
-        val afterTheTap = progress()
+        val second = reveals().last()
+        val secondAfterTheTap = second.progress.value
         pass(48)
 
-        // The new look is shown already, in a wipe of its own that starts again from the top and is coming down.
+        // The new look is shown already, in a reveal of its own over the first, which goes on as it was.
         assertEquals(listOf("first", "second", "third"), shown)
-        assertTrue(afterTheTap < firstReveal, "the second reveal began at $afterTheTap, where the first had got to")
-        assertTrue(progress() > afterTheTap, "the second reveal stood still at ${progress()}")
+        assertEquals(listOf(first, second), reveals())
+        assertTrue(first.progress.value > firstAtTheTap, "the first reveal stood still at ${first.progress.value}")
+        assertTrue(second.progress.value > secondAfterTheTap, "the second reveal stood still")
+        assertTrue(second.progress.value < first.progress.value, "the second reveal did not start from its beginning")
+    }
+
+    @Test
+    fun `reveals are over once the last has covered the screen`() {
+        start()
+        target = "second"
+        pass(200)
+        target = "third"
+        pass(1000)
+
+        assertEquals(emptyList(), reveals())
     }
 
     @Test

@@ -211,7 +211,8 @@ The status, and the two actions. The two styles lay it out differently; what it 
   unavailable. When the run has ended the main action is Done, filled, and the steps stay until it is pressed, which
   puts the strip back; when the run could not put the keyboard back it is Choose keyboard instead.
   In a window 600dp wide or more, or less than 480dp tall as a phone held sideways is, the answer and its actions
-  stand at the start and the strip and runs at the end, side by side, each pane scrolling on its own.
+  stand at the start and the strip and runs at the end, side by side, each pane scrolling on its own under the
+  frosted bar. The answer sits in the middle of its pane, with the actions docked at the pane's foot.
 - **In the One UI style** nothing is docked: a summary card at the top carries the state in large words, the main
   action and Restart all apps side by side, the main action in the accent when there is something to do and grey
   when not. When the status cannot be read, the card's one button is Try again. During a run the card's one button is Cancel, and the surfaces give way to the run's
@@ -257,9 +258,12 @@ Four groups: Applying, Connection, Appearance and About.
   whatever the wallpaper, and in Material's tonal spot palette. The style is chosen in a bottom sheet. In the
   Material style the dark theme is one row of buttons in the group itself, at any text size, followed by Pure
   black, a switch on by default that draws the dark theme on black for the S23's OLED screen; it can be used only
-  while the app is dark. In One UI the dark theme is chosen in a sheet, and its dark theme is black already. A
-  Samsung phone starts in One UI. A change applies at once, wiped down the screen and the sheet alike on one level
-  line, and leaves the user on the screen they were on. The options and defaults are in `CONTRIBUTING.md`.
+  while the app is dark. In One UI the dark theme is chosen in a sheet, and its dark theme is black already. Every
+  phone starts in Material; an install from before that, on a Samsung phone, was in One UI and keeps it until its
+  user chooses (`SettleAppStyle` writes the style down the first time the settings are opened). A change applies
+  at once and leaves the user on the screen they were on: a theme spreads from the tap in a circle, a style wipes
+  down the screen on one level line, the screen and a sheet alike. The options and defaults are in
+  `CONTRIBUTING.md`.
 - **About**: Report a problem, Source code (on GitHub), the app's licence (Apache-2.0), the libraries' licences on
   their own screen (`LicencesRoute`), and the version last. That list is generated at build time from the
   dependencies (AboutLibraries) and read from the app's resources: no network at run time. Each licence is named by

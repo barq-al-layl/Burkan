@@ -38,7 +38,9 @@ When you check one, tick it here and record what you saw in the device notes.
 - [ ] Choosing Shizuku on the choice of connection leads to Shizuku's steps.
 - [ ] An update from a version with Connect and Permission, part way through setup, lands on the right step.
 - [ ] On a phone outside the S23 family, Setup shows the invitation, and Report a problem opens the issue form.
-- [x] A fresh install on a Samsung phone opens in the One UI style, in blue.
+- [x] A fresh install on a Samsung phone opens in the Material style, in blue. (Seen on an S23 with a release
+      build, 5 Dec 2026, on the first setup screen. Until then a fresh install opened in One UI.)
+- [ ] An update over an install that never chose a style, on a Samsung phone, stays in One UI. (Tests only.)
 - [x] A step is looked at only once it is the current one, and waits for Done: notifications already allowed,
       Developer options already on and wireless debugging already on each showed their tick and stayed put.
 - [x] Allow raises the system's notification prompt, and the battery step raises "Stop optimising battery usage?".
@@ -259,13 +261,15 @@ checks.
       full size at both scales on the Android 14 emulator set to the S23's 360 dp width, 5 Dec 2026.)
 - [x] Changing the style in Settings changes it in place. (It used to throw the user back to Home; fixed and
       seen working since.)
-- [ ] Tapping a dark theme button in the Material style: the button draws no ripple and stays as it was, the new
-      look wipes down from the top of the screen, and the button turns on as the line passes it. (The circle the
-      wipe replaced was seen frame by frame on an S23, 10 Oct 2026, showing about an eighth of a second after the
-      touch. The wipe has not been seen on a phone.)
-- [ ] The same for a style in the Material style, and for a theme in the One UI style: each change wipes down the
-      screen, with the sheet changing on the same line, last, as the line reaches it. (The circle was seen so on
-      an S23 with the 1.1.0 release build, 11 Oct 2026; not the wipe.)
+- [x] Tapping a dark theme button in the Material style: the button draws no ripple and stays as it was, the new
+      look spreads from the tap in a circle, and the button turns on as the circle reaches it. (Seen frame by frame
+      on an S23 with a release build, 5 Dec 2026, covering the screen in about half a second.)
+- [x] Changing the style wipes the new look down the screen, top to bottom. (Seen frame by frame on an S23, both
+      ways between Material and One UI, 5 Dec 2026. The cards just above the line take about a tenth of a second
+      to reach their new colour: Material's segmented list items fade their own container.)
+- [ ] A theme in the One UI style, chosen in its sheet: the screen and the sheet change in the same circle from the
+      tap. (The circle was seen so on an S23 with the 1.1.0 release build, 11 Oct 2026; not since the wipe was
+      added for the style.)
 - [ ] The row already chosen still ripples.
 - [ ] With no font of its own, the Material style is in the phone's font, whichever the user has chosen in the
       phone's settings, and the log's steps and the crash report are in the phone's fixed-width font, with their
@@ -303,9 +307,11 @@ checks.
 - [ ] One UI's floating buttons in the light theme, barely scrolled and well scrolled: a light disc with a soft
       shadow around it, and nothing grey behind the icon. (Seen on an S23, 11 Oct 2026, which makes this one
       done for the light theme; the dark theme was not looked at again after the shadow was moved outside.)
-- [ ] Tapping one theme and then another straight away: the second wipe starts again from the top, over the
-      first, which is pictured as far as it had got. (The circle did so on an S23, 150 ms between the taps. The
-      order of events is covered by `ThemeRevealTest`; the wipe has not been seen on a phone.)
+- [ ] Tapping one theme and then another during its circle: the first circle runs on to the edge while the second
+      grows from the tap over it, with no jump back. (Seen frame by frame on the Android 14 emulator, three taps
+      300 ms apart, 5 Dec 2026; there each new circle stalled the screen for 50 to 100 ms as it began. Not yet seen
+      on an S23, where the circle used to stop half way and freeze. The order of events is covered by
+      `ThemeRevealTest`.)
 - [x] Going from Home to Settings in the Material style: the old screen fades out, then the new one fades in
       while it slides a short way. (Seen frame by frame on an S23.)
 - [ ] The same in a right-to-left language: the slide runs the other way, in both styles. (Not seen on a device.)
@@ -351,6 +357,9 @@ checks.
       started. (Seen in previews only.)
 - [ ] The phone held sideways: every screen's content is centred at a readable width, and the bars span the
       screen. (Seen in one preview of Home only.)
+- [x] Home held sideways in the Material style: both panes scroll under the frosted bar, the answer with no fade
+      at its edge, Apply now docked at the foot of its pane, and nothing in the camera cutout's strip on either
+      side. (Seen on an S23 with a release build, 5 Dec 2026.)
 - [ ] In the Material style, going from one screen to the next slides a short way and fades, and the back gesture
       carries the same change with the finger; a notice, a step and a run's steps open and close on Material's
       spring without the content jumping. (Not seen on a device.)
@@ -361,7 +370,7 @@ checks.
 - [x] In One UI the bar's round buttons and the floating search are glass: what scrolls under them shows through
       blurred. (On an S23, on Home and the exclusions list.)
 - [ ] In the Material style: a bottom sheet is as wide as the screen and docked to its bottom edge, its content
-      clear of the navigation bar, and it still changes on the wipe's line with the screen. (Seen only in
+      clear of the navigation bar, and it still changes in the same circle as the screen. (Seen only in
       previews, which draw a sheet without its window.)
 
 - [ ] Settings shows four groups (Applying, Connection, Appearance, About); at the largest text size, Connection's
@@ -469,6 +478,10 @@ checks.
       list; typing filters the list as it is typed, with the keyboard up; the bar goes as the list is scrolled on
       and comes back on the first scroll up, the glass over the status bar staying; the title heads the list and
       is a heading for TalkBack. In light, dark and pure black. (Previews only.)
+- [x] A search that leaves the list only a little longer than the screen, with the keyboard put away: scrolling on
+      hides the bar and the list stays where it was scrolled to, and a scroll up brings both back. (Seen frame by
+      frame on an S23 with a release build, searching "Po", 5 Dec 2026. Before, the bar came back by itself and
+      pulled the list down with it, over and over.)
 - [ ] Moving between screens slides and fades on the shared X axis with no flash of the background, and the
       predictive back gesture follows the same motion.
 

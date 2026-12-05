@@ -1,6 +1,6 @@
 package io.github.barqallayl.burkan.core.storage
 
-import android.os.Build
+import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -57,8 +57,8 @@ interface SettingsStorage {
     suspend fun updateUserExclusions(change: (Set<PackageName>) -> Set<PackageName>)
 
     /**
-     * What a fresh install gets, and what previews render with. The style is the exception: a Samsung phone starts
-     * in One UI, which the storage decides from the phone it is on, and [appStyle] is what any other gets.
+     * What a fresh install gets, and what previews render with. The style is written down once all the same, by
+     * [SettleAppStyle], so that an install from before Material was the default keeps the style it was showing.
      */
     object Defaults {
         val appStyle: AppStyle = AppStyle.Material
@@ -83,7 +83,7 @@ class DataStoreSettingsStorage(private val dataStore: DataStore<Preferences>) : 
     private val preferences: Flow<Preferences> = dataStore.dataOrEmpty
 
     override val appStyle: Flow<AppStyle> =
-        read { it.enumValue(Keys.appStyle) ?: AppStyle.defaultFor(Build.MANUFACTURER) }
+        read { it.enumValue(Keys.appStyle) ?: SettingsStorage.Defaults.appStyle }
 
     override val themeMode: Flow<ThemeMode> =
         read { it.enumValue(Keys.themeMode) ?: SettingsStorage.Defaults.themeMode }
@@ -144,7 +144,7 @@ class DataStoreSettingsStorage(private val dataStore: DataStore<Preferences>) : 
     private inline fun <reified E : Enum<E>> Preferences.enumValue(key: Preferences.Key<String>): E? =
         enumOrNull<E>(this[key])
 
-    private object Keys {
+    internal object Keys {
         val appStyle = stringPreferencesKey("app_style")
         val themeMode = stringPreferencesKey("theme_mode")
         val pureBlack = booleanPreferencesKey("pure_black")
@@ -154,4 +154,30 @@ class DataStoreSettingsStorage(private val dataStore: DataStore<Preferences>) : 
         val allowExternalTriggers = booleanPreferencesKey("allow_external_triggers")
         val userExclusions = stringSetPreferencesKey("user_exclusions")
     }
+}
+
+/**
+ * Writes down the style of an install that has never chosen one, the first time it opens since Material became the
+ * first look on every phone. An install from before goes on in the style it has been showing, One UI on a Samsung
+ * ([AppStyle.earlierDefaultFor] the phone's [manufacturer]); a new one gets Material. Written down, it is settled
+ * once: an update that comes later cannot take a new install for an old one.
+ *
+ * An install is from before when [updatedFromEarlier], this version having been installed over an earlier one, or
+ * when it already holds settings, as one restored from a backup of an earlier install does.
+ */
+internal class SettleAppStyle(
+    private val manufacturer: String?,
+    private val updatedFromEarlier: () -> Boolean,
+) : DataMigration<Preferences> {
+
+    override suspend fun shouldMigrate(currentData: Preferences): Boolean =
+        currentData[DataStoreSettingsStorage.Keys.appStyle] == null
+
+    override suspend fun migrate(currentData: Preferences): Preferences {
+        val fromBefore = currentData.asMap().isNotEmpty() || updatedFromEarlier()
+        val style = if (fromBefore) AppStyle.earlierDefaultFor(manufacturer) else SettingsStorage.Defaults.appStyle
+        return currentData.toMutablePreferences().apply { this[DataStoreSettingsStorage.Keys.appStyle] = style.name }
+    }
+
+    override suspend fun cleanUp() = Unit
 }

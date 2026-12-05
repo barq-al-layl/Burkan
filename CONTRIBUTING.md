@@ -449,7 +449,7 @@ Metro, one graph:
 
   | Preference | Options | Default |
   |---|---|---|
-  | Style | Material, One UI | One UI on a Samsung phone, Material elsewhere |
+  | Style | Material, One UI | Material. An install from before this default, on a Samsung phone, keeps One UI |
   | Dark theme | System, light, dark | System |
   | Pure black (Material only, under Dark theme) | On, off | On |
 
@@ -457,11 +457,13 @@ Metro, one graph:
 
   `SettingsStorage.appearance()` combines their flows into one `Appearance`; `App.kt` collects it through
   `AppViewModel` and passes the values to `BurkanTheme`. The scheme is always generated from one blue in
-  Material's tonal spot palette, under its 2026 colour spec. A change of theme or style is wiped down the screen,
-  a level line running from the top edge to the bottom with the new look above it (`ThemeReveal`); a sheet, being
-  a window of its own, changes on the same line as a `RevealParticipant`. `App` reports whether the app is dark
-  through `onThemeChange`, and `MainActivity` colours the system bars' icons to match. Defaults live
-  in one `Defaults` object in the storage class, so a preview and a fresh install agree.
+  Material's tonal spot palette, under its 2026 colour spec. A change of theme spreads from the tap in a circle; a
+  change of style is wiped down the screen, a level line running from the top edge to the bottom with the new look
+  above it (`ThemeReveal`, with the shape from `ThemeColors.revealShapeTo`). A change made during a reveal starts
+  its own over it, from the look then in place, and the first runs on to its end underneath. A sheet, being a
+  window of its own, changes in the same circle or on the same line as a `RevealParticipant`. `App` reports whether
+  the app is dark through `onThemeChange`, and `MainActivity` colours the system bars' icons to match. Defaults
+  live in one `Defaults` object in the storage class, so a preview and a fresh install agree.
 - **A list row is `BurkanSegmentItem`**, Material's segmented list item: a pressed row and a selected or ticked one
   change shape as well as colour. A setting that is switched on is not a selected row; only its switch shows it.
 - **A choice is made in a bottom sheet** (`BurkanBottomSheet`), open in full or closed, never half open. In the

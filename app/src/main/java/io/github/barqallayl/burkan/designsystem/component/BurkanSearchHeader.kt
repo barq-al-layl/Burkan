@@ -10,12 +10,14 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarScrollBehavior
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberSearchBarScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -33,11 +35,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 
 /**
  * How a screen's search bar moves with the list under it in the Material style: off the top as the list is scrolled
  * on, and back on the first scroll the other way, wherever the list is, as Material's own search does. It stays
- * where it is while it is being typed in, and while the list is too short to scroll.
+ * where it is while it is being typed in, and while the list is too short to scroll with it in place.
  */
 @Stable
 class SearchHeaderScroll internal constructor(
@@ -53,12 +56,19 @@ fun rememberSearchHeaderScroll(list: LazyListState): SearchHeaderScroll {
     val focus = remember { mutableStateOf(false) }
     val ime = WindowInsets.ime
     val density = LocalDensity.current
+    val barScroll = rememberSearchBarScrollState()
     // Being typed in is having the focus with the keyboard up: the field keeps its focus once the keyboard is put
-    // away, and the search is then free to go again.
-    val canScroll = remember(list, ime, density) {
-        { !(focus.value && ime.getBottom(density) > 0) && (list.canScrollForward || list.canScrollBackward) }
+    // away, and the search is then free to go again. The list is measured as it would be with the bar back: the
+    // room the bar gives up as it goes is the list's, so a list only a little longer than the screen fits once the
+    // bar is gone, and would otherwise call the bar back, which pushes the list down to scroll again, and so on.
+    val canScroll = remember(list, ime, density, barScroll) {
+        {
+            !(focus.value && ime.getBottom(density) > 0) &&
+                (list.canScrollForward || list.canScrollBackward ||
+                    list.layoutInfo.scrollsWithBarBack(hidden = -barScroll.scrollOffset.roundToInt()))
+        }
     }
-    val behavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior(canScroll = canScroll)
+    val behavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior(scrollState = barScroll, canScroll = canScroll)
     val scroll = remember(behavior) { SearchHeaderScroll(behavior, focus) }
     val settle = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     // Brought back whenever it may not move: when it is being typed in, and when the list it hid for has become too
@@ -72,6 +82,20 @@ fun rememberSearchHeaderScroll(list: LazyListState): SearchHeaderScroll {
         }
     }
     return scroll
+}
+
+/**
+ * Whether a list that cannot scroll as it is would have something to scroll once the bar, [hidden] pixels of it
+ * now off the screen, is back: the bar's room is padding at the list's top, so the list loses that much of its
+ * height again. Read while every item is in view, which is the case when the list cannot scroll.
+ */
+internal fun LazyListLayoutInfo.scrollsWithBarBack(hidden: Int): Boolean {
+    if (hidden <= 0) return false
+    val last = visibleItemsInfo.lastOrNull()
+    if (last != null && last.index != totalItemsCount - 1) return true
+    val end = last?.let { it.offset + it.size } ?: 0
+    val roomUnderLast = viewportEndOffset - afterContentPadding - end
+    return roomUnderLast < hidden
 }
 
 /** Ties a [SearchHeaderScroll] to the screen's scrolling. Put it on the screen's scaffold, after `topBarScroll`. */

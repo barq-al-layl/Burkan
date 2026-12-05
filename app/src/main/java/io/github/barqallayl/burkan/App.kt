@@ -29,8 +29,10 @@ import io.github.barqallayl.burkan.designsystem.component.GlassBackdrop
 import io.github.barqallayl.burkan.designsystem.component.LocalGlassBackdrop
 import io.github.barqallayl.burkan.designsystem.component.glassBackdrop
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
+import io.github.barqallayl.burkan.designsystem.RevealShape
 import io.github.barqallayl.burkan.designsystem.ThemeReveal
 import io.github.barqallayl.burkan.designsystem.isDark
+import io.github.barqallayl.burkan.designsystem.recordsRevealOrigin
 import org.orbitmvi.orbit.compose.collectAsState
 
 /**
@@ -48,13 +50,14 @@ fun App(viewModelFactory: MetroViewModelFactory, onThemeChange: (isDark: Boolean
         val isDarkTheme = appearance.themeMode.isDark()
         // The system bars' icons are the activity's to colour, and it only knows the system's own theme.
         LaunchedEffect(isDarkTheme) { onThemeChange(isDarkTheme) }
-        // The theme and the style change in a wipe down the screen.
+        // The theme changes in a circle spreading from the tap, the style in a wipe down the screen.
         ThemeReveal(
             ThemeColors(
                 isDarkTheme,
                 appearance.appStyle,
                 appearance.pureBlack,
             ),
+            shapeOf = ThemeColors::revealShapeTo,
         ) { colors ->
             BurkanTheme(
                 isDarkTheme = colors.isDark,
@@ -64,7 +67,11 @@ fun App(viewModelFactory: MetroViewModelFactory, onThemeChange: (isDark: Boolean
                 // A sheet or a dialog frosts the screens behind it for as long as it is open.
                 val backdrop = remember { GlassBackdrop() }
                 CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
-                    Surface(modifier = Modifier.glassBackdrop(backdrop)) {
+                    Surface(
+                        modifier = Modifier
+                            .recordsRevealOrigin()
+                            .glassBackdrop(backdrop),
+                    ) {
                         AppNavigation(opening)
                     }
                 }
@@ -74,11 +81,18 @@ fun App(viewModelFactory: MetroViewModelFactory, onThemeChange: (isDark: Boolean
 }
 
 /** What the colour scheme is generated from. */
-private data class ThemeColors(
+internal data class ThemeColors(
     val isDark: Boolean,
     val appStyle: AppStyle,
     val pureBlack: Boolean,
-)
+) {
+    /**
+     * How the look changes from this one to [new]: a new style wipes down the screen, as it rebuilds every screen
+     * in another shape; the rest is a change of colour, which spreads from the tap that asked for it.
+     */
+    fun revealShapeTo(new: ThemeColors): RevealShape =
+        if (new.appStyle != appStyle) RevealShape.Wipe else RevealShape.Circle
+}
 
 /**
  * The one place that decides between getting started and Home. No screen navigates on finishing or losing setup. While

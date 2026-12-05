@@ -358,8 +358,8 @@ private fun AppearanceItems(appearance: Appearance, actions: SettingsActions) {
         return
     }
     InlineChoiceItem(1, count, MaterialSymbols.Outlined.Brightness_6, R.string.settings_theme) {
-        // The old look is pictured at the tap and wiped away, so a ripple caught in it would stop half way: the
-        // buttons draw none.
+        // The new look spreads from the tap: that circle is the tap's answer, so the buttons draw no ripple of their
+        // own.
         CompositionLocalProvider(LocalRippleConfiguration provides null) {
             BurkanFilterRow(
                 options = ThemeMode.entries,

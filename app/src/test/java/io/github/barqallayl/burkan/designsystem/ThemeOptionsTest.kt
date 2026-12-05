@@ -6,14 +6,14 @@ import kotlin.test.assertEquals
 class ThemeOptionsTest {
 
     @Test
-    fun `a Samsung phone starts in One UI, however it spells its name`() {
-        assertEquals(AppStyle.OneUi, AppStyle.defaultFor("samsung"))
-        assertEquals(AppStyle.OneUi, AppStyle.defaultFor("Samsung"))
+    fun `an earlier install on a Samsung phone was in One UI, however it spells its name`() {
+        assertEquals(AppStyle.OneUi, AppStyle.earlierDefaultFor("samsung"))
+        assertEquals(AppStyle.OneUi, AppStyle.earlierDefaultFor("Samsung"))
     }
 
     @Test
-    fun `any other phone starts in Material`() {
-        assertEquals(AppStyle.Material, AppStyle.defaultFor("Google"))
-        assertEquals(AppStyle.Material, AppStyle.defaultFor(null))
+    fun `an earlier install on any other phone was in Material`() {
+        assertEquals(AppStyle.Material, AppStyle.earlierDefaultFor("Google"))
+        assertEquals(AppStyle.Material, AppStyle.earlierDefaultFor(null))
     }
 }

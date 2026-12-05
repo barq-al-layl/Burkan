@@ -1,5 +1,6 @@
 package io.github.barqallayl.burkan.core.storage
 
+import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.MutablePreferences
@@ -44,12 +45,15 @@ suspend fun DataStore<Preferences>.editOrLog(transform: suspend (MutablePreferen
  *
  * A file that can no longer be read as preferences is replaced by an empty one, so the app starts afresh. Left as it
  * was, it would fail every read, and every write too: the run log, the boot count and each change in Settings.
+ * [migrations] run once the store is opened, before anything is read from it.
  */
 fun preferencesStore(
     scope: CoroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob()),
+    migrations: List<DataMigration<Preferences>> = emptyList(),
     produceFile: () -> File,
 ): DataStore<Preferences> = PreferenceDataStoreFactory.create(
     corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+    migrations = migrations,
     scope = scope,
     produceFile = produceFile,
 )

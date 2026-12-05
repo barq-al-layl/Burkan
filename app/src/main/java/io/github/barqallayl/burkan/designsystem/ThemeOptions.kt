@@ -34,10 +34,11 @@ enum class AppStyle {
 
     companion object {
         /**
-         * The style a phone gets until its user chooses one: One UI on a Samsung, where it sits beside the phone's
-         * own apps, and Material anywhere else. [manufacturer] is the phone's own name for its maker.
+         * The style an install from before Material was every phone's first look has been showing, if its user
+         * never chose one: One UI on a Samsung, and Material anywhere else. [manufacturer] is the phone's own name
+         * for its maker. A new install starts in Material on every phone.
          */
-        fun defaultFor(manufacturer: String?): AppStyle =
+        fun earlierDefaultFor(manufacturer: String?): AppStyle =
             if (manufacturer.equals(SAMSUNG, ignoreCase = true)) OneUi else Material
 
         private const val SAMSUNG = "samsung"

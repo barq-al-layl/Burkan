@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -75,6 +76,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -94,6 +96,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -210,7 +213,6 @@ import io.github.barqallayl.burkan.designsystem.component.oneUiScrollFade
 import io.github.barqallayl.burkan.designsystem.component.previewSnackbar
 import io.github.barqallayl.burkan.designsystem.component.readableWidth
 import io.github.barqallayl.burkan.designsystem.component.rememberBurkanAppBar
-import io.github.barqallayl.burkan.designsystem.component.scrollEdgeFade
 import io.github.barqallayl.burkan.designsystem.component.segmentContainerColor
 import io.github.barqallayl.burkan.designsystem.component.topBarScroll
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
@@ -880,36 +882,49 @@ private fun SideBySideHome(
         modifier = Modifier
             .fillMaxSize()
             .glassSource(appBar)
-            // Clear of a navigation bar at the side; at the foot, each pane keeps its own room for it.
-            .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
+            // Clear of a navigation bar or a camera cutout at the side; at the foot, each pane keeps its own room for
+            // the navigation bar.
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
             .padding(horizontal = ScreenMargin)
             .wrapContentWidth()
             .widthIn(max = SIDE_BY_SIDE_MAX_WIDTH),
         horizontalArrangement = Arrangement.spacedBy(GroupGap * 2),
     ) {
-        // The answer scrolls on its own if the window is too short for it; the actions stay put under it, above the
-        // navigation bar, so the main one is never pushed off the foot of the screen.
-        Column(
+        // The answer, in the middle of what the bar and the actions leave of the pane. If the window is too short
+        // for it, it scrolls on its own, under the bar as the other pane does. The actions are docked at the foot,
+        // above the navigation bar, as they are on Home in a tall window: they never move, so the main one is never
+        // pushed off the screen, and what scrolls under them fades away at the edge.
+        var dockHeight by remember { mutableIntStateOf(0) }
+        Box(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxHeight()
-                .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
-                .padding(top = innerPadding.calculateTopPadding(), bottom = GroupGap),
-            verticalArrangement = Arrangement.spacedBy(GroupGap),
+                .fillMaxHeight(),
         ) {
-            val answerScroll = rememberScrollState()
-            // An edge with more beyond it fades, so a line cut there reads as more to come, not as clipped.
-            BoxWithConstraints(Modifier.weight(1f).scrollEdgeFade(answerScroll)) {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
                 Column(
                     modifier = Modifier
-                        .verticalScroll(answerScroll)
-                        .heightIn(min = maxHeight),
+                        .verticalScroll(rememberScrollState())
+                        .heightIn(min = maxHeight)
+                        .padding(
+                            top = innerPadding.calculateTopPadding(),
+                            bottom = with(LocalDensity.current) { dockHeight.toDp() },
+                        ),
                     verticalArrangement = Arrangement.Center,
                 ) {
                     StatusGroup(state, compact = true)
                 }
             }
-            HomeActionButton(state, actions)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .onSizeChanged { dockHeight = it.height }
+                    .footFade()
+                    .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+                    .padding(top = FadeRise, bottom = GroupGap),
+            ) {
+                HomeActionButton(state, actions)
+            }
         }
         Column(
             modifier = Modifier

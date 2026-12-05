@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -319,8 +318,9 @@ private fun ExclusionsContent(
                     glass = appBar,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .imePadding()
-                        .padding(bottom = innerPadding.calculateBottomPadding() + 12.dp),
+                        // Above the navigation bar, or above the keyboard while it is up: the keyboard's height already
+                        // counts the navigation bar under it.
+                        .padding(bottom = innerPadding.listBottom() + 12.dp),
                 )
             }
         }
