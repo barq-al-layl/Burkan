@@ -102,7 +102,6 @@
     <string name="style_material">Material</string>
     <string name="style_one_ui">One UI</string>
     <string name="settings_theme">Dark theme</string>
-    <string name="settings_palette_style">Palette style</string>
     <string name="settings_pure_black">Pure black</string>
     <string name="settings_redo_setup">Redo setup</string>
     <string name="settings_redo_setup_text">Forgets the pairing</string>
@@ -142,16 +141,6 @@
     <string name="theme_follow_system">Follow system</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="palette_tonal_spot">Tonal spot</string>
-    <string name="palette_neutral">Neutral</string>
-    <string name="palette_vibrant">Vibrant</string>
-    <string name="palette_expressive">Expressive</string>
-    <string name="palette_rainbow">Rainbow</string>
-    <string name="palette_fruit_salad">Fruit salad</string>
-    <string name="palette_monochrome">Monochrome</string>
-    <string name="palette_fidelity">Fidelity</string>
-    <string name="palette_content">Content</string>
-    <string name="palette_cmf">Material 2026</string>
     <string name="exclusions_title">Never restart these apps</string>
     <string name="exclusions_text">Restart all apps leaves these running. Apply now never restarts other apps.</string>
     <string name="exclusions_search">Search apps</string>

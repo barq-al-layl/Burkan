@@ -14,7 +14,6 @@ import io.github.barqallayl.burkan.core.model.ShellBackend
 import io.github.barqallayl.burkan.core.model.enumOrNull
 import io.github.barqallayl.burkan.core.shell.PackageName
 import io.github.barqallayl.burkan.designsystem.AppStyle
-import io.github.barqallayl.burkan.designsystem.PaletteStyles
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -24,7 +23,6 @@ import kotlinx.coroutines.flow.map
 interface SettingsStorage {
     val appStyle: Flow<AppStyle>
     val themeMode: Flow<ThemeMode>
-    val paletteStyle: Flow<PaletteStyles>
 
     /** In the Material style's dark theme, surfaces of pure black rather than the scheme's near black. */
     val pureBlack: Flow<Boolean>
@@ -46,7 +44,6 @@ interface SettingsStorage {
 
     suspend fun setAppStyle(style: AppStyle)
     suspend fun setThemeMode(mode: ThemeMode)
-    suspend fun setPaletteStyle(style: PaletteStyles)
     suspend fun setPureBlack(enabled: Boolean)
     suspend fun setApplyOnBoot(enabled: Boolean)
     suspend fun setShellBackend(backend: ShellBackend)
@@ -66,7 +63,6 @@ interface SettingsStorage {
     object Defaults {
         val appStyle: AppStyle = AppStyle.Material
         val themeMode: ThemeMode = ThemeMode.FollowSystem
-        val paletteStyle: PaletteStyles = PaletteStyles.TonalSpot
 
         /** On: the phones Burkan is made for have OLED screens, on which black is both deepest and dimmest. */
         const val PURE_BLACK: Boolean = true
@@ -91,9 +87,6 @@ class DataStoreSettingsStorage(private val dataStore: DataStore<Preferences>) : 
 
     override val themeMode: Flow<ThemeMode> =
         read { it.enumValue(Keys.themeMode) ?: SettingsStorage.Defaults.themeMode }
-
-    override val paletteStyle: Flow<PaletteStyles> =
-        read { it.enumValue(Keys.paletteStyle) ?: SettingsStorage.Defaults.paletteStyle }
 
     override val pureBlack: Flow<Boolean> =
         read { it[Keys.pureBlack] ?: SettingsStorage.Defaults.PURE_BLACK }
@@ -120,10 +113,6 @@ class DataStoreSettingsStorage(private val dataStore: DataStore<Preferences>) : 
     override suspend fun setAppStyle(style: AppStyle) = write(Keys.appStyle, style.name)
 
     override suspend fun setThemeMode(mode: ThemeMode) = write(Keys.themeMode, mode.name)
-
-
-    override suspend fun setPaletteStyle(style: PaletteStyles) =
-        write(Keys.paletteStyle, style.name)
 
     override suspend fun setPureBlack(enabled: Boolean) = write(Keys.pureBlack, enabled)
 
@@ -158,7 +147,6 @@ class DataStoreSettingsStorage(private val dataStore: DataStore<Preferences>) : 
     private object Keys {
         val appStyle = stringPreferencesKey("app_style")
         val themeMode = stringPreferencesKey("theme_mode")
-        val paletteStyle = stringPreferencesKey("palette_style")
         val pureBlack = booleanPreferencesKey("pure_black")
         val applyOnBoot = booleanPreferencesKey("apply_on_boot")
         val shellBackend = stringPreferencesKey("shell_backend")

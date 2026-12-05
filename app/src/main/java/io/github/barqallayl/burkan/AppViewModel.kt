@@ -11,7 +11,6 @@ import io.github.barqallayl.burkan.core.store.DeviceState
 import io.github.barqallayl.burkan.core.store.SettingsStore
 import io.github.barqallayl.burkan.core.storage.SettingsStorage
 import io.github.barqallayl.burkan.designsystem.AppStyle
-import io.github.barqallayl.burkan.designsystem.PaletteStyles
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -47,14 +46,13 @@ fun DeviceState.opening(): Opening = Opening(
 @Immutable
 data class Appearance(
     val themeMode: ThemeMode,
-    val paletteStyle: PaletteStyles,
     val appStyle: AppStyle = AppStyle.Material,
     val pureBlack: Boolean = SettingsStorage.Defaults.PURE_BLACK,
 )
 
 /** The appearance preferences as one value, for the composition root and for Settings. */
 fun SettingsStorage.appearance(): Flow<Appearance> =
-    combine(themeMode, paletteStyle, appStyle, pureBlack, ::Appearance)
+    combine(themeMode, appStyle, pureBlack, ::Appearance)
 
 @Inject
 @ViewModelKey

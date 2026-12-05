@@ -447,14 +447,13 @@ Metro, one graph:
   |---|---|---|
   | Style | Material, One UI | One UI on a Samsung phone, Material elsewhere |
   | Dark theme | Follow system, light, dark | Follow system |
-  | Palette style (Material only) | The list in `PaletteStyles` (every MaterialKolor style) | Tonal spot |
   | Pure black (Material only, under Dark theme) | On, off | On |
 
   The size of text is the phone's own setting, and the app does not change it.
 
   `SettingsStorage.appearance()` combines their flows into one `Appearance`; `App.kt` collects it through
-  `AppViewModel` and passes the values to `BurkanTheme`. The scheme is always generated under Material's 2026
-  colour spec. A change of theme or style is revealed in a circle growing from where the user tapped
+  `AppViewModel` and passes the values to `BurkanTheme`. The scheme is always generated from one blue in
+  Material's tonal spot palette, under its 2026 colour spec. A change of theme or style is revealed in a circle growing from where the user tapped
   (`ThemeReveal`); a sheet, being a window of its own, joins the same circle as a `RevealParticipant`. `App` reports whether the
   app is dark through `onThemeChange`, and `MainActivity` colours the system bars' icons to match. Defaults live
   in one `Defaults` object in the storage class, so a preview and a fresh install agree.
@@ -506,7 +505,7 @@ Metro, one graph:
   the tone and the glyph say. One UI's marks are round.
 - **A state has colours of its own, never the accent.** Good and held up are generated as roles with containers
   (`designsystem/StatusColors.kt`, read through `burkanStatusColors`) from fixed seeds, One UI's own green and
-  orange, at the tones of Material's error role, so they do not change with the palette style the user chooses.
+  orange, at the tones of Material's error role, so they stay apart from the app's blue.
   The colour is for text and icons on a surface, the container for a fill, with its `on…Container` on it.
   What has failed is the scheme's error role. The primary means chosen or in progress, never a state.
   `StatusColorsTest` holds each container's text to 4.5:1.

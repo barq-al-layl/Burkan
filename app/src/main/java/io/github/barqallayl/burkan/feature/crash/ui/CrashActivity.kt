@@ -33,7 +33,6 @@ class CrashActivity : ComponentActivity() {
         setContent {
             BurkanTheme(
                 isDarkTheme = isSystemInDarkTheme(),
-                paletteStyle = SettingsStorage.Defaults.paletteStyle.style,
                 appStyle = AppStyle.defaultFor(Build.MANUFACTURER),
                 pureBlack = SettingsStorage.Defaults.PURE_BLACK,
             ) {

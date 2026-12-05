@@ -13,7 +13,6 @@ import io.github.barqallayl.burkan.core.storage.SettingsStorage
 import io.github.barqallayl.burkan.core.ui.LocalCurrentYear
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.BurkanTheme
-import io.github.barqallayl.burkan.designsystem.PaletteStyles
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.designsystem.component.LocalGlassBlurs
 import io.github.barqallayl.burkan.designsystem.isDark
@@ -40,7 +39,6 @@ class BurkanPreviewWrapper : PreviewWrapperProvider {
 @Composable
 fun BurkanPreviewTheme(
     themeMode: ThemeMode = SettingsStorage.Defaults.themeMode,
-    paletteStyle: PaletteStyles = SettingsStorage.Defaults.paletteStyle,
     appStyle: AppStyle = SettingsStorage.Defaults.appStyle,
     pureBlack: Boolean = SettingsStorage.Defaults.PURE_BLACK,
     // The phone's own font size, as its user may have set it: a preview at [LargeFontScale] shows what gives way.
@@ -59,7 +57,6 @@ fun BurkanPreviewTheme(
     ) {
         BurkanTheme(
             isDarkTheme = themeMode.isDark(),
-            paletteStyle = paletteStyle.style,
             appStyle = appStyle,
             pureBlack = pureBlack,
         ) {

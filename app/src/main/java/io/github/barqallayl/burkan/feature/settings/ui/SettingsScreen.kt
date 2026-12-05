@@ -1,6 +1,5 @@
 package io.github.barqallayl.burkan.feature.settings.ui
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalRippleConfiguration
@@ -26,9 +24,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -45,8 +40,6 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewWrapper
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.outlined.Apps
@@ -57,7 +50,6 @@ import com.composables.icons.materialsymbols.outlined.Bug_report
 import com.composables.icons.materialsymbols.outlined.Check
 import com.composables.icons.materialsymbols.outlined.Code
 import com.composables.icons.materialsymbols.outlined.Contrast
-import com.composables.icons.materialsymbols.outlined.Format_paint
 import com.composables.icons.materialsymbols.outlined.Info
 import com.composables.icons.materialsymbols.outlined.License
 import com.composables.icons.materialsymbols.outlined.Palette
@@ -66,8 +58,6 @@ import com.composables.icons.materialsymbols.outlined.Power_settings_new
 import com.composables.icons.materialsymbols.outlined.Refresh
 import com.composables.icons.materialsymbols.outlined.Terminal
 import com.composables.icons.materialsymbols.outlined.Wifi_off
-import com.materialkolor.dynamiccolor.ColorSpec
-import com.materialkolor.ktx.rememberDynamicScheme
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import io.github.barqallayl.burkan.Appearance
 import io.github.barqallayl.burkan.R
@@ -79,8 +69,6 @@ import io.github.barqallayl.burkan.core.storage.SettingsStorage
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.BurkanIcons
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
-import io.github.barqallayl.burkan.designsystem.PaletteStyles
-import io.github.barqallayl.burkan.designsystem.BurkanBlue
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.designsystem.component.BarSize
 import io.github.barqallayl.burkan.designsystem.component.BurkanBottomSheet
@@ -144,7 +132,6 @@ fun SettingsScreen() {
             onDismissDialog = viewModel::dismissDialog,
             onAppStyle = viewModel::setAppStyle,
             onThemeMode = viewModel::setThemeMode,
-            onPaletteStyle = viewModel::setPaletteStyle,
             onPureBlack = viewModel::setPureBlack,
             onConfirmRedoSetup = viewModel::confirmRedoSetup,
             onConfirmSwitchShellBackend = viewModel::confirmSwitchShellBackend,
@@ -166,7 +153,6 @@ private class SettingsActions(
     val onDismissDialog: () -> Unit = {},
     val onAppStyle: (AppStyle) -> Unit = {},
     val onThemeMode: (ThemeMode) -> Unit = {},
-    val onPaletteStyle: (PaletteStyles) -> Unit = {},
     val onPureBlack: (Boolean) -> Unit = {},
     val onConfirmRedoSetup: () -> Unit = {},
     val onConfirmSwitchShellBackend: () -> Unit = {},
@@ -343,10 +329,9 @@ private fun ExclusionsItem(index: Int, count: Int, values: SettingsValues, actio
 }
 
 /**
- * How the app looks. Style and Palette style open sheets: their options need a line or a picture each. In Material,
- * the dark theme's three options and the colours are chosen where they are shown, under their names, as Material
- * shows a short choice; Pure black follows the dark theme, as it changes only that. One UI opens a sheet for each,
- * as Samsung's own settings do.
+ * How the app looks. Style opens a sheet: each of its options needs a line. In Material, the dark theme's three
+ * options are chosen where they are shown, under its name, as Material shows a short choice; Pure black follows the
+ * dark theme, as it changes only that. One UI opens a sheet for the dark theme too, as Samsung's own settings do.
  */
 @Composable
 private fun AppearanceItems(appearance: Appearance, actions: SettingsActions) {
@@ -398,14 +383,6 @@ private fun AppearanceItems(appearance: Appearance, actions: SettingsActions) {
         changesLook = true,
         enabled = appearance.themeMode.isDark(),
     )
-    // Palette styles are Material's: One UI has one palette.
-    ChoiceItem(
-        3,
-        count,
-        MaterialSymbols.Outlined.Format_paint,
-        R.string.settings_palette_style,
-        stringResource(appearance.paletteStyle.label),
-    ) { actions.onShow(SettingsDialog.PaletteStyle) }
 }
 
 /**
@@ -577,65 +554,9 @@ private fun AppearanceChoices(
             changesLook = true,
         )
 
-        SettingsDialog.PaletteStyle -> BurkanChoiceList(
-            title = stringResource(R.string.settings_palette_style),
-            options = PaletteStyles.entries,
-            selected = appearance.paletteStyle,
-            label = { stringResource(it.label) },
-            onSelect = actions.onPaletteStyle,
-            changesLook = true,
-            leading = { PaletteSwatch(it, BurkanBlue, appearance.themeMode.isDark()) },
-        )
-
         SettingsDialog.RedoSetup, SettingsDialog.SwitchShellBackend -> Unit
     }
 }
-
-/**
- * What a palette style makes of the chosen colour, as one disc: its primary colour over its secondary and its
- * tertiary. The names alone say little, and two styles can differ only in the colours that are not the main one.
- *
- * The three are shown at tones of their own, the same in a light theme and a dark one: the primary light, the
- * secondary lighter still, the tertiary deeper. As the scheme's own roles they are near black in a light theme
- * and pastel in a dark one, and at one tone between them two close hues run together. Stepped in lightness, the
- * three parts stay apart whatever their hues, which is how Android's own colour pickers draw such a disc.
- */
-@Composable
-private fun PaletteSwatch(style: PaletteStyles, seedColor: Color, isDark: Boolean, diameter: Dp = 32.dp) {
-    // Generated the way the theme generates its own, so the hues are the ones choosing the row would give.
-    val scheme = rememberDynamicScheme(
-        seedColor = seedColor,
-        isDark = isDark,
-        style = style.style,
-        specVersion = ColorSpec.SpecVersion.SPEC_2026,
-    )
-    val primary = Color(scheme.primaryPalette.tone(SWATCH_PRIMARY_TONE))
-    val secondary = Color(scheme.secondaryPalette.tone(SWATCH_SECONDARY_TONE))
-    val tertiary = Color(scheme.tertiaryPalette.tone(SWATCH_TERTIARY_TONE))
-    SwatchDisc(primary, secondary, tertiary, diameter)
-}
-
-/** A disc of three colours: [primary] across its top, [secondary] then [tertiary] in the direction of reading. */
-@Composable
-private fun SwatchDisc(primary: Color, secondary: Color, tertiary: Color, diameter: Dp) {
-    Canvas(
-        Modifier
-            .size(diameter)
-            .clip(CircleShape),
-    ) {
-        val half = Size(size.width / 2, size.height / 2)
-        drawRect(primary, size = Size(size.width, half.height))
-        // In the direction of reading: the secondary colour comes before the tertiary.
-        val secondaryFirst = layoutDirection == LayoutDirection.Ltr
-        drawRect(if (secondaryFirst) secondary else tertiary, Offset(0f, half.height), half)
-        drawRect(if (secondaryFirst) tertiary else secondary, Offset(half.width, half.height), half)
-    }
-}
-
-/** Material's tones run from 0, black, to 100, white. */
-private const val SWATCH_PRIMARY_TONE = 80
-private const val SWATCH_SECONDARY_TONE = 90
-private const val SWATCH_TERTIARY_TONE = 60
 
 @Composable
 private fun SwitchItem(
@@ -795,7 +716,7 @@ private fun OutwardArrow() {
 private const val APPLYING_ITEMS = 2
 private const val CONNECTION_ITEMS = 4
 private const val ABOUT_ITEMS = 5
-private const val APPEARANCE_ITEMS = 4
+private const val APPEARANCE_ITEMS = 3
 private const val ONE_UI_APPEARANCE_ITEMS = 2
 
 /** Above this text size a value goes under its row's name, where it has the row's width. */
@@ -821,7 +742,6 @@ private fun sample(
 private fun sampleAppearance(appStyle: AppStyle = AppStyle.Material) = Appearance(
     appStyle = appStyle,
     themeMode = SettingsStorage.Defaults.themeMode,
-    paletteStyle = SettingsStorage.Defaults.paletteStyle,
 )
 
 @PreviewWrapper(BurkanPreviewWrapper::class)

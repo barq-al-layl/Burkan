@@ -263,11 +263,6 @@ checks.
       spreads from the tap, with the sheet changing in the same circle. (Seen on an S23 with the 1.1.0 release
       build, 11 Oct 2026; the change of style frame by frame.)
 - [ ] The row already chosen still ripples.
-- [ ] The palette style sheet shows, ahead of each style, a disc of that style's primary, secondary and tertiary
-      colours, each at a tone of its own (80, 90 and 60), the same in the dark theme and the light. (This
-      version seen in a preview only. Two earlier ones were seen on an S23 on 11 Oct 2026 and looked wrong: the
-      scheme's own roles were pastel and all alike in the dark theme, and one middle tone for all three let
-      close hues run together. The sheet opened without a hitch both times.)
 - [ ] With no font of its own, the Material style is in the phone's font, whichever the user has chosen in the
       phone's settings, and the log's steps and the crash report are in the phone's fixed-width font, with their
       columns still in line. (The build installs and Home opens in the One UI style on an S23, 12 Oct 2026; the

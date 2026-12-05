@@ -16,7 +16,6 @@ import io.github.barqallayl.burkan.core.store.SettingsStore
 import io.github.barqallayl.burkan.core.store.UserSettings
 import io.github.barqallayl.burkan.core.model.ShellBackend
 import io.github.barqallayl.burkan.designsystem.AppStyle
-import io.github.barqallayl.burkan.designsystem.PaletteStyles
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.feature.apply.data.AutoApply
 import io.github.barqallayl.burkan.feature.settings.model.About
@@ -40,7 +39,6 @@ data class SettingsValues(
 enum class SettingsDialog {
     Style,
     ThemeMode,
-    PaletteStyle,
     RedoSetup,
     SwitchShellBackend,
 }
@@ -110,9 +108,6 @@ class SettingsViewModel(
     fun setAppStyle(style: AppStyle) = intent { settings.setAppStyle(style) }
 
     fun setThemeMode(mode: ThemeMode) = intent { settings.setThemeMode(mode) }
-
-
-    fun setPaletteStyle(style: PaletteStyles) = intent { settings.setPaletteStyle(style) }
 
     fun setPureBlack(enabled: Boolean) = intent { settings.setPureBlack(enabled) }
 

@@ -5,7 +5,6 @@ import io.github.barqallayl.burkan.core.storage.FakeSettingsStorage
 import io.github.barqallayl.burkan.core.storage.SettingsStorage
 import io.github.barqallayl.burkan.core.store.DeviceState
 import io.github.barqallayl.burkan.core.store.SettingsStore
-import io.github.barqallayl.burkan.designsystem.PaletteStyles
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -23,7 +22,6 @@ class AppViewModelTest {
 
     private val defaultAppearance = Appearance(
         themeMode = SettingsStorage.Defaults.themeMode,
-        paletteStyle = SettingsStorage.Defaults.paletteStyle,
     )
 
     @Test
@@ -70,8 +68,8 @@ class AppViewModelTest {
             expected = expected.copy(themeMode = ThemeMode.Dark)
             expectInternalState(AppState(expected, opening = fresh))
 
-            settings.paletteStyle.value = PaletteStyles.Vibrant
-            expected = expected.copy(paletteStyle = PaletteStyles.Vibrant)
+            settings.pureBlack.value = false
+            expected = expected.copy(pureBlack = false)
             expectInternalState(AppState(expected, opening = fresh))
 
             reading.cancel()

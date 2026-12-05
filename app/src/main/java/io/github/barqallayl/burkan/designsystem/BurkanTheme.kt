@@ -21,8 +21,8 @@ import com.materialkolor.material3.rememberDynamicColorScheme
 /**
  * The app's theme, in one of its two styles.
  *
- * As [AppStyle.Material] it is Material 3 Expressive with a scheme generated from [BurkanBlue] under Material's 2026
- * colour spec, and Material's type scale set in Google Sans Flex, the face the app carries. As [AppStyle.OneUi] it
+ * As [AppStyle.Material] it is Material 3 Expressive with a scheme generated from [BurkanBlue] in Material's tonal spot
+ * palette under its 2026 colour spec, and Material's type scale set in Google Sans Flex, the face the app carries. As [AppStyle.OneUi] it
  * follows One UI 8.5: the accents still come from [BurkanBlue], as the phone's own colour palette does, but the
  * surfaces are One UI's greys and the type scale is One UI's, in the phone's own font. Every appearance choice
  * arrives as a parameter; shapes are Material's own. [pureBlack] sets the Material style's dark surfaces in pure
@@ -31,7 +31,6 @@ import com.materialkolor.material3.rememberDynamicColorScheme
 @Composable
 fun BurkanTheme(
     isDarkTheme: Boolean,
-    paletteStyle: PaletteStyle,
     appStyle: AppStyle = AppStyle.Material,
     pureBlack: Boolean = false,
     content: @Composable () -> Unit,
@@ -49,7 +48,7 @@ fun BurkanTheme(
                 seedColor = BurkanBlue,
                 isDark = isDarkTheme,
                 isAmoled = pureBlack,
-                style = paletteStyle,
+                style = PaletteStyle.TonalSpot,
                 specVersion = ColorSpec.SpecVersion.SPEC_2026,
                 contrastLevel = contrast,
                 typography = MaterialTypography,
@@ -57,8 +56,7 @@ fun BurkanTheme(
             )
 
             AppStyle.OneUi -> {
-                // The accent keeps the seed's own hue, as One UI's colour palette does; the palette styles are
-                // Material's idea and are not offered here.
+                // The accent keeps the seed's own hue, as One UI's colour palette does.
                 val accents = rememberDynamicColorScheme(
                     seedColor = BurkanBlue,
                     isDark = isDarkTheme,

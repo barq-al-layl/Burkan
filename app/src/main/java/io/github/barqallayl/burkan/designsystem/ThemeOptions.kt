@@ -4,7 +4,6 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import com.materialkolor.PaletteStyle
 
 /**
  * The choices behind the appearance preferences. Each is stored by its entry name, so renaming an entry resets
@@ -54,18 +53,3 @@ val LocalAppStyle = staticCompositionLocalOf { AppStyle.Material }
  */
 val BurkanBlue = Color(0xFF1E88E5)
 
-/** Every MaterialKolor palette style, under names this app owns so a library rename cannot reset a choice. */
-enum class PaletteStyles(val style: PaletteStyle) {
-    TonalSpot(PaletteStyle.TonalSpot),
-    Neutral(PaletteStyle.Neutral),
-    Vibrant(PaletteStyle.Vibrant),
-    Expressive(PaletteStyle.Expressive),
-    Rainbow(PaletteStyle.Rainbow),
-    FruitSalad(PaletteStyle.FruitSalad),
-    Monochrome(PaletteStyle.Monochrome),
-    Fidelity(PaletteStyle.Fidelity),
-    Content(PaletteStyle.Content),
-
-    /** The variant the 2026 spec added. */
-    Cmf(PaletteStyle.Cmf()),
-}

@@ -29,7 +29,6 @@ import io.github.barqallayl.burkan.designsystem.component.GlassBackdrop
 import io.github.barqallayl.burkan.designsystem.component.LocalGlassBackdrop
 import io.github.barqallayl.burkan.designsystem.component.glassBackdrop
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
-import io.github.barqallayl.burkan.designsystem.PaletteStyles
 import io.github.barqallayl.burkan.designsystem.ThemeReveal
 import io.github.barqallayl.burkan.designsystem.isDark
 import io.github.barqallayl.burkan.designsystem.recordsRevealOrigin
@@ -54,14 +53,12 @@ fun App(viewModelFactory: MetroViewModelFactory, onThemeChange: (isDark: Boolean
         ThemeReveal(
             ThemeColors(
                 isDarkTheme,
-                appearance.paletteStyle,
                 appearance.appStyle,
                 appearance.pureBlack,
             ),
         ) { colors ->
             BurkanTheme(
                 isDarkTheme = colors.isDark,
-                paletteStyle = colors.paletteStyle.style,
                 appStyle = colors.appStyle,
                 pureBlack = colors.pureBlack,
             ) {
@@ -84,7 +81,6 @@ fun App(viewModelFactory: MetroViewModelFactory, onThemeChange: (isDark: Boolean
 /** What the colour scheme is generated from. */
 private data class ThemeColors(
     val isDark: Boolean,
-    val paletteStyle: PaletteStyles,
     val appStyle: AppStyle,
     val pureBlack: Boolean,
 )
