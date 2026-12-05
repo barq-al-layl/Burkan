@@ -15,7 +15,6 @@ import io.github.barqallayl.burkan.core.model.enumOrNull
 import io.github.barqallayl.burkan.core.shell.PackageName
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.PaletteStyles
-import io.github.barqallayl.burkan.designsystem.SeedColors
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -25,7 +24,6 @@ import kotlinx.coroutines.flow.map
 interface SettingsStorage {
     val appStyle: Flow<AppStyle>
     val themeMode: Flow<ThemeMode>
-    val seedColor: Flow<SeedColors>
     val paletteStyle: Flow<PaletteStyles>
 
     /** In the Material style's dark theme, surfaces of pure black rather than the scheme's near black. */
@@ -48,7 +46,6 @@ interface SettingsStorage {
 
     suspend fun setAppStyle(style: AppStyle)
     suspend fun setThemeMode(mode: ThemeMode)
-    suspend fun setSeedColor(color: SeedColors)
     suspend fun setPaletteStyle(style: PaletteStyles)
     suspend fun setPureBlack(enabled: Boolean)
     suspend fun setApplyOnBoot(enabled: Boolean)
@@ -64,13 +61,11 @@ interface SettingsStorage {
 
     /**
      * What a fresh install gets, and what previews render with. The style is the exception: a Samsung phone starts
-     * in One UI, which the storage decides from the phone it is on, and [appStyle] is what any other gets. The
-     * colour goes with the style: [seedColor] is the one for [appStyle].
+     * in One UI, which the storage decides from the phone it is on, and [appStyle] is what any other gets.
      */
     object Defaults {
         val appStyle: AppStyle = AppStyle.Material
         val themeMode: ThemeMode = ThemeMode.FollowSystem
-        val seedColor: SeedColors = SeedColors.defaultFor(appStyle)
         val paletteStyle: PaletteStyles = PaletteStyles.TonalSpot
 
         /** On: the phones Burkan is made for have OLED screens, on which black is both deepest and dimmest. */
@@ -96,12 +91,6 @@ class DataStoreSettingsStorage(private val dataStore: DataStore<Preferences>) : 
 
     override val themeMode: Flow<ThemeMode> =
         read { it.enumValue(Keys.themeMode) ?: SettingsStorage.Defaults.themeMode }
-
-    /** Until the user chooses a colour, it is the one that goes with the style in use. */
-    override val seedColor: Flow<SeedColors> = read {
-        it.enumValue(Keys.seedColor)
-            ?: SeedColors.defaultFor(it.enumValue(Keys.appStyle) ?: AppStyle.defaultFor(Build.MANUFACTURER))
-    }
 
     override val paletteStyle: Flow<PaletteStyles> =
         read { it.enumValue(Keys.paletteStyle) ?: SettingsStorage.Defaults.paletteStyle }
@@ -132,7 +121,6 @@ class DataStoreSettingsStorage(private val dataStore: DataStore<Preferences>) : 
 
     override suspend fun setThemeMode(mode: ThemeMode) = write(Keys.themeMode, mode.name)
 
-    override suspend fun setSeedColor(color: SeedColors) = write(Keys.seedColor, color.name)
 
     override suspend fun setPaletteStyle(style: PaletteStyles) =
         write(Keys.paletteStyle, style.name)
@@ -170,7 +158,6 @@ class DataStoreSettingsStorage(private val dataStore: DataStore<Preferences>) : 
     private object Keys {
         val appStyle = stringPreferencesKey("app_style")
         val themeMode = stringPreferencesKey("theme_mode")
-        val seedColor = stringPreferencesKey("seed_color")
         val paletteStyle = stringPreferencesKey("palette_style")
         val pureBlack = booleanPreferencesKey("pure_black")
         val applyOnBoot = booleanPreferencesKey("apply_on_boot")

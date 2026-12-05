@@ -14,8 +14,6 @@ import io.github.barqallayl.burkan.core.ui.LocalCurrentYear
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.BurkanTheme
 import io.github.barqallayl.burkan.designsystem.PaletteStyles
-import io.github.barqallayl.burkan.designsystem.SeedColors
-import io.github.barqallayl.burkan.designsystem.resolved
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.designsystem.component.LocalGlassBlurs
 import io.github.barqallayl.burkan.designsystem.isDark
@@ -42,8 +40,6 @@ class BurkanPreviewWrapper : PreviewWrapperProvider {
 @Composable
 fun BurkanPreviewTheme(
     themeMode: ThemeMode = SettingsStorage.Defaults.themeMode,
-    // A fixed colour: the wallpaper's accent is whatever the machine drawing the preview has.
-    seedColor: SeedColors = SeedColors.Blue,
     paletteStyle: PaletteStyles = SettingsStorage.Defaults.paletteStyle,
     appStyle: AppStyle = SettingsStorage.Defaults.appStyle,
     pureBlack: Boolean = SettingsStorage.Defaults.PURE_BLACK,
@@ -63,11 +59,9 @@ fun BurkanPreviewTheme(
     ) {
         BurkanTheme(
             isDarkTheme = themeMode.isDark(),
-            seedColor = seedColor.resolved(),
             paletteStyle = paletteStyle.style,
             appStyle = appStyle,
             pureBlack = pureBlack,
-            wallpaper = seedColor == SeedColors.Wallpaper,
         ) {
             Surface(content = content)
         }

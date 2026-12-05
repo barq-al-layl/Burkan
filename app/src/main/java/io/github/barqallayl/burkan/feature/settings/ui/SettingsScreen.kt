@@ -35,7 +35,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -81,7 +80,7 @@ import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.BurkanIcons
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 import io.github.barqallayl.burkan.designsystem.PaletteStyles
-import io.github.barqallayl.burkan.designsystem.SeedColors
+import io.github.barqallayl.burkan.designsystem.BurkanBlue
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.designsystem.component.BarSize
 import io.github.barqallayl.burkan.designsystem.component.BurkanBottomSheet
@@ -93,7 +92,6 @@ import io.github.barqallayl.burkan.designsystem.component.BurkanSectionTitle
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegmentItem
 import io.github.barqallayl.burkan.designsystem.component.clickLabel
 import io.github.barqallayl.burkan.designsystem.component.BurkanSheetPreview
-import io.github.barqallayl.burkan.designsystem.component.BurkanSwatchRow
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegment
 import io.github.barqallayl.burkan.designsystem.component.BurkanFilterRow
 import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
@@ -117,7 +115,6 @@ import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewTheme
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewWrapper
 import io.github.barqallayl.burkan.designsystem.preview.LargeFontScale
-import io.github.barqallayl.burkan.designsystem.resolved
 import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
 
@@ -147,7 +144,6 @@ fun SettingsScreen() {
             onDismissDialog = viewModel::dismissDialog,
             onAppStyle = viewModel::setAppStyle,
             onThemeMode = viewModel::setThemeMode,
-            onSeedColor = viewModel::setSeedColor,
             onPaletteStyle = viewModel::setPaletteStyle,
             onPureBlack = viewModel::setPureBlack,
             onConfirmRedoSetup = viewModel::confirmRedoSetup,
@@ -170,7 +166,6 @@ private class SettingsActions(
     val onDismissDialog: () -> Unit = {},
     val onAppStyle: (AppStyle) -> Unit = {},
     val onThemeMode: (ThemeMode) -> Unit = {},
-    val onSeedColor: (SeedColors) -> Unit = {},
     val onPaletteStyle: (PaletteStyles) -> Unit = {},
     val onPureBlack: (Boolean) -> Unit = {},
     val onConfirmRedoSetup: () -> Unit = {},
@@ -374,14 +369,6 @@ private fun AppearanceItems(appearance: Appearance, actions: SettingsActions) {
             R.string.settings_theme,
             stringResource(appearance.themeMode.label),
         ) { actions.onShow(SettingsDialog.ThemeMode) }
-        ChoiceItem(
-            2,
-            count,
-            MaterialSymbols.Outlined.Palette,
-            R.string.settings_seed_color,
-            stringResource(appearance.seedColor.label),
-            swatch = appearance.seedColor.resolved(),
-        ) { actions.onShow(SettingsDialog.SeedColor) }
         return
     }
     InlineChoiceItem(1, count, MaterialSymbols.Outlined.Brightness_6, R.string.settings_theme) {
@@ -411,28 +398,13 @@ private fun AppearanceItems(appearance: Appearance, actions: SettingsActions) {
         changesLook = true,
         enabled = appearance.themeMode.isDark(),
     )
-    // Picked by sight, from swatches of what each colour makes.
-    InlineChoiceItem(3, count, MaterialSymbols.Outlined.Palette, R.string.settings_seed_color) {
-        BurkanSwatchRow(
-            options = SeedColors.entries,
-            selected = appearance.seedColor,
-            label = { stringResource(it.label) },
-            onSelect = actions.onSeedColor,
-            swatch = { color, size -> SeedSwatch(color, appearance, size) },
-            contentPadding = InlineChoicePadding / 2,
-        )
-    }
-    // Palette styles are Material's: One UI has one palette. With the wallpaper's colour the scheme is the phone's
-    // own, in the style chosen for the phone: the row stays, to say so, and the choice made here waits for a colour
-    // of the app's own.
-    val byPhone = appearance.seedColor == SeedColors.Wallpaper
+    // Palette styles are Material's: One UI has one palette.
     ChoiceItem(
-        4,
+        3,
         count,
         MaterialSymbols.Outlined.Format_paint,
         R.string.settings_palette_style,
-        stringResource(if (byPhone) R.string.settings_palette_style_by_phone else appearance.paletteStyle.label),
-        enabled = !byPhone,
+        stringResource(appearance.paletteStyle.label),
     ) { actions.onShow(SettingsDialog.PaletteStyle) }
 }
 
@@ -457,16 +429,6 @@ private fun InlineChoiceItem(index: Int, count: Int, icon: ImageVector, title: I
 
 /** How far an inline choice's options keep from its segment's edges. */
 private val InlineChoicePadding = 16.dp
-
-/** A colour as its swatch: what it makes in the palette style chosen, or the phone's own for the wallpaper's. */
-@Composable
-private fun SeedSwatch(color: SeedColors, appearance: Appearance, size: Dp) {
-    if (color == SeedColors.Wallpaper) {
-        PhoneSwatch(size)
-    } else {
-        PaletteSwatch(appearance.paletteStyle, color.resolved(), appearance.themeMode.isDark(), size)
-    }
-}
 
 /**
  * What can be done first, then what can be read, and the version last, where it is looked for when a problem is
@@ -604,7 +566,7 @@ private fun AppearanceChoices(
             changesLook = true,
         )
 
-        // Only One UI opens these two: Material chooses the theme and the colour in place.
+        // Only One UI opens this: Material chooses the theme in place.
         SettingsDialog.ThemeMode -> BurkanChoiceList(
             title = stringResource(R.string.settings_theme),
             options = ThemeMode.entries,
@@ -615,23 +577,6 @@ private fun AppearanceChoices(
             changesLook = true,
         )
 
-        SettingsDialog.SeedColor -> BurkanChoiceList(
-            title = stringResource(R.string.settings_seed_color),
-            options = SeedColors.entries,
-            selected = appearance.seedColor,
-            label = { stringResource(it.label) },
-            onSelect = actions.onSeedColor,
-            changesLook = true,
-            // One UI has no palette styles: the colour alone.
-            leading = {
-                Box(
-                    Modifier
-                        .size(24.dp)
-                        .background(it.resolved(), CircleShape),
-                )
-            },
-        )
-
         SettingsDialog.PaletteStyle -> BurkanChoiceList(
             title = stringResource(R.string.settings_palette_style),
             options = PaletteStyles.entries,
@@ -639,7 +584,7 @@ private fun AppearanceChoices(
             label = { stringResource(it.label) },
             onSelect = actions.onPaletteStyle,
             changesLook = true,
-            leading = { PaletteSwatch(it, appearance.seedColor.resolved(), appearance.themeMode.isDark()) },
+            leading = { PaletteSwatch(it, BurkanBlue, appearance.themeMode.isDark()) },
         )
 
         SettingsDialog.RedoSetup, SettingsDialog.SwitchShellBackend -> Unit
@@ -668,20 +613,6 @@ private fun PaletteSwatch(style: PaletteStyles, seedColor: Color, isDark: Boolea
     val secondary = Color(scheme.secondaryPalette.tone(SWATCH_SECONDARY_TONE))
     val tertiary = Color(scheme.tertiaryPalette.tone(SWATCH_TERTIARY_TONE))
     SwatchDisc(primary, secondary, tertiary, diameter)
-}
-
-/**
- * What the wallpaper's colour gives: the phone's own scheme, whatever palette style is chosen here. Its palettes are
- * Android's, at the same tones as [PaletteSwatch]'s: 200 is tone 80, 100 is tone 90, 400 is tone 60.
- */
-@Composable
-private fun PhoneSwatch(diameter: Dp) {
-    SwatchDisc(
-        primary = colorResource(android.R.color.system_accent1_200),
-        secondary = colorResource(android.R.color.system_accent2_100),
-        tertiary = colorResource(android.R.color.system_accent3_400),
-        diameter = diameter,
-    )
 }
 
 /** A disc of three colours: [primary] across its top, [secondary] then [tertiary] in the direction of reading. */
@@ -801,37 +732,24 @@ private fun ChoiceItem(
     icon: ImageVector,
     title: Int,
     value: String,
-    swatch: Color? = null,
-    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     val oneUi = LocalAppStyle.current == AppStyle.OneUi
     val underName = oneUi || LocalDensity.current.fontScale > VALUE_UNDER_NAME_ABOVE_FONT_SCALE
-    // Unavailable, the row keeps its place and dims, as a switch row does.
-    val content = contentColorFor(segmentContainerColor).let { if (enabled) it else it.copy(alpha = DISABLED_ALPHA) }
     BurkanSegmentItem(
         index = index,
         count = count,
         headline = stringResource(title),
-        modifier = if (enabled) Modifier else Modifier.semantics { disabled() },
         supporting = if (underName) value else null,
-        supportingColor = valueColor?.takeIf { enabled },
-        contentColor = content,
-        onClick = onClick.takeIf { enabled },
+        supportingColor = valueColor,
+        onClick = onClick,
         leading = { Icon(icon, contentDescription = null) },
         trailing = {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (swatch != null) Box(
-                    Modifier
-                        .size(14.dp)
-                        .background(swatch, CircleShape),
-                )
-                if (!underName) {
-                    TrailingValue(value, enabled)
-                }
+                if (!underName) TrailingValue(value)
                 Chevron()
             }
         },
@@ -840,12 +758,11 @@ private fun ChoiceItem(
 
 /** What a row is set to, or simply says, at its end. */
 @Composable
-private fun TrailingValue(value: String, enabled: Boolean = true) {
-    val color = MaterialTheme.colorScheme.onSurfaceVariant
+private fun TrailingValue(value: String) {
     Text(
         value,
         style = MaterialTheme.typography.bodyMedium,
-        color = if (enabled) color else color.copy(alpha = DISABLED_ALPHA),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.widthIn(max = VALUE_MAX_WIDTH),
@@ -878,8 +795,8 @@ private fun OutwardArrow() {
 private const val APPLYING_ITEMS = 2
 private const val CONNECTION_ITEMS = 4
 private const val ABOUT_ITEMS = 5
-private const val APPEARANCE_ITEMS = 5
-private const val ONE_UI_APPEARANCE_ITEMS = 3
+private const val APPEARANCE_ITEMS = 4
+private const val ONE_UI_APPEARANCE_ITEMS = 2
 
 /** Above this text size a value goes under its row's name, where it has the row's width. */
 private const val VALUE_UNDER_NAME_ABOVE_FONT_SCALE = 1.15f
@@ -901,13 +818,9 @@ private fun sample(
     version = "1.0.0",
 )
 
-private fun sampleAppearance(
-    appStyle: AppStyle = AppStyle.Material,
-    seedColor: SeedColors = SeedColors.Blue,
-) = Appearance(
+private fun sampleAppearance(appStyle: AppStyle = AppStyle.Material) = Appearance(
     appStyle = appStyle,
     themeMode = SettingsStorage.Defaults.themeMode,
-    seedColor = seedColor,
     paletteStyle = SettingsStorage.Defaults.paletteStyle,
 )
 
@@ -921,7 +834,7 @@ private fun SettingsPreview() = SettingsContent(sample(exclusions = 3), Settings
 @Composable
 private fun SettingsLoadingPreview() = SettingsContent(SettingsState(), SettingsActions())
 
-/** The Appearance group, below the fold of the whole screen: the theme and the colour chosen in place. */
+/** The Appearance group, below the fold of the whole screen: the theme chosen in place. */
 @PreviewWrapper(BurkanPreviewWrapper::class)
 @BurkanPreview
 @Composable
@@ -953,15 +866,6 @@ private fun AppearancePreview(appearance: Appearance) {
 private fun SettingsRedoSetupPreview() =
     SettingsContent(sample(SettingsDialog.RedoSetup), SettingsActions())
 
-/** With the wallpaper's colour, the phone sets the palette: the row says so and cannot be opened. */
-@BurkanPreview
-@Composable
-private fun SettingsWallpaperPreview() {
-    BurkanPreviewTheme(seedColor = SeedColors.Wallpaper) {
-        AppearancePreview(sampleAppearance(seedColor = SeedColors.Wallpaper))
-    }
-}
-
 @BurkanPreview
 @Composable
 private fun SettingsDarkPreview() {
@@ -975,20 +879,6 @@ private fun SettingsDarkPreview() {
 private fun SettingsLargeTextPreview() {
     BurkanPreviewTheme(fontScale = LargeFontScale) {
         SettingsContent(sample(), SettingsActions())
-    }
-}
-
-@BurkanPreview
-@Composable
-private fun SettingsPaletteStyleSheetTealPreview() {
-    BurkanPreviewTheme(seedColor = SeedColors.Teal) {
-        BurkanSheetPreview {
-            AppearanceChoices(
-                SettingsDialog.PaletteStyle,
-                sampleAppearance().copy(seedColor = SeedColors.Teal),
-                SettingsActions(),
-            )
-        }
     }
 }
 

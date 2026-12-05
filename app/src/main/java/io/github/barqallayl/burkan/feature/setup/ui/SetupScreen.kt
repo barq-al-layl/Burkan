@@ -81,7 +81,6 @@ import io.github.barqallayl.burkan.core.ui.rememberPermissionRequest
 import io.github.barqallayl.burkan.core.ui.wirelessDebuggingIntent
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
-import io.github.barqallayl.burkan.designsystem.SeedColors
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.designsystem.burkanMotion
 import io.github.barqallayl.burkan.designsystem.component.BurkanButton
@@ -1026,13 +1025,5 @@ private fun SetupPairWrongCodeDarkPreview() {
 private fun SetupBatteryLargeTextPreview() {
     BurkanPreviewTheme(fontScale = LargeFontScale) {
         SetupPreviewContent(sample(SetupStep.Battery, isUntestedModel = true))
-    }
-}
-
-@BurkanPreview
-@Composable
-private fun SetupFinishingTealPreview() {
-    BurkanPreviewTheme(seedColor = SeedColors.Teal) {
-        SetupPreviewContent(sample(SetupStep.Finishing))
     }
 }

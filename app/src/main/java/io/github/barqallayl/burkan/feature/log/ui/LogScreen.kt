@@ -60,7 +60,6 @@ import io.github.barqallayl.burkan.core.ui.dayOf
 import io.github.barqallayl.burkan.core.ui.durationText
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
-import io.github.barqallayl.burkan.designsystem.SeedColors
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.designsystem.burkanMotion
 import io.github.barqallayl.burkan.designsystem.component.BarSize
@@ -597,14 +596,6 @@ private fun LogExpandedLargeTextPreview() {
     BurkanPreviewTheme(fontScale = LargeFontScale) {
         val state = LogState(sampleRuns, expanded = setOf(sampleRuns[0].startedAt))
         LogContent(state, ZoneOffset.UTC, onToggle = {}, onShare = {}, onBack = {})
-    }
-}
-
-@BurkanPreview
-@Composable
-private fun LogTealPreview() {
-    BurkanPreviewTheme(seedColor = SeedColors.Teal) {
-        LogContent(LogState(sampleRuns), ZoneOffset.UTC, onToggle = {}, onShare = {}, onBack = {})
     }
 }
 

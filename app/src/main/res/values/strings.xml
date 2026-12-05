@@ -102,9 +102,7 @@
     <string name="style_material">Material</string>
     <string name="style_one_ui">One UI</string>
     <string name="settings_theme">Dark theme</string>
-    <string name="settings_seed_color">Color</string>
     <string name="settings_palette_style">Palette style</string>
-    <string name="settings_palette_style_by_phone">Set by the phone</string>
     <string name="settings_pure_black">Pure black</string>
     <string name="settings_redo_setup">Redo setup</string>
     <string name="settings_redo_setup_text">Forgets the pairing</string>
@@ -144,15 +142,6 @@
     <string name="theme_follow_system">Follow system</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="seed_wallpaper">Wallpaper</string>
-    <string name="seed_blue">Blue</string>
-    <string name="seed_indigo">Indigo</string>
-    <string name="seed_purple">Purple</string>
-    <string name="seed_pink">Pink</string>
-    <string name="seed_red">Red</string>
-    <string name="seed_orange">Orange</string>
-    <string name="seed_green">Green</string>
-    <string name="seed_teal">Teal</string>
     <string name="palette_tonal_spot">Tonal spot</string>
     <string name="palette_neutral">Neutral</string>
     <string name="palette_vibrant">Vibrant</string>

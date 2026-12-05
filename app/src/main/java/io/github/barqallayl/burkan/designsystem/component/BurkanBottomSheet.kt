@@ -1,25 +1,15 @@
 package io.github.barqallayl.burkan.designsystem.component
 
-import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomSheetDefaults
@@ -38,16 +28,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
@@ -213,120 +198,6 @@ fun <T> BurkanChoiceList(
         }
     }
 }
-
-/**
- * One choice out of [options] that is best told apart by sight, a colour, as a row of swatches with their names under
- * them, which scrolls sideways when they do not fit. [swatch] draws an option at the size it is given. The chosen one
- * is ringed in the accent and its name set heavier, so it is not told by colour alone.
- *
- * Every option changes how the whole app looks, as [BurkanChoiceList]'s `changesLook` does: a swatch draws no
- * ripple, and the ring moves only once the circle of the new look has begun.
- */
-@Composable
-fun <T> BurkanSwatchRow(
-    options: List<T>,
-    selected: T,
-    label: @Composable (T) -> String,
-    onSelect: (T) -> Unit,
-    swatch: @Composable (T, Dp) -> Unit,
-    modifier: Modifier = Modifier,
-    contentPadding: Dp = 0.dp,
-) {
-    val shown = heldUntilRevealed(selected)
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = contentPadding)
-            .selectableGroup(),
-    ) {
-        options.forEach { option ->
-            SwatchCell(
-                option,
-                option == shown,
-                option == selected,
-                label,
-                onSelect,
-                swatch,
-                Modifier.widthIn(min = SwatchCellWidth),
-            )
-        }
-    }
-}
-
-/**
- * One swatch and its name under it. [chosen] rings it and sets its name heavier; [current] is the option chosen now,
- * which [chosen] follows once the new look has begun to spread. Every other one draws no ripple: the circle of the
- * new look is its answer.
- */
-@Composable
-private fun <T> SwatchCell(
-    option: T,
-    chosen: Boolean,
-    current: Boolean,
-    label: @Composable (T) -> String,
-    onSelect: (T) -> Unit,
-    swatch: @Composable (T, Dp) -> Unit,
-    modifier: Modifier,
-) {
-    CompositionLocalProvider(
-        LocalRippleConfiguration provides if (current) LocalRippleConfiguration.current else null,
-    ) {
-        Column(
-            modifier = modifier
-                .clip(MaterialTheme.shapes.large)
-                .selectable(
-                    selected = current,
-                    role = Role.RadioButton,
-                    onClick = { onSelect(option) },
-                )
-                .padding(vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(SwatchSize + SwatchRingGap * 2)
-                    .border(
-                        SwatchRing,
-                        if (chosen) MaterialTheme.colorScheme.primary else Color.Transparent,
-                        CircleShape,
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                swatch(option, SwatchSize)
-            }
-            // A name is one word and kept whole: a large text size widens its cell rather than breaking it. The cell
-            // is as wide as the name in its heavier weight, so choosing it does not move the row.
-            Box(Modifier.padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
-                Text(
-                    label(option),
-                    style = MaterialTheme.typography.labelLargeEmphasized,
-                    softWrap = false,
-                    modifier = Modifier
-                        .alpha(0f)
-                        .clearAndSetSemantics { },
-                )
-                Text(
-                    label(option),
-                    style = if (chosen) {
-                        MaterialTheme.typography.labelLargeEmphasized
-                    } else {
-                        MaterialTheme.typography.labelLarge
-                    },
-                    softWrap = false,
-                )
-            }
-        }
-    }
-}
-
-/** A swatch's slot in a [BurkanSwatchRow] at the least: room for its ring and a short name. */
-private val SwatchCellWidth = 80.dp
-
-private val SwatchSize = 48.dp
-private val SwatchRing = 3.dp
-private val SwatchRingGap = 6.dp
 
 /**
  * A segment that is one option of a single choice: its label, then a radio button. The chosen one is filled.

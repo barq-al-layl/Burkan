@@ -14,8 +14,6 @@ import io.github.barqallayl.burkan.R
 import io.github.barqallayl.burkan.core.storage.SettingsStorage
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.BurkanTheme
-import io.github.barqallayl.burkan.designsystem.SeedColors
-import io.github.barqallayl.burkan.designsystem.resolved
 import io.github.barqallayl.burkan.feature.crash.CrashReportFile
 import io.github.barqallayl.burkan.feature.settings.model.About
 
@@ -33,14 +31,11 @@ class CrashActivity : ComponentActivity() {
         enableEdgeToEdge()
         val report = CrashReportFile(this).read()
         setContent {
-            val style = AppStyle.defaultFor(Build.MANUFACTURER)
             BurkanTheme(
                 isDarkTheme = isSystemInDarkTheme(),
-                seedColor = SeedColors.defaultFor(style).resolved(),
                 paletteStyle = SettingsStorage.Defaults.paletteStyle.style,
-                appStyle = style,
+                appStyle = AppStyle.defaultFor(Build.MANUFACTURER),
                 pureBlack = SettingsStorage.Defaults.PURE_BLACK,
-                wallpaper = SeedColors.defaultFor(style) == SeedColors.Wallpaper,
             ) {
                 Surface {
                     CrashScreen(

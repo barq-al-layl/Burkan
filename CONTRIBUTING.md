@@ -90,7 +90,7 @@ One UI cannot be tested without the device.
 | Concern | Library |
 |---|---|
 | UI | Jetpack Compose, Material 3 Expressive |
-| Theme colour | MaterialKolor, from a seed the user can change |
+| Theme colour | MaterialKolor, from one blue seed |
 | State | Orbit MVI |
 | Dependency injection | Metro (`metrox-android`, `metrox-viewmodel-compose`) |
 | Navigation | Navigation 3 |
@@ -447,15 +447,14 @@ Metro, one graph:
   |---|---|---|
   | Style | Material, One UI | One UI on a Samsung phone, Material elsewhere |
   | Dark theme | Follow system, light, dark | Follow system |
-  | Seed colour | The list in `SeedColors` | `SeedColors.Default` |
   | Palette style (Material only) | The list in `PaletteStyles` (every MaterialKolor style) | Tonal spot |
-  | Pure black (Material only, in the Dark theme sheet) | On, off | On |
+  | Pure black (Material only, under Dark theme) | On, off | On |
 
   The size of text is the phone's own setting, and the app does not change it.
 
   `SettingsStorage.appearance()` combines their flows into one `Appearance`; `App.kt` collects it through
   `AppViewModel` and passes the values to `BurkanTheme`. The scheme is always generated under Material's 2026
-  colour spec. A change of theme or colour is revealed in a circle growing from where the user tapped
+  colour spec. A change of theme or style is revealed in a circle growing from where the user tapped
   (`ThemeReveal`); a sheet, being a window of its own, joins the same circle as a `RevealParticipant`. `App` reports whether the
   app is dark through `onThemeChange`, and `MainActivity` colours the system bars' icons to match. Defaults live
   in one `Defaults` object in the storage class, so a preview and a fresh install agree.
@@ -466,9 +465,8 @@ Metro, one graph:
   its groups a tone higher. In One UI it is a card floating above the bottom of the screen. A preview draws a
   sheet's content inside `BurkanSheetPreview`, so it is on the sheet's own colour.
   One option out of several is a `BurkanChoiceList` of radio segments and applies at once with the sheet left
-  open, so a theme or a colour can be compared in place; the style's sheet closes as a style is chosen, since the
-  sheet changes with it, and the new style spreads from the tap once the sheet has gone. A choice told apart by sight, the colour, is a `BurkanSwatchGrid` in the Material style: swatches of
-  what each option makes, the chosen one ringed and its name set heavier.
+  open, so a theme can be compared in place; the style's sheet closes as a style is chosen, since the sheet
+  changes with it, and the new style spreads from the tap once the sheet has gone.
 - **A row that removes or forgets something** (Redo setup) has its name and icon in the error colour in the
   Material style, its line under them in the quiet colour, and asks in `BurkanConfirm` with `destructive`.
 - **A filter over a list is `BurkanFilterRow`**, one option at a time with its count: Material's connected toggle
@@ -508,8 +506,8 @@ Metro, one graph:
   the tone and the glyph say. One UI's marks are round.
 - **A state has colours of its own, never the accent.** Good and held up are generated as roles with containers
   (`designsystem/StatusColors.kt`, read through `burkanStatusColors`) from fixed seeds, One UI's own green and
-  orange, at the tones of Material's error role, so they do not change with the seed or palette style the user
-  chooses. The colour is for text and icons on a surface, the container for a fill, with its `on…Container` on it.
+  orange, at the tones of Material's error role, so they do not change with the palette style the user chooses.
+  The colour is for text and icons on a surface, the container for a fill, with its `on…Container` on it.
   What has failed is the scheme's error role. The primary means chosen or in progress, never a state.
   `StatusColorsTest` holds each container's text to 4.5:1.
 
@@ -521,7 +519,7 @@ Metro, one graph:
   `@PreviewWrapper(BurkanPreviewWrapper::class)`, the preview renders in the app's theme with the default
   preferences, in Android Studio and in screenshot tests alike. `@PreviewWrapper` can only annotate a function,
   so it goes on each preview rather than inside `@BurkanPreview`. A preview that needs dark, large text or
-  another seed leaves the wrapper off and wraps its body in `BurkanPreviewTheme(…)`.
+  the other style leaves the wrapper off and wraps its body in `BurkanPreviewTheme(…)`.
 - **Preview the stateless content composable with sample state.** A preview that resolves a ViewModel renders in
   neither Android Studio nor a screenshot test.
 - **Sample data is pinned to a fixed date**, and nothing in a preview reads the real clock.

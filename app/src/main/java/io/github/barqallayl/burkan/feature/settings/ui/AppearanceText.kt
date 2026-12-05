@@ -9,7 +9,6 @@ import com.composables.icons.materialsymbols.outlined.Palette
 import io.github.barqallayl.burkan.R
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.PaletteStyles
-import io.github.barqallayl.burkan.designsystem.SeedColors
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 
 @get:StringRes
@@ -32,20 +31,6 @@ val ThemeMode.icon: ImageVector
         ThemeMode.FollowSystem -> MaterialSymbols.Outlined.Palette
         ThemeMode.Light -> MaterialSymbols.Outlined.Light_mode
         ThemeMode.Dark -> MaterialSymbols.Outlined.Dark_mode
-    }
-
-@get:StringRes
-val SeedColors.label: Int
-    get() = when (this) {
-        SeedColors.Wallpaper -> R.string.seed_wallpaper
-        SeedColors.Blue -> R.string.seed_blue
-        SeedColors.Indigo -> R.string.seed_indigo
-        SeedColors.Purple -> R.string.seed_purple
-        SeedColors.Pink -> R.string.seed_pink
-        SeedColors.Red -> R.string.seed_red
-        SeedColors.Orange -> R.string.seed_orange
-        SeedColors.Green -> R.string.seed_green
-        SeedColors.Teal -> R.string.seed_teal
     }
 
 @get:StringRes

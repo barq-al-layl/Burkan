@@ -168,7 +168,6 @@ import io.github.barqallayl.burkan.core.ui.wirelessDebuggingIntent
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.BurkanIcons
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
-import io.github.barqallayl.burkan.designsystem.SeedColors
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.designsystem.burkanMotion
 import io.github.barqallayl.burkan.designsystem.burkanStatusColors
@@ -2711,26 +2710,6 @@ private fun HomeRunningLargeTextPreview() {
                 ),
                 lastRun = sampleLightRun,
                 waitingFor = WaitReason.Wifi,
-            ),
-        )
-    }
-}
-
-@BurkanPreview
-@Composable
-private fun HomePartlyAppliedTealPreview() {
-    BurkanPreviewTheme(seedColor = SeedColors.Teal) {
-        HomePreviewContent(
-            sample(
-                status = StatusState.Loaded(
-                    RendererStatus(
-                        Renderer.Vulkan,
-                        Renderer.Vulkan,
-                        Renderer.OpenGL,
-                        Renderer.Unknown,
-                    ),
-                ),
-                lastRun = sampleLightRun,
             ),
         )
     }

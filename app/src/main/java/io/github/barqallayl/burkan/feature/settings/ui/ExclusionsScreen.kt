@@ -59,7 +59,6 @@ import io.github.barqallayl.burkan.core.ui.AppIcon
 import io.github.barqallayl.burkan.core.ui.IconLoader
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
-import io.github.barqallayl.burkan.designsystem.SeedColors
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.designsystem.burkanMotion
 import io.github.barqallayl.burkan.designsystem.component.BarSize
@@ -617,12 +616,6 @@ private fun ExclusionsLargeTextPreview() {
             sampleExclusions,
         )
     }
-}
-
-@BurkanPreview
-@Composable
-private fun ExclusionsTealPreview() {
-    BurkanPreviewTheme(seedColor = SeedColors.Teal) { ExclusionsPreviewContent(sampleExclusions) }
 }
 
 @BurkanPreview

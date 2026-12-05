@@ -2,10 +2,8 @@ package io.github.barqallayl.burkan.designsystem
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.colorResource
 import com.materialkolor.PaletteStyle
 
 /**
@@ -51,34 +49,10 @@ enum class AppStyle {
 val LocalAppStyle = staticCompositionLocalOf { AppStyle.Material }
 
 /**
- * The colours the scheme can be generated from. [Wallpaper] has none of its own: it is the accent Android takes
- * from the user's wallpaper, read when the theme is built.
+ * The one colour the scheme is generated from, in both styles: a blue of the app's own, whatever the wallpaper is,
+ * as Samsung's own apps keep theirs.
  */
-enum class SeedColors(val color: Color?) {
-    Wallpaper(null),
-    Blue(Color(0xFF1E88E5)),
-    Indigo(Color(0xFF3949AB)),
-    Purple(Color(0xFF8E24AA)),
-    Pink(Color(0xFFD81B60)),
-    Red(Color(0xFFE53935)),
-    Orange(Color(0xFFFB8C00)),
-    Green(Color(0xFF43A047)),
-    Teal(Color(0xFF00897B)),
-    ;
-
-    companion object {
-        /**
-         * The colour a style gets until the user chooses one. Material takes the wallpaper's, as Android's own apps
-         * do. One UI's apps keep a blue of their own whatever the wallpaper is, so that style starts in blue.
-         */
-        fun defaultFor(style: AppStyle): SeedColors = if (style == AppStyle.OneUi) Blue else Wallpaper
-    }
-}
-
-/** The colour to generate the scheme from: the entry's own, or the system's wallpaper accent. */
-@Composable
-@ReadOnlyComposable
-fun SeedColors.resolved(): Color = color ?: colorResource(android.R.color.system_accent1_500)
+val BurkanBlue = Color(0xFF1E88E5)
 
 /** Every MaterialKolor palette style, under names this app owns so a library rename cannot reset a choice. */
 enum class PaletteStyles(val style: PaletteStyle) {

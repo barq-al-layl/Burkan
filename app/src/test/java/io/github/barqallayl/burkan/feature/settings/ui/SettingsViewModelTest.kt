@@ -7,7 +7,6 @@ import io.github.barqallayl.burkan.core.storage.FakeDeviceStateStorage
 import io.github.barqallayl.burkan.core.storage.FakeSettingsStorage
 import io.github.barqallayl.burkan.core.store.SettingsStore
 import io.github.barqallayl.burkan.designsystem.PaletteStyles
-import io.github.barqallayl.burkan.designsystem.SeedColors
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.feature.apply.FakeApplyLauncher
 import io.github.barqallayl.burkan.feature.apply.FakeAutoApplyStorage
@@ -109,7 +108,6 @@ class SettingsViewModelTest {
             containerHost.show(SettingsDialog.ThemeMode).join()
             containerHost.setThemeMode(ThemeMode.Dark).join()
             assertEquals(SettingsDialog.ThemeMode, containerHost.container.stateFlow.value.dialog)
-            containerHost.setSeedColor(SeedColors.Teal).join()
             containerHost.setPaletteStyle(PaletteStyles.Vibrant).join()
             containerHost.setTurnOffWirelessDebugging(false).join()
             containerHost.setAllowExternalTriggers(false).join()
@@ -117,7 +115,6 @@ class SettingsViewModelTest {
         }
 
         assertEquals(ThemeMode.Dark, settings.themeMode.value)
-        assertEquals(SeedColors.Teal, settings.seedColor.value)
         assertEquals(PaletteStyles.Vibrant, settings.paletteStyle.value)
         assertFalse(settings.turnOffWirelessDebugging.value)
         assertFalse(settings.allowExternalTriggers.value)

@@ -30,8 +30,6 @@ import io.github.barqallayl.burkan.designsystem.component.LocalGlassBackdrop
 import io.github.barqallayl.burkan.designsystem.component.glassBackdrop
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 import io.github.barqallayl.burkan.designsystem.PaletteStyles
-import io.github.barqallayl.burkan.designsystem.SeedColors
-import io.github.barqallayl.burkan.designsystem.resolved
 import io.github.barqallayl.burkan.designsystem.ThemeReveal
 import io.github.barqallayl.burkan.designsystem.isDark
 import io.github.barqallayl.burkan.designsystem.recordsRevealOrigin
@@ -56,7 +54,6 @@ fun App(viewModelFactory: MetroViewModelFactory, onThemeChange: (isDark: Boolean
         ThemeReveal(
             ThemeColors(
                 isDarkTheme,
-                appearance.seedColor,
                 appearance.paletteStyle,
                 appearance.appStyle,
                 appearance.pureBlack,
@@ -64,11 +61,9 @@ fun App(viewModelFactory: MetroViewModelFactory, onThemeChange: (isDark: Boolean
         ) { colors ->
             BurkanTheme(
                 isDarkTheme = colors.isDark,
-                seedColor = colors.seedColor.resolved(),
                 paletteStyle = colors.paletteStyle.style,
                 appStyle = colors.appStyle,
                 pureBlack = colors.pureBlack,
-                wallpaper = colors.seedColor == SeedColors.Wallpaper,
             ) {
                 // A sheet or a dialog frosts the screens behind it for as long as it is open.
                 val backdrop = remember { GlassBackdrop() }
@@ -89,7 +84,6 @@ fun App(viewModelFactory: MetroViewModelFactory, onThemeChange: (isDark: Boolean
 /** What the colour scheme is generated from. */
 private data class ThemeColors(
     val isDark: Boolean,
-    val seedColor: SeedColors,
     val paletteStyle: PaletteStyles,
     val appStyle: AppStyle,
     val pureBlack: Boolean,

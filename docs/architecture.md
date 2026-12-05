@@ -253,12 +253,13 @@ Four groups: Applying, Connection, Appearance and About.
     apps (see Permissions and manifest, below).
   - Redo setup: returns to Setup at its first step, after a confirmation. With wireless debugging it forgets the
     pairing; with Shizuku there is none, and the row and the confirmation say so.
-- **Appearance**: style (Material or One UI), dark theme, colour and, in the Material style, palette style, each
-  chosen in a bottom sheet. In the Material style the Dark theme sheet ends in Pure black, a switch in the same
-  group as the themes, on by default, that draws the dark theme on black for the S23's OLED screen; it can be used
-  only while the app is dark, and One UI's dark theme is black already. The colour is chosen from a grid of swatches in the Material style. The palette styles keep Material's names, but for CMF, which reads "Material 2026". A
-  Samsung phone starts in One UI, and that style starts in blue; Material starts from the wallpaper's colour. A
-  change applies at once, in a circle that spreads from the tap across the screen and the sheet alike, and leaves
+- **Appearance**: style (Material or One UI), dark theme and, in the Material style, palette style. The app is
+  drawn from one blue in both styles, whatever the wallpaper. The style and the palette style are chosen in a
+  bottom sheet. In the Material style the dark theme is a row of buttons in the group itself, followed by Pure
+  black, a switch on by default that draws the dark theme on black for the S23's OLED screen; it can be used only
+  while the app is dark. In One UI the dark theme is chosen in a sheet, and its dark theme is black already. The
+  palette styles keep Material's names, but for CMF, which reads "Material 2026". A Samsung phone starts in One UI.
+  A change applies at once, in a circle that spreads from the tap across the screen and the sheet alike, and leaves
   the user on the screen they were on. The options and defaults are in `CONTRIBUTING.md`.
 - **About**: Report a problem, Source code (on GitHub), the app's licence (Apache-2.0), the libraries' licences on
   their own screen (`LicencesRoute`), and the version last. That list is generated at build time from the
@@ -564,7 +565,8 @@ reachable through it.
   was measured, is wireless debugging.
 - **`minSdk` 33.** The S23 shipped with Android 13, and it removes every pre-13 branch.
 - **English only.** Two styles over the same shared components: Material 3 Expressive, set in Google Sans Flex,
-  which the app carries, and One UI, in the phone's own font. The style, the theme and the colour are chosen in Settings; the text size is the phone's.
+  which the app carries, and One UI, in the phone's own font. The style and the theme are chosen in Settings;
+  the colour is a fixed blue, and the text size is the phone's.
 - **Apache-2.0.** `libadb-android`, offered under Apache-2.0 or GPL-3.0-or-later, is used under Apache-2.0. Its
   pairing helper `spake2-java` is LGPL-3.0, which a differently licensed app may link to as long as the library
   can be replaced; the app being open source, anyone can rebuild it with their own copy.

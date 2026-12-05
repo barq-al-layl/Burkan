@@ -6,7 +6,6 @@ import io.github.barqallayl.burkan.core.storage.SettingsStorage
 import io.github.barqallayl.burkan.core.store.DeviceState
 import io.github.barqallayl.burkan.core.store.SettingsStore
 import io.github.barqallayl.burkan.designsystem.PaletteStyles
-import io.github.barqallayl.burkan.designsystem.SeedColors
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -24,7 +23,6 @@ class AppViewModelTest {
 
     private val defaultAppearance = Appearance(
         themeMode = SettingsStorage.Defaults.themeMode,
-        seedColor = SettingsStorage.Defaults.seedColor,
         paletteStyle = SettingsStorage.Defaults.paletteStyle,
     )
 
@@ -70,10 +68,6 @@ class AppViewModelTest {
             var expected = defaultAppearance
             settings.themeMode.value = ThemeMode.Dark
             expected = expected.copy(themeMode = ThemeMode.Dark)
-            expectInternalState(AppState(expected, opening = fresh))
-
-            settings.seedColor.value = SeedColors.Orange
-            expected = expected.copy(seedColor = SeedColors.Orange)
             expectInternalState(AppState(expected, opening = fresh))
 
             settings.paletteStyle.value = PaletteStyles.Vibrant
