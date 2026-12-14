@@ -10,6 +10,8 @@ import io.github.barqallayl.burkan.core.store.SettingsStore
 import io.github.barqallayl.burkan.feature.apply.FakeApplyLauncher
 import io.github.barqallayl.burkan.feature.apply.model.ApplyKind
 import io.github.barqallayl.burkan.feature.connection.PairingLauncher
+import io.github.barqallayl.burkan.feature.connection.data.AdbEndpoint
+import io.github.barqallayl.burkan.feature.connection.data.AdbService
 import io.github.barqallayl.burkan.feature.connection.data.FakeAdbClient
 import io.github.barqallayl.burkan.feature.connection.data.FakeAdbDiscovery
 import io.github.barqallayl.burkan.feature.connection.data.FakeShellAccess
@@ -442,6 +444,26 @@ class SetupViewModelTest {
             this@runTest.backgroundScope.launch { pairing.runSession() }
 
             awaitState { it.pairing == PairingStatus.WaitingForCode }
+
+            creating.cancel()
+            cancelAndIgnoreRemainingItems()
+        }
+    }
+
+    @Test
+    fun `a pairing forgotten after it was made can be made again`() = runTest {
+        // Paired earlier in this run of the app, then forgotten by Redo setup, or dropped by the phone.
+        discovery.endpoints[AdbService.Pairing] = AdbEndpoint("192.168.1.20", 41_003)
+        pairing.pair("123456")
+        wirelessDebugging.on = true
+        deviceState.isPaired.value = false
+        deviceState.setupStepsDone.value = SetupStep.Pair.ordinal
+
+        viewModel().testWithInternalState(this) {
+            val creating = runOnCreate()
+
+            // Not "Pairing…" with nothing to press: the old session's outcome is not this pairing's.
+            awaitState { it.current == SetupStep.Pair && it.pairing == PairingStatus.Idle }
 
             creating.cancel()
             cancelAndIgnoreRemainingItems()

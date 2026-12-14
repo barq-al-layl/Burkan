@@ -136,7 +136,11 @@ class SetupViewModel(
             deviceState.setupStepsDone,
             store.settings.filterNotNull().map { it.shellBackend },
             deviceState.isFirstApplyPending,
-        ) { status, _, _, _, _ -> status }
+        ) { status, paired, _, _, _ ->
+            // The last session's outcome is kept for as long as the app runs. Paired with no pairing kept is one
+            // forgotten since, by Redo setup or by the phone: the page would wait on it with nothing to press.
+            if (status == PairingStatus.Paired && !paired) PairingStatus.Idle else status
+        }
             .collect { status ->
                 reduce { state.copy(pairing = status) }
                 refresh()
