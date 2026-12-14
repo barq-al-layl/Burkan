@@ -43,6 +43,7 @@
 
     <application
         android:name=".BurkanApplication"
+        android:enableOnBackInvokedCallback="true"
         android:allowBackup="true"
         android:appComponentFactory="io.github.barqallayl.burkan.core.di.BurkanAppComponentFactory"
         android:dataExtractionRules="@xml/data_extraction_rules"

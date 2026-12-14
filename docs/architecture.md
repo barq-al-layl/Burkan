@@ -554,6 +554,9 @@ reachable through it.
   showing anything: its window is translucent and empty, and it finishes once it has read from the phone's state
   file, off the main thread, whether setup is complete. There is no schedule in the app: a routine that runs one of
   these at night does that. That activity is not exported: a launcher starts a shortcut in the app's own name.
+- Predictive back is opted into (`enableOnBackInvokedCallback`), so the back gesture previews where it goes on
+  Android 13 to 15 too, where it is off unless asked for; from Android 16 it is on by itself at this `targetSdk`.
+  Nothing in the app handles Back the old way (`onBackPressed`, key events), which opting in would stop.
 - The main activity is `singleTask`: started again from the shell at the end of Restart all apps, it comes to the
   front as it is, where a second copy would have lost the run it was showing.
 - `minSdk` 33: the S23 shipped with Android 13, and it removes every pre-13 branch. `targetSdk` and `compileSdk`

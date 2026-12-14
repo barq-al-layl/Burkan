@@ -20,6 +20,8 @@ import io.github.barqallayl.burkan.core.navigation.LocalNavigator
 import io.github.barqallayl.burkan.core.navigation.appEntryProvider
 import io.github.barqallayl.burkan.core.navigation.rememberNavigator
 import io.github.barqallayl.burkan.core.navigation.oneUiTransition
+import io.github.barqallayl.burkan.core.navigation.pullAwayTransition
+import io.github.barqallayl.burkan.core.navigation.rememberBackPullShadeDecorator
 import io.github.barqallayl.burkan.core.navigation.slideTransition
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.BurkanMotion
@@ -117,10 +119,16 @@ private fun AppNavigation(opening: Opening) {
             entryDecorators = listOf(
                 rememberSaveableStateHolderNavEntryDecorator(),
                 rememberViewModelStoreNavEntryDecorator(),
+                rememberBackPullShadeDecorator(shaded = style == AppStyle.Material),
             ),
             transitionSpec = { screenTransition(style, motion, forward = true, rtl) },
             popTransitionSpec = { screenTransition(style, motion, forward = false, rtl) },
-            predictivePopTransitionSpec = { screenTransition(style, motion, forward = false, rtl) },
+            predictivePopTransitionSpec = {
+                when (style) {
+                    AppStyle.Material -> pullAwayTransition(rtl)
+                    AppStyle.OneUi -> oneUiTransition(forward = false, rtl)
+                }
+            },
             entryProvider = ::appEntryProvider,
         )
     }

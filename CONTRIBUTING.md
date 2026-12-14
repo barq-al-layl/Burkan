@@ -231,9 +231,10 @@ Navigation 3, used directly:
 - **Every route round-trips through serialization in a test**, so a route that cannot be saved fails a test
   instead of crashing on the first rotation.
 - **Every destination change uses the style's transition** in `core/navigation/ScreenTransition.kt`:
-  `slideTransition` in the Material style and `oneUiTransition` in One UI, passed to `NavDisplay` for going forward,
-  going back and the back gesture alike. What each one does is under UI, below. A screen does not set its own
-  transition.
+  `slideTransition` in the Material style and `oneUiTransition` in One UI, passed to `NavDisplay` for going forward
+  and going back. The back gesture in the Material style is `pullAwayTransition`, with
+  `rememberBackPullShadeDecorator` shading the screen it draws out; One UI's gesture keeps `oneUiTransition`. What
+  each one does is under UI, below. A screen does not set its own transition.
 - **A Settings screen opens as Settings' own window** (`Context.openSettings`), not inside the app's entry under
   recent apps.
 - **A link opens with `openIfPossible`** (`feature/settings/ui/Links.kt`), not with Compose's own `openUri`, which
@@ -390,7 +391,10 @@ Metro, one graph:
   spatial spring for the first two, an effects spring for colour. A fade that makes way for another is timed
   (`vanish()`, then `appear()`), because the second has to wait for the first and a spring cannot wait. In One UI
   they are that style's fixed curve. Going from one screen to the next, Material slides a short way and fades
-  (`slideTransition`); One UI slides the new screen over the old (`oneUiTransition`). Both turn round in a
+  (`slideTransition`); One UI slides the new screen over the old (`oneUiTransition`). Material's back gesture is
+  its own motion (`pullAwayTransition`): the screen in hand goes with the finger, whole, and the one before comes out
+  from under it, a shorter way and out of a light shade. It moves at an even rate against the gesture's progress, and
+  only `pullFinish` eases it once the finger lifts. All of them turn round in a
   right-to-left layout. A whole screen slides on `slide()`, never on a scheme's spring as it comes: that one does
   not know when a position is close enough, and runs on long after the screen has visibly stopped.
   - The same object names the common changes, so a screen does not build them: `swapInPlace()` for a small thing

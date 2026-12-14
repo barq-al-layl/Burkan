@@ -361,7 +361,7 @@ checks.
       at its edge, Apply now docked at the foot of its pane, and nothing in the camera cutout's strip on either
       side. (Seen on an S23 with a release build, 5 Dec 2026.)
 - [ ] In the Material style, going from one screen to the next slides a short way and fades, and the back gesture
-      carries the same change with the finger; a notice, a step and a run's steps open and close on Material's
+      pulls the screen away with the finger over the one before; a notice, a step and a run's steps open and close on Material's
       spring without the content jumping. (Not seen on a device.)
 - [x] The screens behind a sheet and behind a confirmation are blurred as well as dimmed. (On an S23, in the One
       UI style. Android's own blur behind a window was tried first and does nothing there:
@@ -482,8 +482,17 @@ checks.
       hides the bar and the list stays where it was scrolled to, and a scroll up brings both back. (Seen frame by
       frame on an S23 with a release build, searching "Po", 5 Dec 2026. Before, the bar came back by itself and
       pulled the list down with it, over and over.)
-- [ ] Moving between screens slides and fades on the shared X axis with no flash of the background, and the
-      predictive back gesture follows the same motion.
+- [ ] Moving between screens slides and fades on the shared X axis with no flash of the background, and in the
+      Material style the back gesture pulls the screen in hand away with the finger, whole, over the screen before,
+      which comes out from under it out of a light shade. Let go early, the screen slides back with no dark frame.
+      (Pull-away not verified on a device yet. What follows was the earlier motion, which shared the tap's fade. Seen on an S23, Android 17, release build, Material in dark, 5 Dec 2026,
+      recorded at 120 fps: Home to Settings and Log, Settings to Never restart these apps, and back by the arrow,
+      each about a quarter of a second, the old screen fading as the new one fades in with a short slide, no blank
+      frame. The back gesture follows the finger, settles back when let go early and finishes when let go late,
+      but the screen being left stays still and is gone by about a third of the swipe, so what the finger moves is
+      mostly the screen behind fading in. Light and One UI not tried.)
+- [ ] On Android 13 to 15, the back gesture previews the screen it goes back to, now that the app opts in; on
+      Android 16 and later nothing changes.
 
 ## Seen on the phone and still open
 
