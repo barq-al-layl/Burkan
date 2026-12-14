@@ -39,7 +39,7 @@ class ConnectionViewModel(
     fun select(backend: ShellBackend) = intent { reduce { state.copy(selected = backend) } }
 
     /**
-     * Continue: the chosen connection is the one Setup's steps are for, and Welcome is left for good. Nothing is stored
+     * Next: the chosen connection is the one Setup's steps are for, and Welcome is left for good. Nothing is stored
      * until now, so backing out of the choice leaves Welcome to open again.
      */
     fun confirm() = intent {

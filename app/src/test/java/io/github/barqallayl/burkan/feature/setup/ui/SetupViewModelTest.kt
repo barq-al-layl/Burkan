@@ -21,6 +21,7 @@ import io.github.barqallayl.burkan.feature.connection.data.PairingRepository
 import io.github.barqallayl.burkan.feature.connection.data.PairingStatus
 import io.github.barqallayl.burkan.feature.connection.model.ConnectionError
 import io.github.barqallayl.burkan.feature.setup.data.SetupChecks
+import io.github.barqallayl.burkan.feature.setup.data.SetupGuide
 import io.github.barqallayl.burkan.feature.setup.data.ShellBackendSwitcher
 import io.github.barqallayl.burkan.feature.setup.model.SetupError
 import io.github.barqallayl.burkan.feature.setup.model.SetupStep
@@ -54,6 +55,7 @@ class SetupViewModelTest {
     private val shellAccess = FakeShellAccess(shell)
     private val ownPackage = PackageName.known("io.github.barqallayl.burkan")
     private val grant = ShellCommands.grantWriteSecureSettings(ownPackage)
+    private val guide = FakeSetupGuide()
 
     private fun TestScope.viewModel() = SetupViewModel(
         checks,
@@ -68,6 +70,7 @@ class SetupViewModelTest {
         ShellBackendSwitcher(settings, deviceState),
         applyLauncher,
         ownPackage,
+        guide,
     )
 
     /** Everything up to pairing finished by the user, so the current step is Finishing. */
@@ -94,7 +97,7 @@ class SetupViewModelTest {
     }
 
     @Test
-    fun `a step done in Settings waits for the user to say it is done`() = runTest {
+    fun `a step done in Settings shows its tick, then moves on by itself`() = runTest {
         deviceState.setupStepsDone.value = SetupStep.DeveloperOptions.ordinal
         checks.developerOptions = true
         // Further down the list, and not looked at until its turn.
@@ -105,11 +108,27 @@ class SetupViewModelTest {
 
             val met = awaitState { it.isCurrentMet }
             assertEquals(SetupStep.DeveloperOptions, met.current)
-            assertEquals(1, deviceState.setupStepsDone.value, "not finished without Done")
-
-            containerHost.finishStep()
             awaitState { it.current == SetupStep.WirelessDebugging && it.isCurrentMet }
-            assertEquals(2, deviceState.setupStepsDone.value)
+            assertTrue(deviceState.setupStepsDone.value >= 2)
+
+            creating.cancel()
+            cancelAndIgnoreRemainingItems()
+        }
+    }
+
+    @Test
+    fun `a step done in Settings takes its instructions there, and they go once the app is back`() = runTest {
+        deviceState.setupStepsDone.value = SetupStep.DeveloperOptions.ordinal
+
+        viewModel().testWithInternalState(this) {
+            val creating = runOnCreate()
+            awaitState { it.current == SetupStep.DeveloperOptions }
+
+            containerHost.onAction(SetupStep.DeveloperOptions).join()
+            assertEquals(SetupStep.DeveloperOptions, guide.shown)
+
+            containerHost.refresh().join()
+            assertNull(guide.shown)
 
             creating.cancel()
             cancelAndIgnoreRemainingItems()
@@ -133,12 +152,12 @@ class SetupViewModelTest {
     }
 
     @Test
-    fun `Done does nothing while the step's check fails`() = runTest {
+    fun `a step whose check fails stays where it is`() = runTest {
         viewModel().testWithInternalState(this) {
             val creating = runOnCreate()
             awaitState { it.done != null }
 
-            containerHost.finishStep().join()
+            containerHost.refresh().join()
 
             assertEquals(0, deviceState.setupStepsDone.value)
 
@@ -436,21 +455,6 @@ class SetupViewModelTest {
     }
 
     @Test
-    fun `the pairing status reaches the screen`() = runTest {
-        viewModel().testWithInternalState(this) {
-            val creating = runOnCreate()
-            awaitState { it.done != null }
-
-            this@runTest.backgroundScope.launch { pairing.runSession() }
-
-            awaitState { it.pairing == PairingStatus.WaitingForCode }
-
-            creating.cancel()
-            cancelAndIgnoreRemainingItems()
-        }
-    }
-
-    @Test
     fun `a pairing forgotten after it was made can be made again`() = runTest {
         // Paired earlier in this run of the app, then forgotten by Redo setup, or dropped by the phone.
         discovery.endpoints[AdbService.Pairing] = AdbEndpoint("192.168.1.20", 41_003)
@@ -464,6 +468,21 @@ class SetupViewModelTest {
 
             // Not "Pairing…" with nothing to press: the old session's outcome is not this pairing's.
             awaitState { it.current == SetupStep.Pair && it.pairing == PairingStatus.Idle }
+
+            creating.cancel()
+            cancelAndIgnoreRemainingItems()
+        }
+    }
+
+    @Test
+    fun `the pairing status reaches the screen`() = runTest {
+        viewModel().testWithInternalState(this) {
+            val creating = runOnCreate()
+            awaitState { it.done != null }
+
+            this@runTest.backgroundScope.launch { pairing.runSession() }
+
+            awaitState { it.pairing == PairingStatus.WaitingForCode }
 
             creating.cancel()
             cancelAndIgnoreRemainingItems()
@@ -611,6 +630,17 @@ class SetupViewModelTest {
         override fun notificationsAllowed() = notifications
         override fun developerOptionsEnabled() = developerOptions
         override fun batteryExempt() = battery
+    }
+
+    private class FakeSetupGuide : SetupGuide {
+        var shown: SetupStep? = null
+        override fun show(step: SetupStep) {
+            shown = step
+        }
+
+        override fun clear() {
+            shown = null
+        }
     }
 
     private class FakePairingLauncher : PairingLauncher {

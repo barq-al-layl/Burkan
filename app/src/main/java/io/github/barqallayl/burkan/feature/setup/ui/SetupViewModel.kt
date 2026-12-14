@@ -34,6 +34,7 @@ import io.github.barqallayl.burkan.feature.connection.data.ShizukuClient
 import io.github.barqallayl.burkan.feature.connection.data.WirelessDebugging
 import io.github.barqallayl.burkan.feature.connection.model.ConnectionError
 import io.github.barqallayl.burkan.feature.setup.data.SetupChecks
+import io.github.barqallayl.burkan.feature.setup.data.SetupGuide
 import io.github.barqallayl.burkan.feature.setup.data.ShellBackendSwitcher
 import io.github.barqallayl.burkan.feature.setup.model.SETUP_STEPS_VERSION
 import io.github.barqallayl.burkan.feature.setup.model.SetupError
@@ -41,7 +42,6 @@ import io.github.barqallayl.burkan.feature.setup.model.SetupStep
 import io.github.barqallayl.burkan.feature.setup.model.currentStep
 import io.github.barqallayl.burkan.feature.setup.model.doneSteps
 import io.github.barqallayl.burkan.feature.setup.model.isTestedModel
-import io.github.barqallayl.burkan.feature.setup.model.movesOnByItself
 import io.github.barqallayl.burkan.feature.setup.model.stepsDoneNow
 import io.github.barqallayl.burkan.feature.setup.model.stepsFor
 import kotlinx.coroutines.delay
@@ -57,8 +57,8 @@ import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * [done] is null until the stored progress is read, which is before the screen opens once the store has the phone's
- * state. [isCurrentMet] is whether the current step's own check passes: only that step is checked, and it is done
- * when the user says so, not before, except for the steps that move on by themselves. [failure] belongs to the
+ * state. [isCurrentMet] is whether the current step's own check passes: only that step is checked, and once it
+ * passes the step shows its tick for a moment and gives way to the next. [failure] belongs to the
  * automatic step, Finishing; pairing failures arrive in [pairing]. The checklist is the one for [backend]. Once every
  * step is done, [isFirstApplyPending] offers the First apply.
  */
@@ -108,6 +108,7 @@ class SetupViewModel(
     private val shellBackendSwitcher: ShellBackendSwitcher,
     private val launcher: ApplyLauncher,
     @Named(AppBindings.OWN_PACKAGE) private val ownPackage: PackageName,
+    private val guide: SetupGuide,
 ) : OrbitContainerHost<SetupState, SetupState, SetupSideEffect>, ViewModel() {
 
     /** A shell command came back in this session. */
@@ -152,6 +153,8 @@ class SetupViewModel(
      * does most steps in Settings. An automatic step starts by itself when the user lands on it.
      */
     fun refresh(): Job = intent {
+        // Back from Settings, the instructions are on the screen again.
+        guide.clear()
         val backend = store.settings.filterNotNull().first().shellBackend
         val steps = stepsFor(backend)
         val paired = deviceState.isPaired.first()
@@ -208,8 +211,9 @@ class SetupViewModel(
         }
         // After a failure, the user retries; nothing retries in a loop by itself.
         if (current.isAutomatic && !met && failure == null) finish()
-        // A step with nothing to read once it is done shows its tick for a moment, then gives way to the next.
-        if (met && current.movesOnByItself) {
+        // A step that is done shows its tick for a moment, so the user sees that what they did counted, then gives
+        // way to the next.
+        if (met) {
             delay(MOVE_ON_PAUSE)
             if (state.current == current && isMet(current, deviceState.isPaired.first())) {
                 deviceState.setSetupStepsDone(steps.indexOf(current) + 1)
@@ -238,8 +242,15 @@ class SetupViewModel(
     fun onAction(step: SetupStep) = intent {
         when (step) {
             SetupStep.Notifications -> postSideEffect(SetupSideEffect.RequestNotificationPermission)
-            SetupStep.DeveloperOptions -> postSideEffect(SetupSideEffect.OpenAboutPhone)
-            SetupStep.WirelessDebugging -> postSideEffect(SetupSideEffect.OpenDeveloperOptions)
+            // The instructions go along into Settings, where the screen that held them cannot be seen.
+            SetupStep.DeveloperOptions -> {
+                guide.show(step)
+                postSideEffect(SetupSideEffect.OpenAboutPhone)
+            }
+            SetupStep.WirelessDebugging -> {
+                guide.show(step)
+                postSideEffect(SetupSideEffect.OpenDeveloperOptions)
+            }
             // Without the permission, looking for the pairing dialog would bring up the system's device picker,
             // which closes the dialog.
             SetupStep.Pair -> if (discovery.isAllowed()) {
@@ -256,16 +267,6 @@ class SetupViewModel(
             }
             SetupStep.Finishing -> finish()
             SetupStep.Battery -> postSideEffect(SetupSideEffect.RequestBatteryExemption)
-        }
-    }
-
-    /** The Done button: the current step is finished if its check still passes, and the next becomes current. */
-    fun finishStep() = intent {
-        val current = state.current ?: return@intent
-        if (isMet(current, deviceState.isPaired.first())) {
-            deviceState.setSetupStepsDone(state.steps.indexOf(current) + 1)
-        } else {
-            refresh()
         }
     }
 

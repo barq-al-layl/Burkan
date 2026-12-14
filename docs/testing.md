@@ -17,6 +17,46 @@ When you check one, tick it here and record what you saw in the device notes.
 - [x] Notifications and Finishing setup show their tick and move on by themselves; Developer options and Wireless
       debugging wait for Done. Pairing's two actions lead through pairing from the notification. Setup ends on
       First apply, and Apply now opens Home on the run. (Same pass.)
+- [ ] Setup, one step to a page: each step, once done, shows its tick and the next page slides in, with no Done;
+      Finishing setup shows on pairing's page as connecting. The bar of progress fills as steps are done, and
+      TalkBack reads "Step N of M" for it. (Seen on the Android 14 emulator, recorded, 5 Dec 2026: from Allow on
+      notifications to Pair with no tap between, each page leaving as it was when ticked; then pairing through
+      the notification, Finishing in the background and Battery, with Allow and with Skip, in light and in dark
+      at font scale 1.5. TalkBack not tried.) On the S23 with a release build, 5 Dec 2026: from a fresh install
+      through pairing in the notification, Finishing and Battery to the end, in Material and again in One UI at
+      font scale 1.3; the steps already done ticked and moved on, and Finishing ran while Settings was in front.
+- [ ] Back and the bar's arrow go to the page before, which shows its tick and Next; Next comes back to the step
+      being done.
+- [x] Open About phone and Open Developer options put the step's instructions in a notification while Settings is
+      open; coming back to Burkan takes it away. (Seen on an S23 with Open Developer options, 5 Dec 2026: tapping
+      the notification opened Burkan, and the notification was gone.)
+- [ ] The back gesture draws the page before in as the finger moves; let go early, the page slides back; let go
+      past the point, it lands on the page before, with Next. In Material the page in hand goes with the finger,
+      whole, and the page before comes out from under it out of a light shade; the back button and the arrow keep the
+      short slide and fade. In Material and in One UI. (The pull-away seen in Material on the Android 14 emulator,
+      5 Dec 2026, dark and light: held half way from Pair, the Pair page covered the page before, which sat shaded;
+      let go early it went back to Pair, and let go past the point it played out to Wireless debugging with Next.
+      Not yet on a phone. Before the pull-away, seen in Material on the Android 14 emulator, 5 Dec 2026, in a build
+      that opted in to predictive back before the app did: held half way it showed Wireless debugging's page with
+      its tick and Next coming in, let go early it went back to Pair, and a full gesture landed on Wireless
+      debugging. Held again with the app's own opt-in, from Developer options to Allow notifications. One UI and
+      Android 16 not tried.)
+- [ ] Each row of the Settings path opens the same screen as the page's button, on Developer options, Wireless
+      debugging and Pair. (Seen on Pair on the Android 14 emulator, 5 Dec 2026: Wireless debugging opened, and the
+      page was waiting for the code on the way back.)
+- [ ] While pairing waits for the code, its line has a still bell, not a spinner; once the code is in, "Pairing…"
+      spins and the Settings path goes away. (The bell seen on the Android 14 emulator, 5 Dec 2026; the rest only in
+      the goldens.)
+- [ ] Finishing keeps the link mark while it connects, turns it red if it fails, and shows the tick only once
+      connected.
+- [ ] Battery's Skip is a text button at the start, beside a wider Allow.
+- [ ] "Can't find it?" opens and closes its help on Developer options, Wireless debugging and Pair.
+- [ ] The bar's menu switches to Shizuku and back, and the pages follow.
+- [ ] Setup ends on "Burkan is set up", with Later and Apply now docked. (Seen on the Android 14 emulator, where
+      Later opened Home, 5 Dec 2026, and on the S23 in both styles. Apply now not tried.)
+- [ ] Redo setup straight after a pairing offers to pair again, not "Pairing…" with nothing to press. (On the S23,
+      5 Dec 2026, Redo setup a minute after pairing showed "Pairing…" and no button, as the page before the redesign
+      would have; the fix is covered by a test and not yet seen on the phone.)
 - [ ] Allowing the battery exemption in its dialog shows the tick and moves on, with no Done.
 - [ ] Refusing notifications twice, then tapping Allow, opens Burkan's notification settings; switching them on
       there and coming back moves the step on.
@@ -41,8 +81,9 @@ When you check one, tick it here and record what you saw in the device notes.
 - [x] A fresh install on a Samsung phone opens in the Material style, in blue. (Seen on an S23 with a release
       build, 5 Dec 2026, on the first setup screen. Until then a fresh install opened in One UI.)
 - [ ] An update over an install that never chose a style, on a Samsung phone, stays in One UI. (Tests only.)
-- [x] A step is looked at only once it is the current one, and waits for Done: notifications already allowed,
-      Developer options already on and wireless debugging already on each showed their tick and stayed put.
+- [x] A step is looked at only once it is the current one: notifications already allowed, Developer options
+      already on and wireless debugging already on each showed their tick in turn. (Then they waited for Done,
+      which is gone: they now move on by themselves.)
 - [x] Allow raises the system's notification prompt, and the battery step raises "Stop optimising battery usage?".
 - [x] Pairing succeeds from the notification, on the phone alone.
 - [ ] The app connects on `127.0.0.1`. If only the Wi-Fi address works, record it in the device notes. (It

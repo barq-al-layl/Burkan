@@ -167,8 +167,9 @@ fun BurkanTopBar(
     // titleLarge, and there the title keeps to one line.
     val smallRowSize = MaterialTheme.typography.titleLarge.fontSize
     // Neither style's bar says so by itself: the title is what a screen reader should find as the screen's heading.
+    // A bar with no title leaves the heading to the screen.
     val heading: @Composable () -> Unit = {
-        Box(Modifier.semantics { heading() }) {
+        Box(Modifier.semantics { if (title.isNotEmpty()) heading() }) {
             when {
                 LocalAppStyle.current == AppStyle.OneUi -> Text(title)
                 flexible && LocalTextStyle.current.fontSize != smallRowSize ->

@@ -116,4 +116,18 @@ class SetupStepsTest {
     fun `a count in today's steps is left as it is`() {
         assertEquals(5, stepsDoneNow(5, SETUP_STEPS_VERSION, ShellBackend.WirelessDebugging))
     }
+
+    @Test
+    fun `Finishing has no page of its own`() {
+        assertFalse(SetupStep.Finishing in pagesFor(ShellBackend.WirelessDebugging))
+        assertFalse(SetupStep.Finishing in pagesFor(ShellBackend.Shizuku))
+        assertEquals(stepsFor(ShellBackend.WirelessDebugging).size - 1, pagesFor(ShellBackend.WirelessDebugging).size)
+    }
+
+    @Test
+    fun `Finishing is shown on the page of the step before it`() {
+        assertEquals(SetupStep.Pair, SetupStep.Finishing.page(ShellBackend.WirelessDebugging))
+        assertEquals(SetupStep.Shizuku, SetupStep.Finishing.page(ShellBackend.Shizuku))
+        assertEquals(SetupStep.Battery, SetupStep.Battery.page(ShellBackend.Shizuku))
+    }
 }

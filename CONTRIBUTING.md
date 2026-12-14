@@ -379,9 +379,10 @@ Metro, one graph:
   the content does not show through it. `FadeRise` is the room kept above the buttons. A blur reads across a whole
   bar; around a button it only smears the text under it. A screen does not set a bar's colours. A screen's title is as large as its
   `rememberBurkanAppBar(BarSize…)` asks, with `Modifier.topBarScroll` on the scaffold: medium on Home and on the
-  screens that list things or are reached from Settings, large on Settings, small on a step of a task (Setup) or a
-  report (the crash screen). A medium or large title shrinks into the bar as the content scrolls, and wraps to a
-  second line rather than be cut; a count or a state of what the screen holds is the bar's `subtitle`. In a window
+  screens that list things or are reached from Settings, large on Settings, small on a report (the crash screen).
+  Getting started after Welcome has no title in its bar: each page is a `GettingStartedPage`, whose heading is the
+  page's own, under its mark, with its action docked at its foot. A medium or large title shrinks into the bar as
+  the content scrolls, and wraps to a second line rather than be cut; a count or a state of what the screen holds is the bar's `subtitle`. In a window
   less than 480 dp tall every bar is small, so the content keeps the window. One UI's bars are not glass:
   its content fades out under them.
   Previews draw the glass without its blur, as an all but solid wash: the screenshot tests' renderer cannot
@@ -394,7 +395,7 @@ Metro, one graph:
   (`slideTransition`); One UI slides the new screen over the old (`oneUiTransition`). Material's back gesture is
   its own motion (`pullAwayTransition`): the screen in hand goes with the finger, whole, and the one before comes out
   from under it, a shorter way and out of a light shade. It moves at an even rate against the gesture's progress, and
-  only `pullFinish` eases it once the finger lifts. All of them turn round in a
+  only `pullFinish` eases it once the finger lifts. Setup's pages use the same motions. All of them turn round in a
   right-to-left layout. A whole screen slides on `slide()`, never on a scheme's spring as it comes: that one does
   not know when a position is close enough, and runs on long after the screen has visibly stopped.
   - The same object names the common changes, so a screen does not build them: `swapInPlace()` for a small thing
@@ -438,8 +439,8 @@ Metro, one graph:
   is a `BurkanSegmentItem`; anything else goes in a `BurkanSegment`. Pass each its index and the group's count.
   There is no free-standing card and no divider: a group of one is still a segment.
   - A group has a `BurkanSectionTitle` when the screen has more than one kind of group.
-  - A segment that needs to stand out takes a container colour from the scheme: `primaryContainer` for the current
-    setup step, the held-up container for a notice.
+  - A segment that needs to stand out takes a container colour from the scheme: `primaryContainer` for the row to
+    tap in a setup page's way through Settings, the held-up container for a notice.
   - Home's status is not a segment in the Material style: it is the phone set on a shape of the state
     (`MorphingShape`), the shape and its fill saying the state before a word is read, and morphing from one state to
     the next.

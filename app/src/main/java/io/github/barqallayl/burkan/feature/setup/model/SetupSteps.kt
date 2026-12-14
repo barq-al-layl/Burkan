@@ -39,15 +39,17 @@ fun stepsFor(backend: ShellBackend): List<SetupStep> = when (backend) {
 }
 
 /**
- * The steps that end in a system dialog or in the app's own work, with no tick in Settings worth stopping to look at:
- * once done, they show their tick for a moment and give way to the next. The steps done in Settings wait for Done, so
- * the user sees that what they did there counted.
+ * The steps the user sees, one page each. Finishing is the app's work with nothing to decide, so it has no page of
+ * its own: it is the end of the step before it, pairing or Shizuku's, which says it is connecting.
  */
-val SetupStep.movesOnByItself: Boolean
-    get() = when (this) {
-        SetupStep.Notifications, SetupStep.Finishing, SetupStep.Shizuku, SetupStep.Battery -> true
-        SetupStep.DeveloperOptions, SetupStep.WirelessDebugging, SetupStep.Pair -> false
-    }
+fun pagesFor(backend: ShellBackend): List<SetupStep> = stepsFor(backend).filter { it != SetupStep.Finishing }
+
+/** The page [step] is shown on: its own, or for Finishing the one before it. */
+fun SetupStep.page(backend: ShellBackend): SetupStep {
+    if (this != SetupStep.Finishing) return this
+    val steps = stepsFor(backend)
+    return steps[steps.indexOf(this) - 1]
+}
 
 /**
  * What the stored count of finished steps counts in. Version 1 had Connect and Permission as two steps; version 2 has
