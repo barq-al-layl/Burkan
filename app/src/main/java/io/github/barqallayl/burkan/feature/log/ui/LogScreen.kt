@@ -340,7 +340,7 @@ private fun RunItem(
             RunResultBadge(run.result)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 // Why it failed, without opening it: what the Log is most often opened for. Opened, the steps say it.
-                val reason = run.failureReason
+                val reason = run.failureMessage
                 RunSummary(run, zone, timeOnly = true, reasonShown = reason != null)
                 AnimatedVisibility(
                     visible = reason != null && !expanded,
@@ -349,7 +349,7 @@ private fun RunItem(
                 ) {
                     if (reason != null) {
                         Text(
-                            stringResource(reason.logResource),
+                            stringResource(reason),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.error,
                         )
@@ -429,9 +429,9 @@ private fun RunStepLines(run: RunLogEntry, modifier: Modifier) {
                     // Under the step's line and as wide as the card, level with its name: beside the
                     // duration, a sentence was squeezed into a few words a line.
                     Column(modifier = Modifier.padding(start = 30.dp)) {
-                        step.error?.let {
+                        step.errorMessage?.let {
                             Text(
-                                stringResource(it.logResource),
+                                stringResource(it),
                                 color = MaterialTheme.colorScheme.error,
                             )
                         }

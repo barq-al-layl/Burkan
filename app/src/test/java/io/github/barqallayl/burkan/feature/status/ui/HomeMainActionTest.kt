@@ -8,8 +8,11 @@ import io.github.barqallayl.burkan.core.shell.PackageName
 import io.github.barqallayl.burkan.feature.apply.data.ApplyRunState
 import io.github.barqallayl.burkan.feature.apply.data.RunPhase
 import io.github.barqallayl.burkan.feature.apply.model.ApplyKind
+import io.github.barqallayl.burkan.feature.apply.model.RestoredSetting
 import io.github.barqallayl.burkan.feature.apply.model.RunTrigger
+import io.github.barqallayl.burkan.feature.apply.model.StepKind
 import io.github.barqallayl.burkan.feature.connection.model.ConnectionError
+import io.github.barqallayl.burkan.feature.log.model.LoggedStep
 import io.github.barqallayl.burkan.feature.log.model.RunLogEntry
 import io.github.barqallayl.burkan.feature.log.model.RunResult
 import io.github.barqallayl.burkan.feature.status.model.BehindApp
@@ -95,6 +98,26 @@ class HomeMainActionTest {
     }
 
     @Test
+    fun `a run that could not put a setting back offers to open its page in place of Done`() {
+        val state = HomeState(
+            status = active,
+            runSteps = listOf(RunPhase.Reading),
+            finishedRun = run(RunResult.Failed, steps = listOf(unrestored(RestoredSetting.AccessibilityServices))),
+        )
+        assertEquals(MainAction.OpenSetting(RestoredSetting.AccessibilityServices), state.mainAction)
+    }
+
+    @Test
+    fun `a setting with no page of its own leaves Done`() {
+        val state = HomeState(
+            status = active,
+            runSteps = listOf(RunPhase.Reading),
+            finishedRun = run(RunResult.Failed, steps = listOf(unrestored(RestoredSetting.AutoRotation))),
+        )
+        assertEquals(MainAction.Done, state.mainAction)
+    }
+
+    @Test
     fun `a failed run waits for Done even when the phone can no longer be asked`() {
         val state = HomeState(
             status = StatusState.Failed(ConnectionError.NoWifi),
@@ -167,13 +190,17 @@ class HomeMainActionTest {
         assertEquals(MenuBlock.Reading, state.revertBlock)
     }
 
-    private fun run(result: RunResult, error: AppErrorType? = null) = RunLogEntry(
-        startedAt = Instant.parse("2026-10-01T09:30:00Z"),
-        trigger = RunTrigger.Manual,
-        kind = ApplyKind.Light,
-        result = result,
-        duration = 6.seconds,
-        steps = emptyList(),
-        error = error,
-    )
+    private fun run(result: RunResult, error: AppErrorType? = null, steps: List<LoggedStep> = emptyList()) =
+        RunLogEntry(
+            startedAt = Instant.parse("2026-10-01T09:30:00Z"),
+            trigger = RunTrigger.Manual,
+            kind = ApplyKind.Light,
+            result = result,
+            duration = 6.seconds,
+            steps = steps,
+            error = error,
+        )
+
+    private fun unrestored(setting: RestoredSetting) =
+        LoggedStep(StepKind.RestoreSetting(setting), AppErrorType.SettingNotRestored)
 }

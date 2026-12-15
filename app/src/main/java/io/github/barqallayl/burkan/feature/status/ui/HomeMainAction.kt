@@ -2,8 +2,11 @@ package io.github.barqallayl.burkan.feature.status.ui
 
 import io.github.barqallayl.burkan.core.model.AppErrorType
 import io.github.barqallayl.burkan.core.model.Renderer
+import io.github.barqallayl.burkan.core.model.settingsPage
+import io.github.barqallayl.burkan.feature.apply.model.RestoredSetting
 import io.github.barqallayl.burkan.feature.apply.data.ApplyRunState
 import io.github.barqallayl.burkan.feature.log.ui.failureReason
+import io.github.barqallayl.burkan.feature.log.ui.unrestoredSetting
 import io.github.barqallayl.burkan.feature.status.model.Headline
 import io.github.barqallayl.burkan.feature.status.model.headline
 
@@ -50,13 +53,25 @@ sealed interface MainAction {
      * puts the run away as [Done] would.
      */
     data object ChooseKeyboard : MainAction
+
+    /**
+     * A run has ended and could not put [setting] back: opening its page in Settings is what is left to do, and puts
+     * the run away as [Done] would. Only for a setting that has a page to open.
+     */
+    data class OpenSetting(val setting: RestoredSetting) : MainAction
 }
 
 val HomeState.mainAction: MainAction
     get() = when {
         run is ApplyRunState.Running -> MainAction.Cancel
-        runSteps.isNotEmpty() ->
-            if (finishedRun?.failureReason == AppErrorType.KeyboardNotRestored) MainAction.ChooseKeyboard else MainAction.Done
+        runSteps.isNotEmpty() -> {
+            val setting = finishedRun?.unrestoredSetting?.takeIf { it.settingsPage != null }
+            when {
+                finishedRun?.failureReason == AppErrorType.KeyboardNotRestored -> MainAction.ChooseKeyboard
+                setting != null -> MainAction.OpenSetting(setting)
+                else -> MainAction.Done
+            }
+        }
         status is StatusState.Failed -> MainAction.Retry
         else -> when (headline) {
             Headline.VulkanActive -> behind?.takeIf { it.isNotEmpty() }?.let { MainAction.RestartBehind(it.size) }

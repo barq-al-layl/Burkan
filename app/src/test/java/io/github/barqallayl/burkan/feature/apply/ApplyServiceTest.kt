@@ -3,6 +3,8 @@ package io.github.barqallayl.burkan.feature.apply
 import android.app.NotificationManager
 import android.content.Intent
 import android.os.Looper
+import android.provider.Settings
+import androidx.core.app.NotificationCompat.EXTRA_TEXT
 import io.github.barqallayl.burkan.R
 import io.github.barqallayl.burkan.RoborazziTestApplication
 import io.github.barqallayl.burkan.core.shell.FakeShellExecutor
@@ -16,8 +18,10 @@ import io.github.barqallayl.burkan.feature.apply.data.CapturedSettings
 import io.github.barqallayl.burkan.feature.apply.data.FixedClock
 import io.github.barqallayl.burkan.feature.apply.data.FixtureDevice
 import io.github.barqallayl.burkan.feature.apply.data.SystemUiCooldown
+import io.github.barqallayl.burkan.feature.apply.model.ApplyError
 import io.github.barqallayl.burkan.feature.apply.model.ApplyKind
 import io.github.barqallayl.burkan.feature.apply.model.AutoApplyState
+import io.github.barqallayl.burkan.feature.apply.model.RestoredSetting
 import io.github.barqallayl.burkan.feature.apply.model.RunTrigger
 import io.github.barqallayl.burkan.feature.connection.data.FakeShellAccess
 import io.github.barqallayl.burkan.feature.connection.data.FakeShizukuClient
@@ -107,6 +111,26 @@ class ApplyServiceTest {
         val retry = failed.actions.single()
         assertEquals(application.getString(R.string.apply_retry_action), retry.title.toString())
         assertEquals(ApplyService.ACTION_AUTOMATIC, shadowOf(retry.actionIntent).savedIntent.action)
+    }
+
+    @Test
+    fun `a setting a run could not put back is named, and opened where it has a page`() {
+        val shown = shadowOf(application.getSystemService(NotificationManager::class.java))
+
+        notifications.showFailure(ApplyError.SettingNotRestored(RestoredSetting.AccessibilityServices))
+        val accessibility = shown.getNotification(ApplyNotifications.FAILURE_ID)
+        assertEquals(
+            application.getString(R.string.error_accessibility_not_restored),
+            accessibility.extras.getString(EXTRA_TEXT),
+        )
+        assertEquals(
+            Settings.ACTION_ACCESSIBILITY_SETTINGS,
+            shadowOf(accessibility.actions[1].actionIntent).savedIntent.action,
+        )
+
+        // Auto-rotate is a switch in the quick panel, with no page to open.
+        notifications.showFailure(ApplyError.SettingNotRestored(RestoredSetting.AutoRotation))
+        assertEquals(1, shown.getNotification(ApplyNotifications.FAILURE_ID).actions.size)
     }
 
     @Test

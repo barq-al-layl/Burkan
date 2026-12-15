@@ -1,5 +1,6 @@
 package io.github.barqallayl.burkan.feature.status.ui
 
+import android.content.Intent
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
@@ -230,6 +231,7 @@ import io.github.barqallayl.burkan.feature.apply.data.RunPhase
 import io.github.barqallayl.burkan.feature.apply.model.AppProgress
 import io.github.barqallayl.burkan.feature.apply.model.ApplyKind
 import io.github.barqallayl.burkan.feature.apply.model.RestartScope
+import io.github.barqallayl.burkan.feature.apply.model.RestoredSetting
 import io.github.barqallayl.burkan.feature.apply.model.RunTrigger
 import io.github.barqallayl.burkan.feature.apply.model.StepKind
 import io.github.barqallayl.burkan.feature.apply.model.WaitReason
@@ -242,6 +244,7 @@ import io.github.barqallayl.burkan.feature.log.model.RunLogEntry
 import io.github.barqallayl.burkan.feature.log.model.RunResult
 import io.github.barqallayl.burkan.feature.log.ui.RunResultBadge
 import io.github.barqallayl.burkan.feature.log.ui.RunSummary
+import io.github.barqallayl.burkan.feature.log.ui.failureMessage
 import io.github.barqallayl.burkan.feature.log.ui.failureReason
 import io.github.barqallayl.burkan.feature.log.ui.runningLabel
 import io.github.barqallayl.burkan.feature.status.model.BehindApp
@@ -278,6 +281,8 @@ fun HomeScreen() {
             HomeSideEffect.OpenDeveloperOptions -> context.openSettings(wirelessDebuggingIntent())
             HomeSideEffect.ChooseKeyboard ->
                 context.getSystemService(InputMethodManager::class.java).showInputMethodPicker()
+
+            is HomeSideEffect.OpenSetting -> context.openSettings(Intent(effect.page))
         }
     }
     RunOutcomeHaptics(state)
@@ -315,6 +320,7 @@ fun HomeScreen() {
             onApplyOnBoot = viewModel::setApplyOnBoot,
             onOpenDeveloperOptions = viewModel::openDeveloperOptions,
             onChooseKeyboard = viewModel::chooseKeyboard,
+            onOpenSetting = viewModel::openSetting,
         ),
     )
 }
@@ -345,6 +351,7 @@ private class HomeActions(
     val onApplyOnBoot: (Boolean) -> Unit = {},
     val onOpenDeveloperOptions: () -> Unit = {},
     val onChooseKeyboard: () -> Unit = {},
+    val onOpenSetting: (RestoredSetting) -> Unit = {},
 )
 
 /**
@@ -1006,6 +1013,7 @@ private fun HomeActionButton(state: HomeState, actions: HomeActions) {
                                 MainAction.Cancel -> actions.onCancelRun()
                                 MainAction.Done -> actions.onDismissRun()
                                 MainAction.ChooseKeyboard -> actions.onChooseKeyboard()
+                                is MainAction.OpenSetting -> actions.onOpenSetting(shown.setting)
                             }
                         }
                     },
@@ -1034,6 +1042,7 @@ private fun HomeActionButton(state: HomeState, actions: HomeActions) {
                                 MainAction.Cancel -> stringResource(R.string.home_cancel_run)
                                 MainAction.Done -> stringResource(R.string.home_done)
                                 MainAction.ChooseKeyboard -> stringResource(R.string.home_choose_keyboard)
+                                is MainAction.OpenSetting -> stringResource(R.string.home_open_setting)
                             },
                             style = actionStyle,
                             maxLines = 1,
@@ -1241,6 +1250,7 @@ private fun OneUiSummary(state: HomeState, actions: HomeActions) {
                         MainAction.Cancel -> SummaryActions.Cancel
                         MainAction.Done -> SummaryActions.Done
                         MainAction.ChooseKeyboard -> SummaryActions.ChooseKeyboard
+                        is MainAction.OpenSetting -> SummaryActions.OpenSetting
                         MainAction.Retry -> SummaryActions.Retry
                         MainAction.Apply, MainAction.ApplyQuietly, is MainAction.RestartBehind -> SummaryActions.Apply
                     },
@@ -1262,9 +1272,9 @@ private const val GLOW_FLATNESS = 0.3f
 
 /**
  * What the summary card's buttons do: start a run, stop it, put away a run that has ended, choose the keyboard again
- * when a run could not put it back, or try the phone again when it could not be asked.
+ * or open the setting when a run could not put it back, or try the phone again when it could not be asked.
  */
-private enum class SummaryActions { Apply, Cancel, Done, ChooseKeyboard, Retry }
+private enum class SummaryActions { Apply, Cancel, Done, ChooseKeyboard, OpenSetting, Retry }
 
 /**
  * The summary card's buttons. At rest they are the main action (see MainAction), in the accent when there is
@@ -1300,6 +1310,17 @@ private fun SummaryAction(
         when (shown) {
             SummaryActions.Done -> Button(onClick = { if (live) actions.onDismissRun() }, modifier = shape) {
                 Text(stringResource(R.string.home_done), style = style)
+            }
+
+            // In place of Done, as Choose keyboard is: the setting is the one thing left to look at.
+            SummaryActions.OpenSetting -> Button(
+                onClick = {
+                    val open = state.mainAction as? MainAction.OpenSetting
+                    if (live && open != null) actions.onOpenSetting(open.setting)
+                },
+                modifier = shape,
+            ) {
+                Text(stringResource(R.string.home_open_setting), style = style)
             }
 
             // In place of Done: choosing it is the one thing left to do, and puts the run away as Done would.
@@ -2343,12 +2364,12 @@ private fun LastRun(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                val reason = run.failureReason?.takeIf { showError }
+                val reason = run.failureMessage?.takeIf { showError }
                 RunSummary(run, zone, reasonShown = reason != null)
                 // Only a run that failed has more to say.
-                reason?.let { error ->
+                reason?.let { message ->
                     Text(
-                        stringResource(error.logResource),
+                        stringResource(message),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error,
                     )

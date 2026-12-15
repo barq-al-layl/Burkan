@@ -1,7 +1,9 @@
 package io.github.barqallayl.burkan.feature.log.ui
 
+import io.github.barqallayl.burkan.R
 import io.github.barqallayl.burkan.core.model.AppErrorType
 import io.github.barqallayl.burkan.feature.apply.model.ApplyKind
+import io.github.barqallayl.burkan.feature.apply.model.RestoredSetting
 import io.github.barqallayl.burkan.feature.apply.model.RunTrigger
 import io.github.barqallayl.burkan.feature.apply.model.StepKind
 import io.github.barqallayl.burkan.feature.log.model.LoggedStep
@@ -28,6 +30,26 @@ class LogTextTest {
             steps = steps,
             error = error,
         )
+
+    @Test
+    fun `a setting that was not put back is named in the run's message and its step's`() {
+        val step = LoggedStep(StepKind.RestoreSetting(RestoredSetting.EdgePanels), AppErrorType.SettingNotRestored)
+        val failed = run(RunResult.Failed, steps = listOf(LoggedStep(StepKind.SetRenderer), step))
+        assertEquals(R.string.error_edge_panels_not_restored, failed.failureMessage)
+        assertEquals(R.string.error_edge_panels_not_restored, step.errorMessage)
+        assertEquals(RestoredSetting.EdgePanels, failed.unrestoredSetting)
+        // A log written before the setting was named still reads as the setting not being put back.
+        assertEquals(AppErrorType.SettingNotRestored, failed.failureReason)
+    }
+
+    @Test
+    fun `any other failure keeps its record's message`() {
+        val launcher = LoggedStep(StepKind.RestartLauncher, AppErrorType.CommandFailed)
+        val failed = run(RunResult.Failed, steps = listOf(launcher))
+        assertEquals(AppErrorType.CommandFailed.logResource, failed.failureMessage)
+        assertNull(failed.unrestoredSetting)
+        assertNull(run(RunResult.Succeeded).failureMessage)
+    }
 
     @Test
     fun `a failed run's reason is its own error, or else the failed step's`() {

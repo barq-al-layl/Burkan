@@ -243,6 +243,9 @@ checks.
       panel setting are still put back, by the app itself, and the log shows their steps as done. Check
       `edge_enable` in particular: it is Samsung's own key, and whether the app may write it is expected, not
       measured (device notes, section 4).
+- [ ] A run that cannot put a setting back names it, and Home's Open settings (or the notification's) lands where it
+      is set: Accessibility for the services, and on the S23 Display for Edge panels. Auto-rotate offers no button.
+      Not seen: no run has failed this way on a phone. (Tests only.)
 - [ ] Force-stop Burkan from Settings in the middle of Restart all apps, then open it again: the same settings
       are put back as Home opens.
       On Android 17 the kept settings were put back and cleared, but none had been changed on that phone, so

@@ -1,9 +1,11 @@
 package io.github.barqallayl.burkan.core.model
 
+import android.provider.Settings
 import androidx.annotation.StringRes
 import io.github.barqallayl.burkan.R
 import io.github.barqallayl.burkan.core.shell.ShellError
 import io.github.barqallayl.burkan.feature.apply.model.ApplyError
+import io.github.barqallayl.burkan.feature.apply.model.RestoredSetting
 import io.github.barqallayl.burkan.feature.connection.model.ConnectionError
 import io.github.barqallayl.burkan.feature.connection.model.PairingError
 import io.github.barqallayl.burkan.feature.settings.model.SettingsError
@@ -89,6 +91,30 @@ fun AppError.type(): AppErrorType = when (this) {
     else -> AppErrorType.Unexpected
 }
 
-/** The message for this error. State holds the [AppError]; the UI calls `stringResource(error.messageRes())`. */
+/**
+ * The message for this error. State holds the [AppError]; the UI calls `stringResource(error.messageRes())`. A
+ * setting that was not put back is named, so the user knows which one to look at.
+ */
 @StringRes
-fun AppError.messageRes(): Int = type().resource
+fun AppError.messageRes(): Int =
+    if (this is ApplyError.SettingNotRestored) setting.notRestoredMessage else type().resource
+
+/** What to say when a run could not put [this] back: which setting, and where it is set by hand. */
+@get:StringRes
+val RestoredSetting.notRestoredMessage: Int
+    get() = when (this) {
+        RestoredSetting.AutoRotation -> R.string.error_auto_rotation_not_restored
+        RestoredSetting.AccessibilityServices -> R.string.error_accessibility_not_restored
+        RestoredSetting.EdgeEnabled, RestoredSetting.EdgePanels -> R.string.error_edge_panels_not_restored
+    }
+
+/**
+ * The page of Android's Settings where [this] is set by hand, or null where it has none to open: auto-rotate is a
+ * switch in the quick panel.
+ */
+val RestoredSetting.settingsPage: String?
+    get() = when (this) {
+        RestoredSetting.AccessibilityServices -> Settings.ACTION_ACCESSIBILITY_SETTINGS
+        RestoredSetting.EdgeEnabled, RestoredSetting.EdgePanels -> Settings.ACTION_DISPLAY_SETTINGS
+        RestoredSetting.AutoRotation -> null
+    }

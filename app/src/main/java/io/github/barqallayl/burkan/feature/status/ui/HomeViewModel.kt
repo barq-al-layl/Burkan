@@ -12,6 +12,8 @@ import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import io.github.barqallayl.burkan.core.model.AppError
 import io.github.barqallayl.burkan.core.model.Renderer
 import io.github.barqallayl.burkan.core.model.UnexpectedError
+import io.github.barqallayl.burkan.core.model.settingsPage
+import io.github.barqallayl.burkan.feature.apply.model.RestoredSetting
 import kotlinx.coroutines.CancellationException
 import io.github.barqallayl.burkan.core.model.RendererStatus
 import io.github.barqallayl.burkan.core.shell.PackageName
@@ -102,6 +104,9 @@ sealed interface HomeSideEffect {
 
     /** Android's keyboard picker, where the default keyboard is chosen. */
     data object ChooseKeyboard : HomeSideEffect
+
+    /** The page of Android's Settings named by [page], an intent action. */
+    data class OpenSetting(val page: String) : HomeSideEffect
 }
 
 @Inject
@@ -363,6 +368,16 @@ class HomeViewModel(
     fun chooseKeyboard() = intent {
         if (state.run == ApplyRunState.Idle) reduce { state.copy(runSteps = emptyList(), finishedRun = null) }
         postSideEffect(HomeSideEffect.ChooseKeyboard)
+    }
+
+    /**
+     * The run could not put [setting] back: the user looks at it in Settings, and the run's steps make way, as for
+     * the keyboard above.
+     */
+    fun openSetting(setting: RestoredSetting) = intent {
+        val page = setting.settingsPage ?: return@intent
+        if (state.run == ApplyRunState.Idle) reduce { state.copy(runSteps = emptyList(), finishedRun = null) }
+        postSideEffect(HomeSideEffect.OpenSetting(page))
     }
 
     /**

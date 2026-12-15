@@ -23,6 +23,7 @@ import io.github.barqallayl.burkan.R
 import io.github.barqallayl.burkan.core.model.AppError
 import io.github.barqallayl.burkan.core.model.enumOrNull
 import io.github.barqallayl.burkan.core.model.messageRes
+import io.github.barqallayl.burkan.core.model.settingsPage
 import io.github.barqallayl.burkan.core.shell.PackageName
 import io.github.barqallayl.burkan.feature.apply.data.ApplyController
 import io.github.barqallayl.burkan.feature.apply.data.ApplyRunState
@@ -30,6 +31,7 @@ import io.github.barqallayl.burkan.feature.apply.data.AutoApply
 import io.github.barqallayl.burkan.feature.apply.data.RunAlerts
 import io.github.barqallayl.burkan.feature.apply.data.RunOutcome
 import io.github.barqallayl.burkan.feature.apply.data.RunPhase
+import io.github.barqallayl.burkan.feature.apply.model.ApplyError
 import io.github.barqallayl.burkan.feature.apply.model.ApplyKind
 import io.github.barqallayl.burkan.feature.apply.model.RestartScope
 import io.github.barqallayl.burkan.feature.apply.model.RunTrigger
@@ -353,15 +355,19 @@ class ApplyNotifications(private val application: Application) : RunAlerts {
     override fun showFailure(error: AppError?) {
         createChannel()
         val text = application.getString(error?.messageRes() ?: R.string.apply_failed_text)
-        val notification = base()
+        val builder = base()
             .setContentTitle(application.getString(R.string.apply_failed_title))
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             // The message says what went wrong; trying again is this button's, as it is the screen's.
             .addAction(0, application.getString(R.string.apply_retry_action), applyAgain())
             .setAutoCancel(true)
-            .build()
-        manager.notify(FAILURE_ID, notification)
+        // A setting left as the run had it is looked at where it is set.
+        (error as? ApplyError.SettingNotRestored)?.setting?.settingsPage?.let { page ->
+            val open = PendingIntent.getActivity(application, 0, Intent(page), PendingIntent.FLAG_IMMUTABLE)
+            builder.addAction(0, application.getString(R.string.apply_open_setting_action), open)
+        }
+        manager.notify(FAILURE_ID, builder.build())
     }
 
     /** Starts the apply that runs by itself again, from a notification's action. */

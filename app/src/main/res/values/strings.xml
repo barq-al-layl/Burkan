@@ -227,7 +227,10 @@
     <string name="error_command_failed">A command on the phone failed.</string>
     <string name="error_no_packages_listed">The phone did not list its apps, so nothing was restarted.</string>
     <string name="error_recent_apps_unknown">Android did not report the apps used last, so nothing was restarted. Restart every app instead.</string>
-    <string name="error_setting_not_restored">The setting did not read back as it was. Check it in Settings.</string>
+    <string name="error_setting_not_restored">A setting did not go back to how it was. Check it in Settings.</string>
+    <string name="error_auto_rotation_not_restored">Auto-rotate did not go back to how it was. Set it again in the quick panel.</string>
+    <string name="error_accessibility_not_restored">Accessibility services did not go back to how they were. Check them in Accessibility settings.</string>
+    <string name="error_edge_panels_not_restored">Edge panels did not go back to how they were. Check them in Display settings.</string>
     <string name="error_system_ui_restarted_recently">System UI restarted less than a minute ago. Try again in a minute; restarting it sooner turns off One UI’s add-ons.</string>
     <string name="error_system_ui_not_on_vulkan">System UI came back, but not on Vulkan.</string>
     <string name="error_system_ui_still_on_vulkan">System UI came back, but still on Vulkan.</string>
@@ -318,6 +321,7 @@
     <string name="apply_running_revert_title">Going back to OpenGL</string>
     <string name="apply_cancel_action">Cancel</string>
     <string name="apply_retry_action">Try again</string>
+    <string name="apply_open_setting_action">Open settings</string>
     <!-- What a run is doing, then how far it has got: "Closing 612 apps · 125 of 612". -->
     <string name="apply_progress_text">%1$s · %2$s</string>
     <string name="applied_channel_name">Applied after a restart</string>
@@ -455,6 +459,7 @@
     </plurals>
     <string name="home_done">Done</string>
     <string name="home_choose_keyboard">Choose keyboard</string>
+    <string name="home_open_setting">Open settings</string>
     <string name="home_section_steps">Steps</string>
     <string name="home_step_working">In progress</string>
     <string name="home_step_done">Done</string>

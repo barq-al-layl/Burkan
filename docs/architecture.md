@@ -224,7 +224,10 @@ The status, and the two actions. The two styles lay it out differently; what it 
   run is in progress the phone is swept by its line and the words say what the run is doing, the strip gives way to
   the run's steps as a checklist, each ticked as it ends, the main action becomes Cancel, and the menu is
   unavailable. When the run has ended the main action is Done, filled, and the steps stay until it is pressed, which
-  puts the strip back; when the run could not put the keyboard back it is Choose keyboard instead.
+  puts the strip back; when the run could not put the keyboard back it is Choose keyboard instead, and when it could
+  not put back the accessibility services or the Edge panels it is Open settings, at Accessibility or Display.
+  Auto-rotate has no page to open: its message says to set it in the quick panel. The run's message names the
+  setting, and a failure notification after a restart offers the same Open settings beside Try again.
   In a window 600dp wide or more, or less than 480dp tall as a phone held sideways is, the answer and its actions
   stand at the start and the strip and runs at the end, side by side, each pane scrolling on its own under the
   frosted bar. The answer sits in the middle of its pane, with the actions docked at the pane's foot.

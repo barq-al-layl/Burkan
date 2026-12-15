@@ -1,5 +1,6 @@
 package io.github.barqallayl.burkan.feature.log.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -21,6 +22,10 @@ import com.composables.icons.materialsymbols.outlined.Close
 import com.composables.icons.materialsymbols.outlined.Schedule
 import io.github.barqallayl.burkan.R
 import io.github.barqallayl.burkan.core.model.AppErrorType
+import io.github.barqallayl.burkan.core.model.notRestoredMessage
+import io.github.barqallayl.burkan.feature.apply.model.RestoredSetting
+import io.github.barqallayl.burkan.feature.apply.model.StepKind
+import io.github.barqallayl.burkan.feature.log.model.LoggedStep
 import io.github.barqallayl.burkan.core.ui.LocalCurrentYear
 import io.github.barqallayl.burkan.core.ui.durationText
 import io.github.barqallayl.burkan.core.ui.formatDateTime
@@ -73,6 +78,30 @@ val RunResult.wantsAttention: Boolean
  */
 val RunLogEntry.failureReason: AppErrorType?
     get() = if (result != RunResult.Failed) null else error ?: steps.firstNotNullOfOrNull { it.error }
+
+/** What to say of a failed run: [failureReason]'s record, naming the setting where one was not put back. */
+@get:StringRes
+val RunLogEntry.failureMessage: Int?
+    get() = when {
+        result != RunResult.Failed -> null
+        else -> error?.logResource ?: steps.firstNotNullOfOrNull { it.errorMessage }
+    }
+
+/** What to say of a step that failed, naming the setting where it was one that was not put back. Null if it did not. */
+@get:StringRes
+val LoggedStep.errorMessage: Int?
+    get() = unrestoredSetting?.notRestoredMessage ?: error?.logResource
+
+/** The setting this step could not put back, if that is how it failed. */
+private val LoggedStep.unrestoredSetting: RestoredSetting?
+    get() = (kind as? StepKind.RestoreSetting)?.setting?.takeIf { error == AppErrorType.SettingNotRestored }
+
+/** The setting a failed run could not put back, if that is why it failed. */
+val RunLogEntry.unrestoredSetting: RestoredSetting?
+    get() = when {
+        failureReason != AppErrorType.SettingNotRestored -> null
+        else -> steps.firstNotNullOfOrNull { it.unrestoredSetting }
+    }
 
 /**
  * A run in two lines, as Home and the Log both show it: what ran, with its result in a pill when it wants attention,
