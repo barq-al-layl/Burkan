@@ -277,6 +277,9 @@ checks.
 - [ ] The same with mobile data on: it applies as Wi-Fi connects, and does not fail with "not on Wi-Fi" in the
       moment before Wi-Fi becomes the phone's way to the internet.
 - [ ] Reboot on an untrusted network: the app explains instead of failing silently.
+- [ ] An apply after a restart that fails leaves "Vulkan was not applied" with what went wrong and a Try again
+      action, which starts the apply again. The message itself no longer says to try again, on the notification or
+      on Home's status card, where its button does.
 - [x] How long after unlock it finishes. Record it. (`BOOT_COMPLETED` 36 seconds after the first unlock, then
       9 seconds for the first phase; System UI at the next lock. Device notes, section 12.)
 - [ ] Battery optimisation left on: does the boot run still happen?

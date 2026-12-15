@@ -3,6 +3,7 @@ package io.github.barqallayl.burkan.feature.apply
 import android.app.NotificationManager
 import android.content.Intent
 import android.os.Looper
+import io.github.barqallayl.burkan.R
 import io.github.barqallayl.burkan.RoborazziTestApplication
 import io.github.barqallayl.burkan.core.shell.FakeShellExecutor
 import io.github.barqallayl.burkan.core.shell.ShellCommands
@@ -21,6 +22,7 @@ import io.github.barqallayl.burkan.feature.apply.model.RunTrigger
 import io.github.barqallayl.burkan.feature.connection.data.FakeShellAccess
 import io.github.barqallayl.burkan.feature.connection.data.FakeShizukuClient
 import io.github.barqallayl.burkan.feature.connection.data.FakeWirelessDebugging
+import io.github.barqallayl.burkan.feature.connection.model.ConnectionError
 import io.github.barqallayl.burkan.feature.log.data.FakeRunLogStorage
 import io.github.barqallayl.burkan.feature.log.model.RunResult
 import kotlinx.coroutines.CompletableDeferred
@@ -95,6 +97,16 @@ class ApplyServiceTest {
         assertNotEquals(restart, start)
         assertEquals(ApplyKind.OpenApps.name, shadowOf(restart).savedIntent.getStringExtra(ApplyService.EXTRA_KIND))
         assertEquals(ApplyKind.Full.name, shadowOf(start).savedIntent.getStringExtra(ApplyService.EXTRA_KIND))
+    }
+
+    @Test
+    fun `a failed apply after a restart can be tried again from its notification`() {
+        notifications.showFailure(ConnectionError.ConnectFailed)
+        val failed = shadowOf(application.getSystemService(NotificationManager::class.java))
+            .getNotification(ApplyNotifications.FAILURE_ID)
+        val retry = failed.actions.single()
+        assertEquals(application.getString(R.string.apply_retry_action), retry.title.toString())
+        assertEquals(ApplyService.ACTION_AUTOMATIC, shadowOf(retry.actionIntent).savedIntent.action)
     }
 
     @Test

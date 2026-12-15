@@ -11,10 +11,12 @@ import io.github.barqallayl.burkan.feature.setup.model.SetupError
 
 /** One entry per message a user can be shown about a failure. */
 /**
- * [resource] says what went wrong and, where there is something to do, what to do now: for a screen or a
- * notification where it can be done. [logResource] says only what happened, for the record of a run that is over: the
- * Log, Home's last run and the shared log, where an instruction to try again has nothing to try. Where the two would be
- * the same, there is one. The two that leave the phone in need of a fix (a setting, the keyboard) keep the fix in both.
+ * [resource] says what went wrong and, where there is something to do beyond trying again, what to do now: for a
+ * screen or a notification where it can be done. Trying again is never in it: wherever it is shown, a button offers
+ * that (Home's Try again or Allow, Setup's Try again, the failure notification's Try again). [logResource] says only
+ * what happened, for the record of a run that is over: the Log, Home's last run and the shared log. Where the two
+ * would be the same, there is one. The two that leave the phone in need of a fix (a setting, the keyboard) keep the
+ * fix in both.
  */
 enum class AppErrorType(@StringRes val resource: Int, @StringRes val logResource: Int = resource) {
     NoWifi(R.string.error_no_wifi, R.string.log_error_no_wifi),

@@ -357,10 +357,20 @@ class ApplyNotifications(private val application: Application) : RunAlerts {
             .setContentTitle(application.getString(R.string.apply_failed_title))
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            // The message says what went wrong; trying again is this button's, as it is the screen's.
+            .addAction(0, application.getString(R.string.apply_retry_action), applyAgain())
             .setAutoCancel(true)
             .build()
         manager.notify(FAILURE_ID, notification)
     }
+
+    /** Starts the apply that runs by itself again, from a notification's action. */
+    private fun applyAgain(): PendingIntent = PendingIntent.getForegroundService(
+        application,
+        0,
+        Intent(application, ApplyService::class.java).setAction(ApplyService.ACTION_AUTOMATIC),
+        PendingIntent.FLAG_IMMUTABLE,
+    )
 
     /** Shown while the service waits for the phone to lock, with a way to stop waiting. */
     fun waitingForLock(): Notification {
@@ -382,16 +392,10 @@ class ApplyNotifications(private val application: Application) : RunAlerts {
 
     override fun showReadyToApply() {
         createChannel()
-        val apply = PendingIntent.getForegroundService(
-            application,
-            0,
-            Intent(application, ApplyService::class.java).setAction(ApplyService.ACTION_AUTOMATIC),
-            PendingIntent.FLAG_IMMUTABLE,
-        )
         val notification = base()
             .setContentTitle(application.getString(R.string.apply_ready_title))
             .setContentText(application.getString(R.string.apply_ready_text))
-            .addAction(0, application.getString(R.string.apply_ready_action), apply)
+            .addAction(0, application.getString(R.string.apply_ready_action), applyAgain())
             .setAutoCancel(true)
             .build()
         manager.notify(FAILURE_ID, notification)
