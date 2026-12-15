@@ -92,7 +92,16 @@ data class VerifiedStatus(val status: RendererStatus, val at: Instant, val behin
 
 sealed interface ApplyRunState {
     data object Idle : ApplyRunState
-    data class Running(val kind: ApplyKind, val trigger: RunTrigger, val phase: RunPhase) : ApplyRunState
+    /**
+     * A run under way. [planned] is every step it means to take, in order, its restores and System UI's restart
+     * included: empty until the phone has been read and the plan made.
+     */
+    data class Running(
+        val kind: ApplyKind,
+        val trigger: RunTrigger,
+        val phase: RunPhase,
+        val planned: List<StepKind> = emptyList(),
+    ) : ApplyRunState
 }
 
 /**
@@ -157,6 +166,7 @@ class ApplyController(
         val stepTimes = mutableListOf<Duration>()
         var stepBegan = began
         var preparing: Duration? = null
+        var planned = emptyList<StepKind>()
         var beforeStatus: RendererStatus? = null
         var runError: AppError? = null
         var result = RunResult.Cancelled
@@ -166,7 +176,7 @@ class ApplyController(
         var status: RendererStatus? = null
         var behind: Set<PackageName>? = null
         fun show(phase: RunPhase) {
-            mutableState.value = ApplyRunState.Running(kind, trigger, phase)
+            mutableState.value = ApplyRunState.Running(kind, trigger, phase, planned)
         }
         try {
             // What a full apply left changed when the app's process died under it goes back first, before this run
@@ -226,6 +236,7 @@ class ApplyController(
                         }
                     }
                     // Connected, read and planned: everything before the first step.
+                    planned = plan.kinds
                     preparing = began.elapsedNow()
                     systemUiDeferred = deferSystemUi && before.status.systemUi != Renderer.Vulkan
                     if (kind != ApplyKind.Full && plan.changesNothing && !systemUiDeferred) {

@@ -317,6 +317,8 @@
     <string name="apply_running_open_apps_title">Restarting open apps</string>
     <string name="apply_running_revert_title">Going back to OpenGL</string>
     <string name="apply_cancel_action">Cancel</string>
+    <!-- What a run is doing, then how far it has got: "Closing 612 apps · 125 of 612". -->
+    <string name="apply_progress_text">%1$s · %2$s</string>
     <string name="applied_channel_name">Applied after a restart</string>
     <string name="applied_channel_description">Says when the apply after a restart is done.</string>
     <string name="applied_title">Vulkan is active</string>

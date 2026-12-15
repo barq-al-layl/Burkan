@@ -29,6 +29,7 @@ import io.github.barqallayl.burkan.feature.apply.data.ApplyRunState
 import io.github.barqallayl.burkan.feature.apply.data.AutoApply
 import io.github.barqallayl.burkan.feature.apply.data.RunAlerts
 import io.github.barqallayl.burkan.feature.apply.data.RunOutcome
+import io.github.barqallayl.burkan.feature.apply.data.RunPhase
 import io.github.barqallayl.burkan.feature.apply.model.ApplyKind
 import io.github.barqallayl.burkan.feature.apply.model.RestartScope
 import io.github.barqallayl.burkan.feature.apply.model.RunTrigger
@@ -322,13 +323,22 @@ class ApplyNotifications(private val application: Application) : RunAlerts {
             Intent(application, ApplyService::class.java).setAction(ApplyService.ACTION_CANCEL),
             PendingIntent.FLAG_IMMUTABLE,
         )
+        val running = state as? ApplyRunState.Running
         return base()
             .setContentTitle(application.getString(title))
-            .setContentText((state as? ApplyRunState.Running)?.let { application.resources.text(it.phase.label()) })
+            .setContentText(running?.let(::progressText))
             .setOngoing(true)
-            .setProgress(0, 0, true)
+            .setStyle(running?.let(::runProgress) ?: NotificationCompat.ProgressStyle().setProgressIndeterminate(true))
             .addAction(0, application.getString(R.string.apply_cancel_action), cancel)
             .build()
+    }
+
+    /** What the run is doing, and how far a step over many apps has got: "Closing 612 apps · 125 of 612". */
+    private fun progressText(run: ApplyRunState.Running): String {
+        val doing = application.resources.text(run.phase.label())
+        val progress = (run.phase as? RunPhase.Step)?.progress ?: return doing
+        val count = application.getString(R.string.home_step_progress, progress.done, progress.total)
+        return application.getString(R.string.apply_progress_text, doing, count)
     }
 
     fun update(notification: Notification) {

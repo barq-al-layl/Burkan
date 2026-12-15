@@ -43,6 +43,11 @@ data class ApplyPlan(
     val restartSystemUi: Boolean = false,
     val target: Renderer = Renderer.Vulkan,
 ) {
+    /** Every step the plan means to take, in the order it takes them. */
+    val kinds: List<StepKind>
+        get() = steps.map { it.kind } + restore.map { it.kind } +
+            listOfNotNull(StepKind.RestartSystemUi.takeIf { restartSystemUi })
+
     /** True when there is nothing to do: the property and every surface are on the target already. */
     val changesNothing: Boolean
         get() = steps.isEmpty() && !restartSystemUi

@@ -235,7 +235,11 @@ The status, and the two actions. The two styles lay it out differently; what it 
   is Done, which puts the surfaces back.
 - While apps are being closed or reopened, their row in the checklist shows a bar filled to the share done, wavy in
   Material and flat in One UI, with the count under it ("125 of 612") in place of the spinner.
-- The run's notification carries Cancel too.
+- The run's notification carries Cancel too, and says what the run is doing and how far a step over many apps has
+  got ("Closing 612 apps · 125 of 612"). Its bar has a segment for each step of the plan and one for the check at
+  the end, filled as the steps finish (`NotificationCompat.ProgressStyle`, in the system's colours); before Android 16
+  it is one bar over the same units. Until the plan is made it only says that work is under way. It is not asked to
+  be promoted to a Live Update.
 - If automatic apply is waiting on something (no Wi-Fi, network not trusted), a card says what it is waiting for,
   unless the status card already says the same. When the run after a restart left System UI for the next lock and
   something else is still on OpenGL, a card says why System UI waits; when System UI is all that is left, the

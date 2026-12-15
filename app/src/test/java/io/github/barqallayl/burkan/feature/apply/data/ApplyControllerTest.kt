@@ -543,24 +543,32 @@ class ApplyControllerTest {
     }
 
     @Test
-    fun `the state follows the run, step by step`() = runTest {
+    fun `the state follows the run, step by step, with the plan once it is made`() = runTest {
         val states = mutableListOf<ApplyRunState>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { controller.state.collect { states += it } }
 
         controller.run(ApplyKind.Light, RunTrigger.Manual)
         runCurrent()
 
-        val running = { phase: RunPhase -> ApplyRunState.Running(ApplyKind.Light, RunTrigger.Manual, phase) }
+        val planned = listOf(
+            StepKind.SetRenderer,
+            StepKind.RestartLauncher,
+            StepKind.RestartKeyboard,
+            StepKind.RestartSystemUi,
+        )
+        val running = { phase: RunPhase, plan: List<StepKind> ->
+            ApplyRunState.Running(ApplyKind.Light, RunTrigger.Manual, phase, plan)
+        }
         assertEquals(
             listOf(
                 ApplyRunState.Idle,
-                running(RunPhase.Connecting),
-                running(RunPhase.Reading),
-                running(RunPhase.Step(StepKind.SetRenderer)),
-                running(RunPhase.Step(StepKind.RestartLauncher)),
-                running(RunPhase.Step(StepKind.RestartKeyboard)),
-                running(RunPhase.Step(StepKind.RestartSystemUi)),
-                running(RunPhase.Checking),
+                running(RunPhase.Connecting, emptyList()),
+                running(RunPhase.Reading, emptyList()),
+                running(RunPhase.Step(StepKind.SetRenderer), planned),
+                running(RunPhase.Step(StepKind.RestartLauncher), planned),
+                running(RunPhase.Step(StepKind.RestartKeyboard), planned),
+                running(RunPhase.Step(StepKind.RestartSystemUi), planned),
+                running(RunPhase.Checking, planned),
                 ApplyRunState.Idle,
             ),
             states,
