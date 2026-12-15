@@ -59,7 +59,7 @@ fun MorphingShape(
 }
 
 /** [morph] at [progress], scaled from Material's unit square to the size it is drawn at. */
-private class MorphShape(private val morph: Morph, private val progress: Float) : Shape {
+internal class MorphShape(private val morph: Morph, private val progress: Float) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
         val path = morph.toPath(progress)
         path.transform(Matrix().apply { scale(size.width, size.height) })

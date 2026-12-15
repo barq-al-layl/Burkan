@@ -66,8 +66,9 @@ performance gains it does not measure.
 - The name is Burkan: "Vulkan" sounds like "volcano", which is *burkan* in Arabic. The logo is to be redesigned;
   until then nothing new is built on the current one.
 - Two designs are kept, both first-class and kept in step: a One UI style that follows Samsung's own system apps,
-  the default on Samsung phones, and Material 3 Expressive with dynamic colour elsewhere. Dark and light modes in
-  both.
+  the default on Samsung phones, and Material 3 Expressive elsewhere. The Material style starts in Burkan's own
+  blue and offers a choice of colour, the wallpaper's among them, and of palette style; One UI keeps the one blue,
+  as Samsung's own apps do. Dark and light modes in both.
 - Wording is plain and honest. Every message says what happened and why in everyday language, and what to do next
   where there is something to do. Burkan does not claim smoother animations, cooler running or longer battery life
   as its own results; it reports what it applied and what it checked.

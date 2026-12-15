@@ -173,6 +173,8 @@ import io.github.barqallayl.burkan.core.ui.wirelessDebuggingIntent
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.BurkanIcons
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
+import io.github.barqallayl.burkan.designsystem.PaletteStyles
+import io.github.barqallayl.burkan.designsystem.SeedColors
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.designsystem.burkanMotion
 import io.github.barqallayl.burkan.designsystem.burkanStatusColors
@@ -2710,6 +2712,36 @@ private fun HomeActiveDarkPreview() {
                     ),
                 ),
                 lastRun = sampleLightRun.copy(kind = ApplyKind.Full, duration = 73.seconds),
+            ),
+        )
+    }
+}
+
+/** In a colour of the user's own and another palette style, to show the screen takes its colours from the scheme. */
+@BurkanPreview
+@Composable
+private fun HomeActiveTealPreview() {
+    BurkanPreviewTheme(seedColor = SeedColors.Teal, paletteStyle = PaletteStyles.Vibrant) {
+        HomePreviewContent(
+            sample(
+                status = StatusState.Loaded(
+                    RendererStatus(Renderer.Vulkan, Renderer.Vulkan, Renderer.Vulkan, Renderer.Vulkan),
+                ),
+                lastRun = sampleLightRun,
+            ),
+        )
+    }
+}
+
+@BurkanPreview
+@Composable
+private fun HomeNotAppliedTealDarkPreview() {
+    BurkanPreviewTheme(themeMode = ThemeMode.Dark, seedColor = SeedColors.Teal, paletteStyle = PaletteStyles.Vibrant) {
+        HomePreviewContent(
+            sample(
+                status = StatusState.Loaded(
+                    RendererStatus(Renderer.OpenGL, Renderer.OpenGL, Renderer.OpenGL, Renderer.OpenGL),
+                ),
             ),
         )
     }

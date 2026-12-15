@@ -2,6 +2,9 @@ package io.github.barqallayl.burkan.designsystem
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -11,6 +14,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.materialkolor.PaletteStyle
@@ -21,10 +26,12 @@ import com.materialkolor.material3.rememberDynamicColorScheme
 /**
  * The app's theme, in one of its two styles.
  *
- * As [AppStyle.Material] it is Material 3 Expressive with a scheme generated from [BurkanBlue] in Material's tonal spot
- * palette under its 2026 colour spec, and Material's type scale set in Google Sans Flex, the face the app carries. As [AppStyle.OneUi] it
- * follows One UI 8.5: the accents still come from [BurkanBlue], as the phone's own colour palette does, but the
- * surfaces are One UI's greys and the type scale is One UI's, in the phone's own font. Every appearance choice
+ * As [AppStyle.Material] it is Material 3 Expressive with a scheme generated from [seedColor] in [paletteStyle] under
+ * Material's 2026 colour spec, and Material's type scale set in Google Sans Flex, the face the app carries. With
+ * [SeedColors.Wallpaper] the scheme is the phone's own, as Android's apps are drawn in it: the wallpaper's other
+ * colours and the style chosen for the phone are in it, so [paletteStyle] does not apply. As [AppStyle.OneUi] it
+ * follows One UI 8.5: the accent is [BurkanBlue] whatever colour the Material style has, as Samsung's own apps keep
+ * theirs, the surfaces are One UI's greys and the type scale is One UI's, in the phone's own font. Every appearance choice
  * arrives as a parameter; shapes are Material's own. [pureBlack] sets the Material style's dark surfaces in pure
  * black; One UI's dark theme is black already.
  */
@@ -33,6 +40,8 @@ fun BurkanTheme(
     isDarkTheme: Boolean,
     appStyle: AppStyle = AppStyle.Material,
     pureBlack: Boolean = false,
+    seedColor: SeedColors = SeedColors.Default,
+    paletteStyle: PaletteStyles = PaletteStyles.Default,
     content: @Composable () -> Unit,
 ) {
     // Each style builds its theme its own way, so the content sits at a different place in each. Moved between
@@ -44,16 +53,28 @@ fun BurkanTheme(
     val contrast = contrastLevel(rememberSystemContrast())
     CompositionLocalProvider(LocalAppStyle provides appStyle, LocalStatusColors provides statusColors) {
         when (appStyle) {
-            AppStyle.Material -> DynamicMaterialExpressiveTheme(
-                seedColor = BurkanBlue,
-                isDark = isDarkTheme,
-                isAmoled = pureBlack,
-                style = PaletteStyle.TonalSpot,
-                specVersion = ColorSpec.SpecVersion.SPEC_2026,
-                contrastLevel = contrast,
-                typography = MaterialTypography,
-                content = content,
-            )
+            AppStyle.Material -> {
+                val color = seedColor.color
+                if (color == null) {
+                    MaterialExpressiveTheme(
+                        colorScheme = rememberPhoneColorScheme(isDarkTheme, pureBlack),
+                        motionScheme = MotionScheme.expressive(),
+                        typography = MaterialTypography,
+                        content = content,
+                    )
+                } else {
+                    DynamicMaterialExpressiveTheme(
+                        seedColor = color,
+                        isDark = isDarkTheme,
+                        isAmoled = pureBlack,
+                        style = paletteStyle.style,
+                        specVersion = ColorSpec.SpecVersion.SPEC_2026,
+                        contrastLevel = contrast,
+                        typography = MaterialTypography,
+                        content = content,
+                    )
+                }
+            }
 
             AppStyle.OneUi -> {
                 // The accent keeps the seed's own hue, as One UI's colour palette does.
@@ -71,6 +92,29 @@ fun BurkanTheme(
                     content = content,
                 )
             }
+        }
+    }
+}
+
+/**
+ * The phone's own scheme, made from its wallpaper as Android's apps have it. It follows the phone's contrast setting by
+ * itself, and a new wallpaper or contrast changes the configuration, which builds it again. [pureBlack] sets the dark
+ * theme's screen in black and its text in white, as the generated schemes do, and leaves the containers' tones.
+ */
+@Composable
+private fun rememberPhoneColorScheme(isDark: Boolean, pureBlack: Boolean): ColorScheme {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    return remember(context, configuration, isDark, pureBlack) {
+        when {
+            !isDark -> dynamicLightColorScheme(context)
+            !pureBlack -> dynamicDarkColorScheme(context)
+            else -> dynamicDarkColorScheme(context).copy(
+                background = Color.Black,
+                onBackground = Color.White,
+                surface = Color.Black,
+                onSurface = Color.White,
+            )
         }
     }
 }

@@ -302,6 +302,11 @@ checks.
       full size at both scales on the Android 14 emulator set to the S23's 360 dp width, 5 Dec 2026.)
 - [x] Changing the style in Settings changes it in place. (It used to throw the user back to Home; fixed and
       seen working since.)
+- [ ] In the Material style, each colour and Wallpaper chosen from the Color sheet, in light, dark and pure black:
+      the new look spreads from the tapped swatch, the swatch turns into a cookie with a tick only once it has, and
+      the sheet stays open. With Wallpaper, a new wallpaper set on the phone changes the app's colours, and Palette
+      style reads "Set by the phone" and does not open. TalkBack reads each swatch as a radio button with its name.
+- [ ] A phone that had chosen a colour and palette style in version 1.2.0 shows them again after the update.
 - [x] Tapping a dark theme button in the Material style: the button draws no ripple and stays as it was, the new
       look spreads from the tap in a circle, and the button turns on as the circle reaches it. (Seen frame by frame
       on an S23 with a release build, 5 Dec 2026, covering the screen in about half a second.)

@@ -24,6 +24,8 @@ import io.github.barqallayl.burkan.core.navigation.pullAwayTransition
 import io.github.barqallayl.burkan.core.navigation.rememberBackPullShadeDecorator
 import io.github.barqallayl.burkan.core.navigation.slideTransition
 import io.github.barqallayl.burkan.designsystem.AppStyle
+import io.github.barqallayl.burkan.designsystem.PaletteStyles
+import io.github.barqallayl.burkan.designsystem.SeedColors
 import io.github.barqallayl.burkan.designsystem.BurkanMotion
 import io.github.barqallayl.burkan.designsystem.BurkanTheme
 import io.github.barqallayl.burkan.designsystem.burkanMotion
@@ -58,6 +60,8 @@ fun App(viewModelFactory: MetroViewModelFactory, onThemeChange: (isDark: Boolean
                 isDarkTheme,
                 appearance.appStyle,
                 appearance.pureBlack,
+                appearance.seedColor,
+                appearance.paletteStyle,
             ),
             shapeOf = ThemeColors::revealShapeTo,
         ) { colors ->
@@ -65,6 +69,8 @@ fun App(viewModelFactory: MetroViewModelFactory, onThemeChange: (isDark: Boolean
                 isDarkTheme = colors.isDark,
                 appStyle = colors.appStyle,
                 pureBlack = colors.pureBlack,
+                seedColor = colors.seedColor,
+                paletteStyle = colors.paletteStyle,
             ) {
                 // A sheet or a dialog frosts the screens behind it for as long as it is open.
                 val backdrop = remember { GlassBackdrop() }
@@ -87,6 +93,8 @@ internal data class ThemeColors(
     val isDark: Boolean,
     val appStyle: AppStyle,
     val pureBlack: Boolean,
+    val seedColor: SeedColors,
+    val paletteStyle: PaletteStyles,
 ) {
     /**
      * How the look changes from this one to [new]: a new style wipes down the screen, as it rebuilds every screen

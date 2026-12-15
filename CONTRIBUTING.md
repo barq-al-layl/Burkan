@@ -90,7 +90,7 @@ One UI cannot be tested without the device.
 | Concern | Library |
 |---|---|
 | UI | Jetpack Compose, Material 3 Expressive |
-| Theme colour | MaterialKolor, from one blue seed |
+| Theme colour | MaterialKolor, from the chosen seed and palette style; Android's dynamic scheme for Wallpaper |
 | State | Orbit MVI |
 | Dependency injection | Metro (`metrox-android`, `metrox-viewmodel-compose`) |
 | Navigation | Navigation 3 |
@@ -457,12 +457,17 @@ Metro, one graph:
   | Style | Material, One UI | Material. An install from before this default, on a Samsung phone, keeps One UI |
   | Dark theme | System, light, dark | System |
   | Pure black (Material only, under Dark theme) | On, off | On |
+  | Color (Material only) | Wallpaper, blue, indigo, purple, pink, red, orange, green, teal | Blue |
+  | Palette style (Material only; set by the phone with Wallpaper) | The ten MaterialKolor styles | Tonal spot |
 
   The size of text is the phone's own setting, and the app does not change it.
 
   `SettingsStorage.appearance()` combines their flows into one `Appearance`; `App.kt` collects it through
-  `AppViewModel` and passes the values to `BurkanTheme`. The scheme is always generated from one blue in
-  Material's tonal spot palette, under its 2026 colour spec. A change of theme spreads from the tap in a circle; a
+  `AppViewModel` and passes the values to `BurkanTheme`. The Material style's scheme is generated from the chosen
+  colour in the chosen palette style, under Material's 2026 colour spec; with Wallpaper it is Android's own dynamic
+  scheme, which carries the wallpaper's other colours and the phone's style and follows its contrast setting. One UI
+  takes its accent from `BurkanBlue` whatever the Material style's colour is. The colour and the palette style are
+  stored under the keys version 1.2.0 used, so a choice made then comes back. A change of theme or colour spreads from the tap in a circle; a
   change of style is wiped down the screen, a level line running from the top edge to the bottom with the new look
   above it (`ThemeReveal`, with the shape from `ThemeColors.revealShapeTo`). A change made during a reveal starts
   its own over it, from the look then in place, and the first runs on to its end underneath. A sheet, being a

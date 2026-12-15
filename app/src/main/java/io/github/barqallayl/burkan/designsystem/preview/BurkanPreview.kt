@@ -12,6 +12,8 @@ import androidx.compose.ui.unit.Density
 import io.github.barqallayl.burkan.core.storage.SettingsStorage
 import io.github.barqallayl.burkan.core.ui.LocalCurrentYear
 import io.github.barqallayl.burkan.designsystem.AppStyle
+import io.github.barqallayl.burkan.designsystem.PaletteStyles
+import io.github.barqallayl.burkan.designsystem.SeedColors
 import io.github.barqallayl.burkan.designsystem.BurkanTheme
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.designsystem.component.LocalGlassBlurs
@@ -41,6 +43,8 @@ fun BurkanPreviewTheme(
     themeMode: ThemeMode = SettingsStorage.Defaults.themeMode,
     appStyle: AppStyle = SettingsStorage.Defaults.appStyle,
     pureBlack: Boolean = SettingsStorage.Defaults.PURE_BLACK,
+    seedColor: SeedColors = SettingsStorage.Defaults.seedColor,
+    paletteStyle: PaletteStyles = SettingsStorage.Defaults.paletteStyle,
     // The phone's own font size, as its user may have set it: a preview at [LargeFontScale] shows what gives way.
     fontScale: Float = 1f,
     content: @Composable () -> Unit,
@@ -59,6 +63,8 @@ fun BurkanPreviewTheme(
             isDarkTheme = themeMode.isDark(),
             appStyle = appStyle,
             pureBlack = pureBlack,
+            seedColor = seedColor,
+            paletteStyle = paletteStyle,
         ) {
             Surface(content = content)
         }

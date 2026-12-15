@@ -4,6 +4,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import com.materialkolor.PaletteStyle
 
 /**
  * The choices behind the appearance preferences. Each is stored by its entry name, so renaming an entry resets
@@ -49,8 +50,57 @@ enum class AppStyle {
 val LocalAppStyle = staticCompositionLocalOf { AppStyle.Material }
 
 /**
- * The one colour the scheme is generated from, in both styles: a blue of the app's own, whatever the wallpaper is,
- * as Samsung's own apps keep theirs.
+ * The app's own blue: what the Material style starts in, and the One UI style's one accent, whatever the wallpaper
+ * is, as Samsung's own apps keep theirs.
  */
 val BurkanBlue = Color(0xFF1E88E5)
+
+/**
+ * The colours the Material style's scheme can be generated from. [Wallpaper] has none of its own: with it the scheme
+ * is the phone's, made from the wallpaper as Android's own apps are drawn in it. Stored by entry name, so renaming an
+ * entry puts whoever chose it back on [Default].
+ */
+enum class SeedColors(val color: Color?) {
+    Wallpaper(null),
+    Blue(BurkanBlue),
+    Indigo(Color(0xFF3949AB)),
+    Purple(Color(0xFF8E24AA)),
+    Pink(Color(0xFFD81B60)),
+    Red(Color(0xFFE53935)),
+    Orange(Color(0xFFFB8C00)),
+    Green(Color(0xFF43A047)),
+    Teal(Color(0xFF00897B)),
+    ;
+
+    companion object {
+        /** The app's own blue, until the user chooses otherwise. */
+        val Default: SeedColors = Blue
+    }
+}
+
+/**
+ * Every palette style MaterialKolor generates a scheme in, under names the app owns, so that a renaming in the library
+ * cannot reset what the user chose. Stored by entry name. They apply to the colours of the app's own: with
+ * [SeedColors.Wallpaper] the phone's scheme is in the style chosen for the phone.
+ */
+enum class PaletteStyles(val style: PaletteStyle) {
+    TonalSpot(PaletteStyle.TonalSpot),
+    Neutral(PaletteStyle.Neutral),
+    Vibrant(PaletteStyle.Vibrant),
+    Expressive(PaletteStyle.Expressive),
+    Rainbow(PaletteStyle.Rainbow),
+    FruitSalad(PaletteStyle.FruitSalad),
+    Monochrome(PaletteStyle.Monochrome),
+    Fidelity(PaletteStyle.Fidelity),
+    Content(PaletteStyle.Content),
+
+    /** The style Material's 2026 colour spec added. */
+    Cmf(PaletteStyle.Cmf()),
+    ;
+
+    companion object {
+        /** Material's own default, and the one Android's dynamic colour uses. */
+        val Default: PaletteStyles = TonalSpot
+    }
+}
 

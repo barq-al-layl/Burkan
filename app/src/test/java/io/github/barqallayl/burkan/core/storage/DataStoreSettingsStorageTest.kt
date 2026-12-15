@@ -9,6 +9,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import io.github.barqallayl.burkan.core.model.ShellBackend
 import io.github.barqallayl.burkan.core.shell.PackageName
+import io.github.barqallayl.burkan.designsystem.PaletteStyles
+import io.github.barqallayl.burkan.designsystem.SeedColors
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import java.io.File
 import kotlinx.coroutines.async
@@ -32,6 +34,8 @@ class DataStoreSettingsStorageTest {
     // The key names are spelled out rather than shared, so renaming one, which loses what users chose, fails here.
     private val themeModeKey = stringPreferencesKey("theme_mode")
     private val shellBackendKey = stringPreferencesKey("shell_backend")
+    private val seedColorKey = stringPreferencesKey("seed_color")
+    private val paletteStyleKey = stringPreferencesKey("palette_style")
 
     @Test
     fun `a fresh install reads the defaults`() = runTest {
@@ -60,6 +64,28 @@ class DataStoreSettingsStorageTest {
         val storage = DataStoreSettingsStorage(dataStore)
 
         assertEquals(SettingsStorage.Defaults.themeMode, storage.themeMode.first())
+    }
+
+    @Test
+    fun `the Material style starts in blue, in tonal spot`() = runTest {
+        val storage = DataStoreSettingsStorage(dataStore())
+
+        assertEquals(SeedColors.Blue, storage.seedColor.first())
+        assertEquals(PaletteStyles.TonalSpot, storage.paletteStyle.first())
+    }
+
+    @Test
+    fun `a colour and a palette style chosen in version 1_2_0 come back`() = runTest {
+        val dataStore = dataStore()
+        // As version 1.2.0 wrote them, before the choice was taken away and offered again.
+        dataStore.edit {
+            it[seedColorKey] = "Teal"
+            it[paletteStyleKey] = "Vibrant"
+        }
+        val storage = DataStoreSettingsStorage(dataStore)
+
+        assertEquals(SeedColors.Teal, storage.seedColor.first())
+        assertEquals(PaletteStyles.Vibrant, storage.paletteStyle.first())
     }
 
     @Test
@@ -92,12 +118,16 @@ class DataStoreSettingsStorageTest {
         val excluded = setOf(PackageName.known("com.example.notes"), PackageName.known("org.example.chat"))
 
         storage.setThemeMode(ThemeMode.Light)
+        storage.setSeedColor(SeedColors.Wallpaper)
+        storage.setPaletteStyle(PaletteStyles.Cmf)
         storage.setApplyOnBoot(false)
         storage.setTurnOffWirelessDebugging(false)
         storage.setAllowExternalTriggers(false)
         storage.updateUserExclusions { excluded }
 
         assertEquals(ThemeMode.Light, storage.themeMode.first())
+        assertEquals(SeedColors.Wallpaper, storage.seedColor.first())
+        assertEquals(PaletteStyles.Cmf, storage.paletteStyle.first())
         assertFalse(storage.applyOnBoot.first())
         assertFalse(storage.turnOffWirelessDebugging.first())
         assertFalse(storage.allowExternalTriggers.first())

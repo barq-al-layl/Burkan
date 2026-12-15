@@ -268,11 +268,16 @@ Four groups: Applying, Connection, Appearance and About.
     apps (see Permissions and manifest, below).
   - Redo setup: returns to Setup at its first step, after a confirmation. With wireless debugging it forgets the
     pairing; with Shizuku there is none, and the row and the confirmation say so.
-- **Appearance**: style (Material or One UI) and dark theme. The app is drawn from one blue in both styles,
-  whatever the wallpaper, and in Material's tonal spot palette. The style is chosen in a bottom sheet. In the
+- **Appearance**: style (Material or One UI), dark theme, and in Material the colour and palette style. The
+  Material style starts in Burkan's blue, in Material's tonal spot palette; One UI is drawn in that blue whatever is
+  chosen, as Samsung's own apps are. The style is chosen in a bottom sheet. In the
   Material style the dark theme is one row of buttons in the group itself, at any text size, followed by Pure
   black, a switch on by default that draws the dark theme on black for the S23's OLED screen; it can be used only
-  while the app is dark. In One UI the dark theme is chosen in a sheet, and its dark theme is black already. Every
+  while the app is dark. Color opens a sheet of swatches, each a disc of the primary, secondary and tertiary
+  colours it makes in the chosen palette style, the chosen one a cookie with a tick and its name heavier; Wallpaper
+  takes the phone's own scheme, so Palette style then reads "Set by the phone" and cannot be opened. Palette style
+  opens a list with each style's swatch beside its name. Both sheets stay open to try one after another. In One UI
+  the dark theme is chosen in a sheet, and its dark theme is black already. Every
   phone starts in Material; an install from before that, on a Samsung phone, was in One UI and keeps it until its
   user chooses (`SettleAppStyle` writes the style down the first time the settings are opened). A change applies
   at once and leaves the user on the screen they were on: a theme spreads from the tap in a circle, a style wipes
