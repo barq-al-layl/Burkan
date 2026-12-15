@@ -59,6 +59,9 @@ sealed interface SettingsSideEffect {
     data object Back : SettingsSideEffect
     data object OpenExclusions : SettingsSideEffect
     data object OpenLicences : SettingsSideEffect
+
+    /** Burkan's page of notification settings, in Android's Settings. */
+    data object OpenNotificationSettings : SettingsSideEffect
     data class OpenUrl(val url: String) : SettingsSideEffect
 }
 
@@ -101,6 +104,8 @@ class SettingsViewModel(
     fun setAllowExternalTriggers(enabled: Boolean) = intent { settings.setAllowExternalTriggers(enabled) }
 
     fun openExclusions() = intent { postSideEffect(SettingsSideEffect.OpenExclusions) }
+
+    fun openNotificationSettings() = intent { postSideEffect(SettingsSideEffect.OpenNotificationSettings) }
 
     fun show(dialog: SettingsDialog) = intent { reduce { state.copy(dialog = dialog) } }
 

@@ -58,6 +58,7 @@ When you check one, tick it here and record what you saw in the device notes.
       5 Dec 2026, Redo setup a minute after pairing showed "Pairing…" and no button, as the page before the redesign
       would have; the fix is covered by a test and not yet seen on the phone.)
 - [ ] Allowing the battery exemption in its dialog shows the tick and moves on, with no Done.
+- [ ] Settings › Notifications opens Burkan's notification settings, and back returns to Settings.
 - [ ] Refusing notifications twice, then tapping Allow, opens Burkan's notification settings; switching them on
       there and coming back moves the step on.
 - [ ] On a phone without Shizuku's app, Welcome's Wi-Fi line comes and goes as Wi-Fi is switched from the

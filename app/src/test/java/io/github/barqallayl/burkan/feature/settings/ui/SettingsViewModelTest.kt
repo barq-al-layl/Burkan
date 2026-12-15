@@ -219,6 +219,14 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `notifications open Burkan's page in the phone's Settings`() = runTest {
+        viewModel().testWithInternalState(this) {
+            containerHost.openNotificationSettings()
+            expectSideEffect(SettingsSideEffect.OpenNotificationSettings)
+        }
+    }
+
+    @Test
     fun `the open-source licences open on their own screen`() = runTest {
         viewModel().testWithInternalState(this) {
             containerHost.openLicences()

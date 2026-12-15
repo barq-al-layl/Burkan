@@ -46,6 +46,13 @@ fun buildNumberIntent(): Intent = settingsIntent(
 )
 
 /**
+ * Burkan's own page of notification settings: where notifications are allowed once Android stops asking, and where
+ * each kind of them is turned on or off.
+ */
+fun notificationSettingsIntent(context: Context): Intent =
+    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+
+/**
  * Android's request to lift Burkan's battery restriction. The exemption is the point of Setup's battery step, and
  * what keeps a run started from the background from being stopped: neither must be held back.
  */

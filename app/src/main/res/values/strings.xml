@@ -97,6 +97,7 @@
     <string name="settings_external_triggers">Let other apps start runs</string>
     <string name="settings_external_triggers_text">For Tasker and other automation apps</string>
     <string name="settings_exclusions">Never restart these apps</string>
+    <string name="settings_notifications">Notifications</string>
     <string name="restart_scope_all">Every app</string>
     <plurals name="restart_scope_recent">
         <item quantity="one">The most recent</item>
@@ -158,6 +159,8 @@
     <string name="settings_licences">Open-source licences</string>
     <!-- TalkBack reads it after "Double-tap to". -->
     <string name="settings_open_in_browser">open in your browser</string>
+    <!-- TalkBack reads it after "Double-tap to". -->
+    <string name="settings_open_in_phone_settings">open in the phone’s Settings</string>
     <string name="licences_item_detail">%1$s · %2$s</string>
     <string name="licences_no_licence">No licence named</string>
     <string name="licences_search">Search libraries</string>

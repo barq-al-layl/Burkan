@@ -82,6 +82,7 @@ import io.github.barqallayl.burkan.core.navigation.pullFinish
 import io.github.barqallayl.burkan.core.navigation.slideTransition
 import io.github.barqallayl.burkan.core.ui.batteryExemptionIntent
 import io.github.barqallayl.burkan.core.ui.buildNumberIntent
+import io.github.barqallayl.burkan.core.ui.notificationSettingsIntent
 import io.github.barqallayl.burkan.core.ui.openSettings
 import io.github.barqallayl.burkan.core.ui.rememberPermissionRequest
 import io.github.barqallayl.burkan.core.ui.wirelessDebuggingIntent
@@ -178,10 +179,6 @@ private fun openShizuku(context: Context) {
 }
 
 private const val SHIZUKU_DOWNLOAD_URL = "https://shizuku.rikka.app/download/"
-
-/** This app's page of notification settings, where notifications can be allowed once Android stops asking. */
-private fun notificationSettingsIntent(context: Context): Intent =
-    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
 
 /**
  * Setup, one step to a page, as Material's own setup flows go: the page says what to do and where, its action is

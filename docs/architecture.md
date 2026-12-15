@@ -282,6 +282,8 @@ Four groups: Applying, Connection, Appearance and About.
     app's label and icon where it is installed. Listing the apps has its own loading, empty and failed states;
     while the apps are listed, the screen shows the search and rows in the shape of app rows.
     TalkBack reads an app by its name and whether it is ticked; its package name is read only when it has no name.
+  - Notifications: Burkan's own page in Android's Settings, where each kind of notification is turned on or off.
+    It leaves the app, marked as the About group's links are.
 - **Connection**
   - Connection: wireless debugging or Shizuku, changed after a confirmation, which starts setup again.
   - Turn off wireless debugging after applying (on by default), with wireless debugging only.

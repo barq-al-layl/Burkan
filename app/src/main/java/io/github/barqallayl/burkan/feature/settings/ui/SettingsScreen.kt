@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
@@ -53,6 +54,7 @@ import com.composables.icons.materialsymbols.outlined.Code
 import com.composables.icons.materialsymbols.outlined.Contrast
 import com.composables.icons.materialsymbols.outlined.Info
 import com.composables.icons.materialsymbols.outlined.License
+import com.composables.icons.materialsymbols.outlined.Notifications
 import com.composables.icons.materialsymbols.outlined.Palette
 import com.composables.icons.materialsymbols.outlined.Plug_connect
 import com.composables.icons.materialsymbols.outlined.Power_settings_new
@@ -67,6 +69,8 @@ import io.github.barqallayl.burkan.core.navigation.ExclusionsRoute
 import io.github.barqallayl.burkan.core.navigation.LicencesRoute
 import io.github.barqallayl.burkan.core.navigation.LocalNavigator
 import io.github.barqallayl.burkan.core.storage.SettingsStorage
+import io.github.barqallayl.burkan.core.ui.notificationSettingsIntent
+import io.github.barqallayl.burkan.core.ui.openSettings
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.emphasis
 import io.github.barqallayl.burkan.designsystem.component.wallpaperSwatchColors
@@ -123,11 +127,13 @@ fun SettingsScreen() {
     val state by viewModel.collectAsState()
     val navigator = LocalNavigator.current
     val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
     viewModel.collectSideEffect { effect ->
         when (effect) {
             SettingsSideEffect.Back -> navigator.pop()
             SettingsSideEffect.OpenExclusions -> navigator.push(ExclusionsRoute)
             SettingsSideEffect.OpenLicences -> navigator.push(LicencesRoute)
+            SettingsSideEffect.OpenNotificationSettings -> context.openSettings(notificationSettingsIntent(context))
             is SettingsSideEffect.OpenUrl -> uriHandler.openIfPossible(effect.url)
         }
     }
@@ -139,6 +145,7 @@ fun SettingsScreen() {
             onTurnOffWirelessDebugging = viewModel::setTurnOffWirelessDebugging,
             onAllowExternalTriggers = viewModel::setAllowExternalTriggers,
             onOpenExclusions = viewModel::openExclusions,
+            onOpenNotifications = viewModel::openNotificationSettings,
             onShow = viewModel::show,
             onDismissDialog = viewModel::dismissDialog,
             onAppStyle = viewModel::setAppStyle,
@@ -162,6 +169,7 @@ private class SettingsActions(
     val onTurnOffWirelessDebugging: (Boolean) -> Unit = {},
     val onAllowExternalTriggers: (Boolean) -> Unit = {},
     val onOpenExclusions: () -> Unit = {},
+    val onOpenNotifications: () -> Unit = {},
     val onShow: (SettingsDialog) -> Unit = {},
     val onDismissDialog: () -> Unit = {},
     val onAppStyle: (AppStyle) -> Unit = {},
@@ -261,6 +269,16 @@ private fun ApplyingItems(values: SettingsValues, actions: SettingsActions) {
         onCheckedChange = actions.onApplyOnBoot,
     )
     ExclusionsItem(index = 1, count = APPLYING_ITEMS, values = values, actions = actions)
+    // Each kind of notification is on Android's page, which says what each is for: the row needs no line of its own.
+    BurkanSegmentItem(
+        index = 2,
+        count = APPLYING_ITEMS,
+        headline = stringResource(R.string.settings_notifications),
+        modifier = Modifier.clickLabel(stringResource(R.string.settings_open_in_phone_settings)),
+        onClick = actions.onOpenNotifications,
+        leading = { Icon(MaterialSymbols.Outlined.Notifications, contentDescription = null) },
+        trailing = { OutwardArrow() },
+    )
 }
 
 @Composable
@@ -798,7 +816,10 @@ private fun Chevron() {
     Icon(BurkanIcons.Next, contentDescription = null)
 }
 
-/** Marks a row that leaves the app for a page in the browser, where a chevron would promise a screen of its own. */
+/**
+ * Marks a row that leaves the app, for a page in the browser or in the phone's Settings, where a chevron would
+ * promise a screen of its own.
+ */
 @Composable
 private fun OutwardArrow() {
     if (LocalAppStyle.current == AppStyle.OneUi) return
@@ -806,7 +827,7 @@ private fun OutwardArrow() {
 }
 
 
-private const val APPLYING_ITEMS = 2
+private const val APPLYING_ITEMS = 3
 private const val CONNECTION_ITEMS = 4
 private const val ABOUT_ITEMS = 5
 private const val APPEARANCE_ITEMS = 5
