@@ -6,15 +6,19 @@ import io.github.barqallayl.burkan.core.model.AppError
 import io.github.barqallayl.burkan.core.model.Renderer
 import io.github.barqallayl.burkan.core.shell.RendererReader
 import io.github.barqallayl.burkan.core.shell.SettingKey
+import io.github.barqallayl.burkan.core.shell.ShellCommand
 import io.github.barqallayl.burkan.core.shell.ShellCommands
 import io.github.barqallayl.burkan.core.shell.ShellError
 import io.github.barqallayl.burkan.core.shell.ShellExecutor
 import io.github.barqallayl.burkan.core.shell.parseSettingValue
+import io.github.barqallayl.burkan.feature.apply.model.AppProgress
 import io.github.barqallayl.burkan.feature.apply.model.ApplyError
 import io.github.barqallayl.burkan.feature.apply.model.StepKind
 import io.github.barqallayl.burkan.feature.apply.model.StepRecord
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.seconds
 
@@ -32,14 +36,20 @@ class ApplyRunner(
 ) {
 
     /**
-     * Runs [plan], reporting each step to [onStepStarted] as it begins and to [onStep] once it has finished. Stops at
-     * the first failed step. The restore steps run afterwards in every case: after success, after a failure, and
-     * after cancellation, which is rethrown once the settings are back. System UI is restarted last, and only when
-     * nothing failed.
+     * Runs [plan], reporting each step to [onStepStarted] as it begins and to [onStep] once it has finished. A step
+     * sent in batches also reports to [onProgress], from none done before its first batch to all of them after its
+     * last. Stops at the first failed step. The restore steps run afterwards in every case: after success, after a
+     * failure, and after cancellation, which is rethrown once the settings are back. System UI is restarted last, and
+     * only when nothing failed.
      *
      * Returns true when System UI was due but [mayRestartSystemUi] said no: it was left alone, and no step recorded.
      */
-    suspend fun run(plan: ApplyPlan, onStepStarted: (StepKind) -> Unit = {}, onStep: (StepRecord) -> Unit): Boolean {
+    suspend fun run(
+        plan: ApplyPlan,
+        onStepStarted: (StepKind) -> Unit = {},
+        onProgress: (StepKind, AppProgress) -> Unit = { _, _ -> },
+        onStep: (StepRecord) -> Unit,
+    ): Boolean {
         // Kept from before the first step, so that a run whose process dies under it can still be undone. What cannot
         // be kept is not changed: the first step fails without being sent, and there is nothing to put back.
         if (!captured.keep(plan.restore.associate { it.setting to it.value })) {
@@ -53,7 +63,11 @@ class ApplyRunner(
         try {
             for (step in plan.steps) {
                 onStepStarted(step.kind)
-                val failure = if (step.kind == StepKind.RestartKeyboard) keepingDefaultKeyboard(step) else execute(step)
+                val failure = if (step.kind == StepKind.RestartKeyboard) {
+                    keepingDefaultKeyboard(step)
+                } else {
+                    execute(step) { onProgress(step.kind, it) }
+                }
                 onStep(StepRecord(step.kind, failure))
                 if (failure != null) {
                     failed = true
@@ -127,8 +141,29 @@ class ApplyRunner(
     private suspend fun defaultKeyboard(): Either<AppError, String?> =
         shell.run(ShellCommands.getSetting(DefaultKeyboard)).map { parseSettingValue(it.stdout) }
 
-    private suspend fun execute(step: ApplyStep.Run): AppError? =
-        shell.run(step.command).fold(
+    /**
+     * Runs [step]'s commands in order, stopping at the first that fails. One sent in batches reports how far it has
+     * got to [onProgress], and a cancelled run stops between batches, as it does between steps, rather than after
+     * the last.
+     */
+    private suspend fun execute(step: ApplyStep.Run, onProgress: (AppProgress) -> Unit = {}): AppError? {
+        val batched = step.commands.size > 1 && step.appCounts.size == step.commands.size
+        val total = step.appCounts.sum()
+        var done = 0
+        if (batched) onProgress(AppProgress(0, total))
+        step.commands.forEachIndexed { index, command ->
+            if (index > 0) currentCoroutineContext().ensureActive()
+            execute(command)?.let { return it }
+            if (batched) {
+                done += step.appCounts[index]
+                onProgress(AppProgress(done, total))
+            }
+        }
+        return null
+    }
+
+    private suspend fun execute(command: ShellCommand): AppError? =
+        shell.run(command).fold(
             ifLeft = { it },
             ifRight = { result ->
                 if (result.exitCode == 0) null else ApplyError.CommandFailed(result.exitCode, result.stderr)

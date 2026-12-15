@@ -404,9 +404,10 @@ class HomeViewModel(
 
 /**
  * The steps with what [run] is doing now added: a new list when a run has just started, the same one when nothing
- * has changed or no run is under way, and with its last entry replaced when the same step only reports a new count.
+ * has changed or no run is under way, and with its last entry replaced when the same step only reports a new count or
+ * how far it has got.
  */
-private fun List<RunPhase>.followedBy(run: ApplyRunState, wasRunning: Boolean): List<RunPhase> {
+internal fun List<RunPhase>.followedBy(run: ApplyRunState, wasRunning: Boolean): List<RunPhase> {
     val phase = (run as? ApplyRunState.Running)?.phase ?: return this
     if (!wasRunning) return listOf(phase)
     val last = lastOrNull() ?: return listOf(phase)

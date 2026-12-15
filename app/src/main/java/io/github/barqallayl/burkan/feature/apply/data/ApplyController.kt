@@ -22,6 +22,7 @@ import io.github.barqallayl.burkan.core.shell.RendererReader
 import io.github.barqallayl.burkan.core.shell.ShellCommands
 import io.github.barqallayl.burkan.core.shell.ShellExecutor
 import io.github.barqallayl.burkan.core.storage.SettingsStorage
+import io.github.barqallayl.burkan.feature.apply.model.AppProgress
 import io.github.barqallayl.burkan.feature.apply.model.ApplyError
 import io.github.barqallayl.burkan.feature.apply.model.ApplyKind
 import io.github.barqallayl.burkan.feature.apply.model.RestartScope
@@ -59,7 +60,8 @@ sealed interface RunPhase {
     /** [Connecting] when Shizuku is the way to a shell: there is no wireless debugging to name. */
     data object ConnectingToShizuku : RunPhase
     data object Reading : RunPhase
-    data class Step(val kind: StepKind) : RunPhase
+    /** A step of the plan; [progress] is how far one sent in batches has got, null for any other. */
+    data class Step(val kind: StepKind, val progress: AppProgress? = null) : RunPhase
     data object Checking : RunPhase
 }
 
@@ -245,6 +247,7 @@ class ApplyController(
                             stepBegan = TimeSource.Monotonic.markNow()
                             show(RunPhase.Step(it))
                         },
+                        onProgress = { step, progress -> show(RunPhase.Step(step, progress)) },
                     ) {
                         records += it
                         stepTimes += stepBegan.elapsedNow()

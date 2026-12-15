@@ -29,7 +29,7 @@ class ApplyPlanTest {
                     "am start -a android.intent.action.MAIN -c android.intent.category.HOME",
                 "am crash \"\$(pidof -s com.samsung.android.honeyboard || echo com.samsung.android.honeyboard)\"",
             ),
-            plan.steps.map { it.command.line },
+            plan.steps.map { it.commands.single().line },
         )
         assertTrue(plan.restartSystemUi)
         assertTrue(plan.restore.isEmpty())
@@ -121,7 +121,7 @@ class ApplyPlanTest {
                     "am start -a android.intent.action.MAIN -c android.intent.category.HOME",
                 "am crash \"\$(pidof -s com.samsung.android.honeyboard || echo com.samsung.android.honeyboard)\"",
             ),
-            plan.steps.map { it.command.line },
+            plan.steps.map { it.commands.single().line },
         )
         assertEquals(StepKind.ClearRenderer, plan.steps.first().kind)
         assertTrue(plan.restartSystemUi)
@@ -196,7 +196,7 @@ class ApplyPlanTest {
         )
         assertEquals(listOf(ApplyStep.RestoreSetting(RestoredSetting.AutoRotation, "1")), plan.restore)
         assertTrue(plan.restartSystemUi)
-        assertTrue(plan.steps.none { it.command == ShellCommands.crash(ShellCommands.SystemUi) })
+        assertTrue(plan.steps.none { it.commands.single() == ShellCommands.crash(ShellCommands.SystemUi) })
     }
 
     @Test
@@ -276,7 +276,29 @@ class ApplyPlanTest {
                 names("org.example.running", "org.example.provider", "org.example.host"),
                 front = FixtureDevice.Self,
             ),
-            relaunch.command,
+            relaunch.commands.single(),
+        )
+    }
+
+    @Test
+    fun `many apps are stopped and reopened a batch at a time, each once and in order, Burkan last`() {
+        val apps = List(60) { PackageName.known("org.example.app$it") }
+        val plan = fullPlan(installed = apps, running = apps.toSet())
+
+        val stop = plan.steps.single { it.kind is StepKind.StopApps }
+        assertEquals(StepKind.StopApps(60), stop.kind)
+        assertEquals(listOf(25, 25, 10), stop.appCounts)
+        assertEquals(apps.chunked(APPS_PER_COMMAND).map(ShellCommands::stopAll), stop.commands)
+
+        val relaunch = plan.steps.single { it.kind is StepKind.RelaunchApps }
+        assertEquals(listOf(25, 25, 10), relaunch.appCounts)
+        assertEquals(
+            listOf(
+                ShellCommands.launchAll(apps.take(25)),
+                ShellCommands.launchAll(apps.subList(25, 50)),
+                ShellCommands.launchAll(apps.drop(50), front = FixtureDevice.Self),
+            ),
+            relaunch.commands,
         )
     }
 
@@ -362,7 +384,7 @@ class ApplyPlanTest {
     )
 
     private fun stopped(plan: ApplyPlan): List<PackageName> {
-        val line = plan.steps.single { it.kind is StepKind.StopApps }.command.line
+        val line = plan.steps.single { it.kind is StepKind.StopApps }.commands.single().line
         return line.removePrefix(STOP_ALL_PREFIX).split("; ").filter { it.startsWith("stop_app ") }
             .map { PackageName.known(it.removePrefix("stop_app ")) }
     }

@@ -207,6 +207,9 @@ checks.
 - [ ] What `am crash` exits with for a package that is not running. (0 on an Android 14 emulator, which also
       answers `dumpsys gfxinfo` for it with "No process found". A keyboard that reports nothing is no longer
       restarted at all; check that a keyboard not yet shown after a restart comes up on Vulkan.)
+- [ ] Restart all apps sent 25 apps to a command: the whole run takes no longer than in one command (about a minute
+      for some 600 apps), Home's bar moves every second or two through closing and reopening, and Cancel stops the
+      run within a batch. TalkBack reads the share on the step's row.
 - [ ] Full apply with `am stop-app`: every app it stops is reopened on Vulkan, and an alarm set in Clock beforehand
       is still listed by `dumpsys alarm` afterwards, and rings. (Seen on an Android 14 emulator only: `stop-app`
       kept Clock's alarm where `force-stop` lost it. Device notes, section 2.) Also whether the apps it stops keep

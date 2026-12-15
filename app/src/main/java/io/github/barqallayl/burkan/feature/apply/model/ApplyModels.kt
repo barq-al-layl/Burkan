@@ -73,6 +73,11 @@ sealed interface StepKind {
     data class RestoreSetting(val setting: RestoredSetting) : StepKind
 }
 
+/** How far a step over many apps has got: [done] of its [total] apps. */
+data class AppProgress(val done: Int, val total: Int) {
+    val fraction: Float get() = if (total == 0) 0f else done.toFloat() / total
+}
+
 /** One finished step: [failure] is null when it succeeded. */
 data class StepRecord(val kind: StepKind, val failure: AppError? = null)
 

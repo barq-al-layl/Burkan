@@ -57,10 +57,13 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -91,6 +94,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
@@ -223,6 +227,7 @@ import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewWrapper
 import io.github.barqallayl.burkan.designsystem.preview.LargeFontScale
 import io.github.barqallayl.burkan.feature.apply.data.ApplyRunState
 import io.github.barqallayl.burkan.feature.apply.data.RunPhase
+import io.github.barqallayl.burkan.feature.apply.model.AppProgress
 import io.github.barqallayl.burkan.feature.apply.model.ApplyKind
 import io.github.barqallayl.burkan.feature.apply.model.RestartScope
 import io.github.barqallayl.burkan.feature.apply.model.RunTrigger
@@ -1498,15 +1503,16 @@ private fun ChecklistRow(phase: RunPhase, mark: StepMarks) {
             modifier = Modifier.size(20.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        // The step by its short name: the longer sentence about the one under way is in the summary card.
-        Text(
-            phase.stepLabel().text(),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.weight(1f),
-        )
+        // How far a step over many apps has got, while it runs. The bar says it in place of the spinner.
+        val progress = (phase as? RunPhase.Step)?.progress?.takeIf { mark == StepMarks.Working }
+        Column(modifier = Modifier.weight(1f)) {
+            // The step by its short name: the longer sentence about the one under way is in the summary card.
+            Text(phase.stepLabel().text(), style = MaterialTheme.typography.bodyLarge)
+            if (progress != null) StepProgress(progress)
+        }
         // The spinner gives way to the mark in place. A glyph for each: never colour alone.
         AnimatedContent(
-            targetState = mark,
+            targetState = mark.takeIf { progress == null },
             modifier = Modifier
                 .size(24.dp)
                 .semantics { contentDescription = markLabel },
@@ -1515,6 +1521,7 @@ private fun ChecklistRow(phase: RunPhase, mark: StepMarks) {
             label = "step mark",
         ) { shown ->
             when (shown) {
+                null -> Unit
                 StepMarks.Working -> BurkanLoadingIndicator(modifier = Modifier.size(24.dp))
                 StepMarks.Done -> Icon(MaterialSymbols.Outlined.Check, contentDescription = null, tint = doneTint)
                 StepMarks.Failed -> Icon(
@@ -1528,6 +1535,41 @@ private fun ChecklistRow(phase: RunPhase, mark: StepMarks) {
 }
 
 private val CHECKLIST_ROW_HEIGHT = 56.dp
+
+/**
+ * A bar filled to the share of apps done, and the count under it. Material's is wavy, as it is for work under way;
+ * One UI's is flat and thin, as Samsung's own are. Both tell TalkBack the share, read when the row is.
+ */
+@Composable
+private fun StepProgress(progress: AppProgress) {
+    val shown by animateFloatAsState(
+        progress.fraction,
+        animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec,
+        label = "apps done",
+    )
+    Spacer(Modifier.height(8.dp))
+    if (LocalAppStyle.current == AppStyle.OneUi) {
+        LinearProgressIndicator(
+            progress = { shown },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(4.dp),
+            color = MaterialTheme.colorScheme.primary,
+            trackColor = MaterialTheme.colorScheme.outlineVariant,
+            strokeCap = StrokeCap.Round,
+            gapSize = 0.dp,
+            drawStopIndicator = {},
+        )
+    } else {
+        LinearWavyProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth())
+    }
+    Spacer(Modifier.height(4.dp))
+    Text(
+        stringResource(R.string.home_step_progress, progress.done, progress.total),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
 
 private val RunPhase.icon: ImageVector
     get() = when (this) {
@@ -2542,6 +2584,52 @@ private val sampleSteps = listOf(
     RunPhase.Step(StepKind.SetRenderer),
     RunPhase.Step(StepKind.RestartLauncher),
 )
+
+/** Restart all apps, a fifth of the way through closing them: the bar and the count in place of the spinner. */
+private val sampleClosingSteps = listOf(
+    RunPhase.Connecting,
+    RunPhase.Reading,
+    RunPhase.Step(StepKind.SetRenderer),
+    RunPhase.Step(StepKind.StopApps(612), AppProgress(125, 612)),
+)
+
+@Composable
+private fun ClosingAppsPreview() = HomePreviewContent(
+    sample(
+        run = ApplyRunState.Running(ApplyKind.Full, RunTrigger.Manual, sampleClosingSteps.last()),
+        runSteps = sampleClosingSteps,
+    ),
+)
+
+@BurkanPreview
+@Composable
+private fun HomeClosingAppsPreview() {
+    BurkanPreviewTheme { ClosingAppsPreview() }
+}
+
+@BurkanPreview
+@Composable
+private fun HomeClosingAppsDarkPreview() {
+    BurkanPreviewTheme(themeMode = ThemeMode.Dark) { ClosingAppsPreview() }
+}
+
+@BurkanPreview
+@Composable
+private fun HomeClosingAppsLargeTextPreview() {
+    BurkanPreviewTheme(fontScale = LargeFontScale) { ClosingAppsPreview() }
+}
+
+@BurkanPreview
+@Composable
+private fun HomeClosingAppsOneUiPreview() {
+    BurkanPreviewTheme(appStyle = AppStyle.OneUi) { ClosingAppsPreview() }
+}
+
+@BurkanPreview
+@Composable
+private fun HomeClosingAppsOneUiDarkPreview() {
+    BurkanPreviewTheme(themeMode = ThemeMode.Dark, appStyle = AppStyle.OneUi) { ClosingAppsPreview() }
+}
 
 @BurkanPreview
 @Composable

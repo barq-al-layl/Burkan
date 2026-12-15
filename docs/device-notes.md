@@ -194,6 +194,7 @@ The port of the script's full flow, for a phone that has been running on OpenGL 
    them. All of it is read before anything is changed.
 5. `setprop debug.hwui.renderer skiavk`.
 6. `am stop-app <package>` for each remaining package, or `am force-stop <package>` where that fails (section 2).
+   The app sends 25 packages to a command; how long a batch takes on the S23 has not been measured.
 7. `am force-stop <home package>`, wait about two seconds, start home again (section 2).
 8. Relaunch the remembered running apps and the widget packages with `am start`.
 9. `am crash <current keyboard package>`.

@@ -92,7 +92,7 @@ object FullApplyPlan {
             steps = buildList {
                 if (!appsOnly) rendererStep(before.status.newApps, target)?.let(::add)
                 if (stopped.isNotEmpty()) {
-                    add(ApplyStep.Run(StepKind.StopApps(stopped.size), ShellCommands.stopAll(stopped)))
+                    add(appsStep(StepKind.StopApps(stopped.size), stopped) { batch, _ -> ShellCommands.stopAll(batch) })
                 }
                 if (restartLauncher) {
                     add(ApplyStep.Run(StepKind.RestartLauncher, ShellCommands.restartLauncher(launcher)))
@@ -100,10 +100,9 @@ object FullApplyPlan {
                 if (relaunched.isNotEmpty()) {
                     // The user started this from Burkan and comes back to it, not to the last app reopened.
                     add(
-                        ApplyStep.Run(
-                            StepKind.RelaunchApps(relaunched.size),
-                            ShellCommands.launchAll(relaunched, front = self),
-                        ),
+                        appsStep(StepKind.RelaunchApps(relaunched.size), relaunched) { batch, last ->
+                            ShellCommands.launchAll(batch, front = self.takeIf { last })
+                        },
                     )
                 }
                 if (!appsOnly && inputs.keyboard != null && keyboardNeedsRestart(before.status.keyboard, target)) {

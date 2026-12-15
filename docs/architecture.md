@@ -212,7 +212,8 @@ The status, and the two actions. The two styles lay it out differently; what it 
   At its end Restart all apps brings Burkan back to the front.
   An app is closed with `am stop-app`, which keeps its alarms and scheduled jobs: `am force-stop` cancels them, and
   a force-stopped Clock app loses the alarm it was to ring. A phone whose `am` has no `stop-app` gets
-  `force-stop` for each app instead.
+  `force-stop` for each app instead. The apps are closed and reopened 25 to a command (`appsStep`), so the run can
+  say how far it has got, and Cancel takes effect at the next batch instead of after the last.
 - **In the Material style** the screen reads from the top as the answer, then what it is made of, then what
   happened: the phone set on a shape of the state, with the answer in words under it; a strip of the four surfaces,
   four segments of one group side by side, each an icon on a badge in the colour of its renderer with the surface's
@@ -232,6 +233,8 @@ The status, and the two actions. The two styles lay it out differently; what it 
   when not. When the status cannot be read, the card's one button is Try again. During a run the card's one button is Cancel, and the surfaces give way to the run's
   steps as a checklist, each ticked as it ends; a step that failed is marked. When the run has ended the button
   is Done, which puts the surfaces back.
+- While apps are being closed or reopened, their row in the checklist shows a bar filled to the share done, wavy in
+  Material and flat in One UI, with the count under it ("125 of 612") in place of the spinner.
 - The run's notification carries Cancel too.
 - If automatic apply is waiting on something (no Wi-Fi, network not trusted), a card says what it is waiting for,
   unless the status card already says the same. When the run after a restart left System UI for the next lock and
@@ -373,7 +376,8 @@ data class ShellResult(val exitCode: Int, val stdout: String, val stderr: String
 - The ADB implementation uses the shell protocol that returns the exit code and separates stderr. libadb-android
   names only the legacy `shell:` service, but `openStream(String)` takes any destination, so the app opens
   `shell,v2,raw:<command>` and decodes the v2 packets itself (`ShellProtocolDecoder`).
-- Every command has a timeout. A `dumpsys` gets 20 seconds; the bulk stop gets three minutes. Opening the stream
+- Every command has a timeout. A `dumpsys` gets 20 seconds; each batch of apps closed or reopened gets three
+  minutes. Opening the stream
   counts towards it: libadb waits for the daemon to answer an open with no limit of its own.
 - `ShellCommands` is the one place commands are built: a function per command, taking validated types
   (`PackageName`, not `String`). Quoting lives there and nowhere else.
