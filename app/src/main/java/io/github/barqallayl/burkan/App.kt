@@ -31,12 +31,14 @@ import io.github.barqallayl.burkan.designsystem.BurkanTheme
 import io.github.barqallayl.burkan.designsystem.burkanMotion
 import io.github.barqallayl.burkan.designsystem.component.GlassBackdrop
 import io.github.barqallayl.burkan.designsystem.component.LocalGlassBackdrop
+import io.github.barqallayl.burkan.designsystem.component.LocalGlassBlurs
 import io.github.barqallayl.burkan.designsystem.component.glassBackdrop
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 import io.github.barqallayl.burkan.designsystem.RevealShape
 import io.github.barqallayl.burkan.designsystem.ThemeReveal
 import io.github.barqallayl.burkan.designsystem.isDark
 import io.github.barqallayl.burkan.designsystem.recordsRevealOrigin
+import io.github.barqallayl.burkan.designsystem.rememberGlassBlurs
 import org.orbitmvi.orbit.compose.collectAsState
 
 /**
@@ -72,9 +74,13 @@ fun App(viewModelFactory: MetroViewModelFactory, onThemeChange: (isDark: Boolean
                 seedColor = colors.seedColor,
                 paletteStyle = colors.paletteStyle,
             ) {
-                // A sheet or a dialog frosts the screens behind it for as long as it is open.
+                // A sheet or a dialog frosts the screens behind it for as long as it is open. The glass gives up its
+                // blur when the phone would have it do without.
                 val backdrop = remember { GlassBackdrop() }
-                CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
+                CompositionLocalProvider(
+                    LocalGlassBackdrop provides backdrop,
+                    LocalGlassBlurs provides rememberGlassBlurs(),
+                ) {
                     Surface(
                         modifier = Modifier
                             .recordsRevealOrigin()

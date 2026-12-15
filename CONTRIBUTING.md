@@ -386,7 +386,10 @@ Metro, one graph:
   less than 480 dp tall every bar is small, so the content keeps the window. One UI's bars are not glass:
   its content fades out under them.
   Previews draw the glass without its blur, as an all but solid wash: the screenshot tests' renderer cannot
-  compile the blur's shader.
+  compile the blur's shader. The phone gets the same wash in battery saver and while One UI's "Reduce transparency
+  and blur" is on (`designsystem/GlassPreference.kt`; device notes, section 14).
+  Android's own word on blur, `isCrossWindowBlurEnabled`, is not followed: the S23 is not built for blur between
+  windows, so it is false there all the time.
 - **Motion comes from `burkanMotion`** (`designsystem/Motion.kt`), not from a spring or a tween written at a call
   site. In the Material style what moves, changes size or changes colour rides the theme's motion scheme: a
   spatial spring for the first two, an effects spring for colour. A fade that makes way for another is timed

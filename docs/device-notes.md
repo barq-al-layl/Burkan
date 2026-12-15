@@ -561,6 +561,7 @@ Not about the shell, but measured on the same phone and easy to get wrong from A
 |---|---|
 | Android's blur behind a window (`FLAG_BLUR_BEHIND`, `blurBehindRadius`) does nothing on the S23: `ro.surface_flinger.supports_background_blur` is unset and `dumpsys window` reports `mBlurEnabled=false`. A sheet that asks for it is only dimmed | Measured |
 | A blur the app draws of its own content (a render effect on its own layers) works, behind a sheet's window as well | Measured |
+| One UI's Accessibility › Vision enhancements › "Reduce transparency and blur" writes `Settings.Global` `accessibility_reduce_transparency=1` when turned on; until it is first turned on the key is absent. Found by listing every setting before and after turning it on (One UI 9, Android 17). Whether an app may read it, and that the app's glass gives up its blur, is expected, not yet seen with a build on the phone | Measured (the key); expected (the app reading it) |
 | A ripple is animated by the system's render thread. Drawn again into a bitmap, it is drawn from its start, so a picture taken that way of a screen being tapped shows the ripple reset. A copy of the window (`PixelCopy`) shows it as it is, a few frames late | Measured, frame by frame from a screen recording |
 | `adb shell monkey … 1` writes `accelerometer_rotation=1` as it exits, whatever app it launches. `dumpsys settings` keeps the last five writes to a setting, with the time and the package that made each, which is how two such launches from other work on the phone were found | Measured |
 

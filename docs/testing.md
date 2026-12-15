@@ -432,6 +432,10 @@ checks.
 - [ ] In the Material style, going from one screen to the next slides a short way and fades, and the back gesture
       pulls the screen away with the finger over the one before; a notice, a step and a run's steps open and close on Material's
       spring without the content jumping. (Not seen on a device.)
+- [ ] In battery saver, and with Accessibility › Vision enhancements › Reduce transparency and blur on, the bars,
+      the floating pieces and the screens behind a sheet are the all but solid wash, in both styles and both
+      themes; turning either off brings the blur back without leaving the screen. (Robolectric only. The switch's
+      key was read on the S23, device notes section 14; the app reading it has not been seen.)
 - [x] The screens behind a sheet and behind a confirmation are blurred as well as dimmed. (On an S23, in the One
       UI style. Android's own blur behind a window was tried first and does nothing there:
       `ro.surface_flinger.supports_background_blur` is unset, so the app blurs its own screens.)

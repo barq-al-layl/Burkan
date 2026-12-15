@@ -154,7 +154,8 @@ private val BackdropBlur = 16.dp
 
 /**
  * Whether glass really blurs. A preview says no: the screenshot tests draw with a renderer that cannot compile the
- * blur's shader, so there a bar is the all but solid wash it also is on a phone that cannot blur.
+ * blur's shader, so there a bar is the all but solid wash it also is on a phone that cannot blur. `App` says what the
+ * phone would have, with `rememberGlassBlurs`: no blur in battery saver, nor with transparency reduced.
  */
 val LocalGlassBlurs = staticCompositionLocalOf { true }
 
