@@ -210,7 +210,9 @@ checks.
       restarted at all; check that a keyboard not yet shown after a restart comes up on Vulkan.)
 - [ ] Restart all apps sent 25 apps to a command: the whole run takes no longer than in one command (about a minute
       for some 600 apps), Home's bar moves every second or two through closing and reopening, and Cancel stops the
-      run within a batch. TalkBack reads the share on the step's row.
+      run within a batch. TalkBack reads the share on the step's row. (The time is seen: 43 seconds on the S23,
+      closing 612 apps in 24 and reopening 95 in 9, so the confirmation's "about a minute" holds. The bar, Cancel
+      and TalkBack are not yet seen.)
 - [ ] The run's notification, on the S23 under One UI 9: one segment for each step, the bar moving through closing
       and reopening apps, the text "Closing 612 apps · 125 of 612", and Cancel. (Checked only in Robolectric at
       Android 16, which builds the platform's ProgressStyle with the segments.)
