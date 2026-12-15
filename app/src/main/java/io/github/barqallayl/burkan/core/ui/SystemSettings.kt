@@ -1,10 +1,12 @@
 package io.github.barqallayl.burkan.core.ui
 
+import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import androidx.core.net.toUri
 
 /**
  * Opens a Settings screen, or Settings itself if this phone does not have that one.
@@ -42,6 +44,14 @@ fun buildNumberIntent(): Intent = settingsIntent(
     Settings.ACTION_DEVICE_INFO_SETTINGS,
     if (Build.MANUFACTURER.equals(SAMSUNG, ignoreCase = true)) KEY_SOFTWARE_INFORMATION else KEY_BUILD_NUMBER,
 )
+
+/**
+ * Android's request to lift Burkan's battery restriction. The exemption is the point of Setup's battery step, and
+ * what keeps a run started from the background from being stopped: neither must be held back.
+ */
+@SuppressLint("BatteryLife")
+fun batteryExemptionIntent(context: Context): Intent =
+    Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, "package:${context.packageName}".toUri())
 
 private const val EXTRA_FRAGMENT_ARG_KEY = ":settings:fragment_args_key"
 

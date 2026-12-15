@@ -345,8 +345,10 @@
     <string name="apply_ready_text">Burkan can apply Vulkan now.</string>
     <string name="apply_ready_action">Apply</string>
     <string name="apply_not_started_title">Burkan could not start</string>
-    <string name="apply_not_started_text">Android stopped Burkan from starting in the background. Tap Start to run it now. Removing its battery restriction prevents this.</string>
+    <string name="apply_not_started_text">Android stopped Burkan from starting in the background.</string>
+    <string name="apply_not_started_restricted_text">Android stopped Burkan from starting in the background. Removing its battery restriction prevents this.</string>
     <string name="apply_not_started_action">Start</string>
+    <string name="apply_not_started_unrestrict_action">Remove restriction</string>
 
     <!-- Non-breaking spaces keep each number with its unit at large text sizes. -->
     <string name="duration_under_second">Under\u00A01\u00A0s</string>

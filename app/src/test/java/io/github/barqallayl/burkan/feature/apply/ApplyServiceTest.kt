@@ -3,6 +3,7 @@ package io.github.barqallayl.burkan.feature.apply
 import android.app.NotificationManager
 import android.content.Intent
 import android.os.Looper
+import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.NotificationCompat.EXTRA_TEXT
 import io.github.barqallayl.burkan.R
@@ -96,11 +97,40 @@ class ApplyServiceTest {
 
         val shown = shadowOf(application.getSystemService(NotificationManager::class.java))
         val restart = shown.getNotification(ApplyNotifications.APPLIED_ID).actions.single().actionIntent
-        val start = shown.getNotification(ApplyNotifications.FAILURE_ID).actions.single().actionIntent
+        val start = shown.getNotification(ApplyNotifications.FAILURE_ID).actions.first().actionIntent
 
         assertNotEquals(restart, start)
         assertEquals(ApplyKind.OpenApps.name, shadowOf(restart).savedIntent.getStringExtra(ApplyService.EXTRA_KIND))
         assertEquals(ApplyKind.Full.name, shadowOf(start).savedIntent.getStringExtra(ApplyService.EXTRA_KIND))
+    }
+
+    @Test
+    fun `a run that could not start offers to lift the battery restriction only while there is one`() {
+        val power = shadowOf(application.getSystemService(PowerManager::class.java))
+        val shown = shadowOf(application.getSystemService(NotificationManager::class.java))
+
+        power.setIgnoringBatteryOptimizations(application.packageName, false)
+        notifications.showNotStarted(ApplyKind.Light)
+        val restricted = shown.getNotification(ApplyNotifications.FAILURE_ID)
+        val labels: List<String> = restricted.actions.map { it.title.toString() }
+        assertEquals(
+            listOf(
+                application.getString(R.string.apply_not_started_action),
+                application.getString(R.string.apply_not_started_unrestrict_action),
+            ),
+            labels,
+        )
+        assertEquals(
+            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+            shadowOf(restricted.actions[1].actionIntent).savedIntent.action,
+        )
+
+        power.setIgnoringBatteryOptimizations(application.packageName, true)
+        notifications.showNotStarted(ApplyKind.Light)
+        val exempt = shown.getNotification(ApplyNotifications.FAILURE_ID)
+        val exemptLabels: List<String> = exempt.actions.map { it.title.toString() }
+        assertEquals(listOf(application.getString(R.string.apply_not_started_action)), exemptLabels)
+        assertEquals(application.getString(R.string.apply_not_started_text), exempt.extras.getString(EXTRA_TEXT))
     }
 
     @Test

@@ -302,7 +302,8 @@ checks.
       the "waiting for the lock" notification goes. A tile, shortcut or Tasker run with the screen on leaves
       System UI for the screen going off. (It used to wait for ever. Expected from Android's documentation.)
 - [ ] With the battery exemption refused, a Tasker broadcast or the tile shows "Burkan could not start", and its
-      Start action starts the run.
+      Start action starts the run. Its Remove restriction action raises "Stop optimising battery usage?", and is
+      not there once the exemption is held, when the message no longer speaks of the restriction.
 - [ ] A shortcut on the app's icon starts its run with nothing shown, now that its activity's window is
       translucent rather than `Theme.NoDisplay`.
 - [x] The exclusions picker lists the installed apps, with their icons.

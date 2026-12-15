@@ -1,7 +1,6 @@
 package io.github.barqallayl.burkan.feature.setup.ui
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -81,6 +80,7 @@ import io.github.barqallayl.burkan.core.navigation.oneUiTransition
 import io.github.barqallayl.burkan.core.navigation.pullAwayTransition
 import io.github.barqallayl.burkan.core.navigation.pullFinish
 import io.github.barqallayl.burkan.core.navigation.slideTransition
+import io.github.barqallayl.burkan.core.ui.batteryExemptionIntent
 import io.github.barqallayl.burkan.core.ui.buildNumberIntent
 import io.github.barqallayl.burkan.core.ui.openSettings
 import io.github.barqallayl.burkan.core.ui.rememberPermissionRequest
@@ -182,14 +182,6 @@ private const val SHIZUKU_DOWNLOAD_URL = "https://shizuku.rikka.app/download/"
 /** This app's page of notification settings, where notifications can be allowed once Android stops asking. */
 private fun notificationSettingsIntent(context: Context): Intent =
     Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-
-/** The exemption request is the point of the step: the run after boot must not be held back. */
-@SuppressLint("BatteryLife")
-private fun batteryExemptionIntent(context: Context): Intent =
-    Intent(
-        Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-        "package:${context.packageName}".toUri(),
-    )
 
 /**
  * Setup, one step to a page, as Material's own setup flows go: the page says what to do and where, its action is

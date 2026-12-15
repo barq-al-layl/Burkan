@@ -25,6 +25,7 @@ import io.github.barqallayl.burkan.core.model.enumOrNull
 import io.github.barqallayl.burkan.core.model.messageRes
 import io.github.barqallayl.burkan.core.model.settingsPage
 import io.github.barqallayl.burkan.core.shell.PackageName
+import io.github.barqallayl.burkan.core.ui.batteryExemptionIntent
 import io.github.barqallayl.burkan.feature.apply.data.ApplyController
 import io.github.barqallayl.burkan.feature.apply.data.ApplyRunState
 import io.github.barqallayl.burkan.feature.apply.data.AutoApply
@@ -419,15 +420,28 @@ class ApplyNotifications(private val application: Application) : RunAlerts {
                 .putExtra(ApplyService.EXTRA_TRIGGER, RunTrigger.External.name),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val text = application.getString(R.string.apply_not_started_text)
-        val notification = base()
+        val power = application.getSystemService(PowerManager::class.java)
+        val restricted = !power.isIgnoringBatteryOptimizations(application.packageName)
+        val text = application.getString(
+            if (restricted) R.string.apply_not_started_restricted_text else R.string.apply_not_started_text,
+        )
+        val builder = base()
             .setContentTitle(application.getString(R.string.apply_not_started_title))
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .addAction(0, application.getString(R.string.apply_not_started_action), start)
             .setAutoCancel(true)
-            .build()
-        manager.notify(FAILURE_ID, notification)
+        // The restriction is what stopped it, so lifting it is offered where it is named.
+        if (restricted) {
+            val unrestrict = PendingIntent.getActivity(
+                application,
+                0,
+                batteryExemptionIntent(application),
+                PendingIntent.FLAG_IMMUTABLE,
+            )
+            builder.addAction(0, application.getString(R.string.apply_not_started_unrestrict_action), unrestrict)
+        }
+        manager.notify(FAILURE_ID, builder.build())
     }
 
     private fun base(): NotificationCompat.Builder = NotificationCompat.Builder(application, CHANNEL_ID)
