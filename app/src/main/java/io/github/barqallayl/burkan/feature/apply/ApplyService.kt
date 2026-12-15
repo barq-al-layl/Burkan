@@ -328,6 +328,11 @@ class ApplyNotifications(private val application: Application) : RunAlerts {
             .setContentTitle(application.getString(title))
             .setContentText(running?.let(::progressText))
             .setOngoing(true)
+            // A run started from the app's screens is one the user is waiting on, and a full apply opens other
+            // apps over Burkan: Android 16 and newer may show it as a Live Update, at the top of the shade and as
+            // a chip in the status bar, unless the user has turned that off for the app. The run after a restart,
+            // the one at the lock and those from the tile, a shortcut or another app are left as they are.
+            .setRequestPromotedOngoing(running?.trigger == RunTrigger.Manual)
             .setStyle(running?.let(::runProgress) ?: NotificationCompat.ProgressStyle().setProgressIndeterminate(true))
             .addAction(0, application.getString(R.string.apply_cancel_action), cancel)
             .build()

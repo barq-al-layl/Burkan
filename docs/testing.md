@@ -213,6 +213,15 @@ checks.
 - [ ] The run's notification, on the S23 under One UI 9: one segment for each step, the bar moving through closing
       and reopening apps, the text "Closing 612 apps · 125 of 612", and Cancel. (Checked only in Robolectric at
       Android 16, which builds the platform's ProgressStyle with the segments.)
+- [ ] A run started from Home shows as a Live Update on the S23 under One UI 9: at the top of the shade, as a chip in
+      the status bar while Restart all apps opens other apps over Burkan, and wherever One UI puts Live Updates on the
+      lock screen. Apply restarts System UI part way: the Live Update comes back with it. The run after a restart, the
+      run at the lock, and runs from the tile, the shortcut and Tasker stay plain notifications. With Live Updates
+      turned off for Burkan in its notification settings, the run's notification is the plain one. (Checked only in
+      Robolectric at Android 16: the notification asks for promotion and has every characteristic Android requires for
+      a run from the app's screens, and asks for none otherwise. Whether the system promotes it is not seen there, and
+      Robolectric's preview build of Android 16 still has an early `hasPromotableCharacteristics()` that wants a
+      colourised notification, so the test checks the released rules one by one.)
 - [ ] Full apply with `am stop-app`: every app it stops is reopened on Vulkan, and an alarm set in Clock beforehand
       is still listed by `dumpsys alarm` afterwards, and rings. (Seen on an Android 14 emulator only: `stop-app`
       kept Clock's alarm where `force-stop` lost it. Device notes, section 2.) Also whether the apps it stops keep

@@ -238,8 +238,19 @@ The status, and the two actions. The two styles lay it out differently; what it 
 - The run's notification carries Cancel too, and says what the run is doing and how far a step over many apps has
   got ("Closing 612 apps · 125 of 612"). Its bar has a segment for each step of the plan and one for the check at
   the end, filled as the steps finish (`NotificationCompat.ProgressStyle`, in the system's colours); before Android 16
-  it is one bar over the same units. Until the plan is made it only says that work is under way. It is not asked to
-  be promoted to a Live Update.
+  it is one bar over the same units. Until the plan is made it only says that work is under way.
+- A run started from the app's own screens asks Android to promote its notification to a Live Update
+  (`setRequestPromotedOngoing`, with `POST_PROMOTED_NOTIFICATIONS` in the manifest): on Android 16 and newer it may
+  sit at the top of the shade and as a chip in the status bar. Such a run is one the user started and is waiting
+  on, it ends by itself within about a minute, and a full apply opens other apps over Burkan, so the chip is how
+  the run stays in sight; that is what Android means Live Updates for. Every other run is left a plain
+  notification: the run after a restart and the one at the lock happen while nobody is looking, and a run from the
+  tile, a shortcut or another app (`RunTrigger.External`) was not started from the screen. Before the run is under
+  way, while the service is still starting, there is nothing to promote. The notification already meets Android's
+  other rules (ongoing, a title, `ProgressStyle`, no custom views, not colourised, not a group summary, a channel
+  above minimum importance). The user can turn Live Updates off for the app; the app does not check
+  `canPostPromotedNotifications()` or send anyone to that setting, since the request does nothing then and the
+  notification is the same.
 - If automatic apply is waiting on something (no Wi-Fi, network not trusted), a card says what it is waiting for,
   unless the status card already says the same. When the run after a restart left System UI for the next lock and
   something else is still on OpenGL, a card says why System UI waits; when System UI is all that is left, the
@@ -533,7 +544,7 @@ force-stop cancelled the network callback. An unknown count is taken as a restar
 
 `INTERNET` (loopback sockets), `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE` (mDNS),
 `ACCESS_LOCAL_NETWORK` (mDNS on Android 17; asked for at runtime, see Connection),
-`RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK` (System UI's restart once the screen is off), `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`,
+`RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK` (System UI's restart once the screen is off), `POST_NOTIFICATIONS`, `POST_PROMOTED_NOTIFICATIONS` (a run started from the app's screens as a Live Update; never asked for), `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`,
 `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, `QUERY_ALL_PACKAGES` (the exclusions picker),
 `WRITE_SECURE_SETTINGS` (declared; granted over ADB) and `PACKAGE_USAGE_STATS` (declared; allowed over ADB when a
 run is limited to recent apps). `moe.shizuku.manager.permission.API_V23` comes from Shizuku's provider library, and
