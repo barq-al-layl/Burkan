@@ -32,9 +32,9 @@
     <string name="setup_notifications_action">Allow</string>
     <string name="setup_notifications_met">Notifications are allowed.</string>
     <string name="setup_developer_options_title">Turn on Developer options</string>
-    <string name="setup_developer_options_text">In Settings, open About phone › Software information and tap Build number seven times.</string>
+    <string name="setup_developer_options_text">In Settings, open About phone › Software information and tap Build number 7 times.</string>
     <!-- The page's own text: the rows under it show the way, which the notification, with no rows, spells out. -->
-    <string name="setup_developer_options_short">Tap Build number seven times.</string>
+    <string name="setup_developer_options_short">Tap Build number 7 times.</string>
     <string name="setup_developer_options_help">If Settings asks for your PIN, enter it: Developer options turn on once it is accepted. On some phones Build number is right under About phone.</string>
     <string name="setup_developer_options_action">Open About phone</string>
     <string name="setup_developer_options_met">Developer options are on.</string>
@@ -72,7 +72,7 @@
     <string name="setup_first_apply_later">Later</string>
     <string name="welcome_title">Burkan</string>
     <string name="welcome_text">Android goes back to OpenGL every time the phone restarts. Burkan switches it to Vulkan again on its own.</string>
-    <string name="welcome_time">Setup takes about two minutes.</string>
+    <string name="welcome_time">Setup takes about 2 minutes.</string>
     <string name="welcome_developer_options">You turn on Developer options once.</string>
     <string name="welcome_no_wifi">This phone is not on Wi-Fi. Connect to a network before you start.</string>
     <string name="welcome_start">Get started</string>
@@ -146,10 +146,10 @@
     <string name="settings_redo_setup_confirm_shizuku_text">Setup starts over, and Vulkan is not applied until it is done.</string>
     <string name="settings_redo_setup_confirm_action">Redo setup</string>
     <string name="settings_use_shizuku_confirm_title">Use Shizuku?</string>
-    <string name="settings_use_shizuku_confirm_text">Shizuku has to start by itself after each restart. Setup starts again from step two, and Vulkan is not applied after a restart until it is done.</string>
+    <string name="settings_use_shizuku_confirm_text">Shizuku has to start by itself after each restart. Setup starts again from step 2, and Vulkan is not applied after a restart until it is done.</string>
     <string name="settings_use_shizuku_confirm_action">Use Shizuku</string>
     <string name="settings_use_wireless_debugging_confirm_title">Use Wireless debugging?</string>
-    <string name="settings_use_wireless_debugging_confirm_text">Setup starts again from step two, and Vulkan is not applied after a restart until it is done.</string>
+    <string name="settings_use_wireless_debugging_confirm_text">Setup starts again from step 2, and Vulkan is not applied after a restart until it is done.</string>
     <string name="settings_use_wireless_debugging_confirm_action">Use Wireless debugging</string>
     <string name="settings_section_about">About</string>
     <string name="settings_version">Version</string>
@@ -221,7 +221,7 @@
     <string name="error_connection_lost">The connection to Wireless debugging was lost.</string>
     <string name="error_command_timed_out">The phone took too long to answer.</string>
     <string name="error_shell_failed">Shizuku could not run a command for Burkan. If it keeps happening, restart Shizuku.</string>
-    <string name="error_invalid_code">The pairing code is six digits.</string>
+    <string name="error_invalid_code">The pairing code has 6 digits.</string>
     <string name="error_pairing_dialog_closed">The pairing dialog closed. Tap “Pair device with pairing code” again and enter the new code.</string>
     <string name="error_wrong_code">Wrong code. Check the code in the pairing dialog.</string>
     <string name="error_pairing_timed_out">Pairing timed out.</string>
@@ -494,7 +494,6 @@
     <string name="log_collapse">Hide the steps</string>
     <string name="log_empty_title">No runs yet</string>
     <string name="log_empty_text">Each run appears here, with its steps, when Burkan applies Vulkan.</string>
-    <string name="log_empty_action">Back to Home</string>
     <string name="log_unreadable_title">The log could not be read</string>
     <string name="log_unreadable_text">It may have been written by another version of Burkan. The next run starts a new log.</string>
     <string name="log_run_detail">%1$s · %2$s · %3$s</string>

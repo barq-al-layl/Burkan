@@ -70,7 +70,6 @@ import io.github.barqallayl.burkan.designsystem.component.BurkanMessage
 import io.github.barqallayl.burkan.designsystem.component.BurkanFilterRow
 import io.github.barqallayl.burkan.designsystem.component.BurkanSectionTitle
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegment
-import io.github.barqallayl.burkan.designsystem.component.BurkanTonalButton
 import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
 import io.github.barqallayl.burkan.designsystem.component.GroupGap
 import io.github.barqallayl.burkan.designsystem.component.ScreenMargin
@@ -199,11 +198,7 @@ private fun LogContent(
                 title = stringResource(R.string.log_empty_title),
                 text = stringResource(R.string.log_empty_text),
                 modifier = Modifier.padding(innerPadding),
-            ) {
-                BurkanTonalButton(onClick = onBack) {
-                    Text(stringResource(R.string.log_empty_action))
-                }
-            }
+            )
 
             else -> {
                 // Under a heading for each day, newest first: what happened after last night's restart is found by

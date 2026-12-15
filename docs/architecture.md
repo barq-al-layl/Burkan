@@ -326,7 +326,8 @@ Four groups: Applying, Connection, Appearance and About.
   log ("The phone was not on Wi-Fi, which wireless debugging needs"); the instruction the live message ends with is
   for Home and the notifications, where there is something to do. The result is a badge on every row, and a pill as
   well only where it wants attention: Failed, Cancelled, Left for the next lock. With no runs, a centred message
-  says what will appear and leads back to Home; a stored log that cannot be read says so.
+  says what will appear, with no button: nothing on the Log fills it, and the top bar's back arrow returns to Home;
+  a stored log that cannot be read says so.
 - Filters by result appear when the log holds more than two kinds: All, Failed, Succeeded and Not finished
   (cancelled, or left for the next lock). With one on, the count under the title reads "2 of 5 runs".
 - Opening a run shows its steps in words, each with success or the error and how long it took, the durations in
