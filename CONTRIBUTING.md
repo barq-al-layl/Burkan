@@ -519,10 +519,13 @@ Metro, one graph:
   should and `Reject` when it failed. Nothing else vibrates: a haptic that fires on every tap stops meaning anything.
 - **Never colour alone** to carry meaning. Pair a status colour with an icon or a label: "Vulkan" and "OpenGL"
   are written out, not shown as green and red dots.
-- **Marks sit in Material's shapes** in the Material style (`designsystem/component/BurkanBadge.kt`): an icon
-  badge in a nine-sided cookie (`BurkanIconBadge`), an outcome, a run's result or a step done, in a soft burst on
-  its state's container (`BurkanStatusMark`). The shape follows what the mark stands for, never its state, which
-  the tone and the glyph say. One UI's marks are round.
+- **Marks are round, and Material's expressive shapes lead** (`designsystem/component/BurkanBadge.kt`): an icon
+  badge (`BurkanIconBadge`) and an outcome, a run's result or a step done (`BurkanStatusMark`), sit in a circle of
+  their tone's container on rows, cards and sheets. The shape library is kept for the few marks that lead a screen:
+  Home's phone on the shape of its state (`MorphingShape`), a setup page's mark in a nine-sided cookie and its step
+  done in a soft burst, and the chosen colour's swatch. Material asks for those shapes sparingly; on every row they
+  would compete with Home's. The shape follows what the mark stands for, never its state, which the tone and the
+  glyph say. One UI's marks are all round.
 - **A state has colours of its own, never the accent.** Good and held up are generated as roles with containers
   (`designsystem/StatusColors.kt`, read through `burkanStatusColors`) from fixed seeds, One UI's own green and
   orange, at the tones of Material's error role, so they stay apart from the app's blue.

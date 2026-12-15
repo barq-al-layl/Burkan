@@ -60,10 +60,11 @@ val Tone.colors: ToneColors
     }
 
 /**
- * An icon in a tinted badge: the leading mark of a row, or, larger, of a card. In the Material style it sits in one
- * of Material's expressive [shape]s, a nine-sided cookie unless told otherwise; One UI's badges are round. Choose the
- * shape by what the badge stands for, never by its state: the [tone] says the state, and the shape stays the same
- * when the state changes.
+ * An icon in a tinted badge: the leading mark of a row, or, larger, of a card. It is round, as Material's containers
+ * for a list's icons are. Material's expressive [shape]s are kept for the few marks that lead a screen, a setup page's
+ * own mark, where they stand out because the rest are round; seen on every row they would stop meaning anything. In
+ * One UI every badge is round. Choose the shape by what the badge stands for, never by its state: the [tone] says the
+ * state, and the shape stays the same when the state changes.
  */
 @Composable
 fun BurkanIconBadge(
@@ -72,7 +73,7 @@ fun BurkanIconBadge(
     tone: Tone = Tone.Neutral,
     size: Dp = 40.dp,
     contentDescription: String? = null,
-    shape: RoundedPolygon = MaterialShapes.Cookie9Sided,
+    shape: RoundedPolygon = MaterialShapes.Circle,
 ) {
     val colors = tone.colors
     val fill = if (LocalAppStyle.current == AppStyle.OneUi) CircleShape else shape.toShape()
@@ -92,9 +93,9 @@ fun BurkanIconBadge(
 }
 
 /**
- * An outcome: a run's result, a step done. Its glyph sits in a burst of the state's container, Material's shape for
- * something reached, in the Material style, and in a circle in One UI. The glyph differs with the state too: never
- * colour alone.
+ * An outcome: a run's result, a step done. Its glyph sits in a circle of the state's container; a page that leads with
+ * one, setup's step done, passes Material's burst, its shape for something reached. The glyph differs with the state
+ * too: never colour alone.
  */
 @Composable
 fun BurkanStatusMark(
@@ -103,8 +104,9 @@ fun BurkanStatusMark(
     modifier: Modifier = Modifier,
     size: Dp = 40.dp,
     contentDescription: String? = null,
+    shape: RoundedPolygon = MaterialShapes.Circle,
 ) {
-    BurkanIconBadge(icon, modifier, tone, size, contentDescription, shape = MaterialShapes.SoftBurst)
+    BurkanIconBadge(icon, modifier, tone, size, contentDescription, shape = shape)
 }
 
 /** A word or a number in a small pill: a count, a value, a result. */

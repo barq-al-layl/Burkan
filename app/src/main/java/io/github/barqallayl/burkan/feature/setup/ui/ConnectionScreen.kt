@@ -4,6 +4,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,7 +71,12 @@ private fun ConnectionContent(
         ) {
             PageHeader(
                 icon = {
-                    BurkanIconBadge(MaterialSymbols.Outlined.Settings_ethernet, tone = Tone.Accent, size = PageMarkSize)
+                    BurkanIconBadge(
+                        MaterialSymbols.Outlined.Settings_ethernet,
+                        tone = Tone.Accent,
+                        size = PageMarkSize,
+                        shape = MaterialShapes.Cookie9Sided,
+                    )
                 },
                 title = stringResource(R.string.connection_title),
                 text = stringResource(R.string.connection_text),

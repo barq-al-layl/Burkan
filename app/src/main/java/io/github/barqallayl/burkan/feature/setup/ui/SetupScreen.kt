@@ -30,6 +30,7 @@ import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
@@ -523,12 +524,14 @@ private fun StepMark(step: SetupStep, state: MarkState) {
                 tone = Tone.Good,
                 size = PageMarkSize,
                 contentDescription = doneLabel,
+                shape = MaterialShapes.SoftBurst,
             )
         } else {
             BurkanIconBadge(
                 step.icon,
                 tone = if (state == MarkState.Failed) Tone.Bad else Tone.Accent,
                 size = PageMarkSize,
+                shape = MaterialShapes.Cookie9Sided,
             )
         }
     }
@@ -652,7 +655,14 @@ private fun CompletePage(onApply: () -> Unit, onLater: () -> Unit) {
         },
     ) {
         PageHeader(
-            icon = { BurkanStatusMark(MaterialSymbols.Outlined.Check, tone = Tone.Good, size = PageMarkSize) },
+            icon = {
+                BurkanStatusMark(
+                    MaterialSymbols.Outlined.Check,
+                    tone = Tone.Good,
+                    size = PageMarkSize,
+                    shape = MaterialShapes.SoftBurst,
+                )
+            },
             title = stringResource(R.string.setup_complete_title),
             text = stringResource(R.string.setup_first_apply_text),
         )
