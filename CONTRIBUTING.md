@@ -109,9 +109,13 @@ One UI cannot be tested without the device.
 
 Versions live only in `gradle/libs.versions.toml`; `./gradlew versionCatalogUpdate` refreshes them. Dependabot
 (`.github/dependabot.yml`) also proposes updates every Monday, for the libraries, the Gradle wrapper and the
-actions in the workflows, once a release is a week old. It leaves the pinned versions alone and moves Kotlin and
-Metro together. Two of its pull requests need a hand before they pass: a new libadb needs its checksums recorded
-again, and a new Gradle needs `distributionSha256Sum` to change with it; both are described under "Build" below.
+actions in the workflows, once a release is a week old. It leaves the pinned versions alone and groups the rest:
+Kotlin with Metro, the ADB client with its cryptography, the screenshot tools, and everything else together.
+
+`.github/workflows/dependabot-auto-merge.yml` merges the minor and patch updates of the libraries and Gradle once the
+checks `main` requires have passed. Three kinds are merged by hand: a major update; the ADB client's group, to be
+tried on a phone first, where a new libadb also needs its checksums recorded again, as described under "Build" below;
+and the actions, which run beside the release key.
 
 Metro is a compiler plugin tied to the Kotlin version: move Kotlin first, then Metro.
 
@@ -534,7 +538,8 @@ Metro, one graph:
   on the branch if they need it, after the last merge to `main`, since a new one rewrites the branch. Merging it
   makes release-please tag the commit `v<versionName>` and open a draft release; the workflow runs the tests, the
   screenshots and lint, builds the signed APKs with `./gradlew :app:githubRelease`, uploads them to the draft and
-  publishes it. The workflow's own token makes the pull request, so `check.yml` does not run on it.
+  publishes it. The workflow's own token makes the pull request, so `check.yml` does not run on it by itself:
+  approve its workflows on the pull request, or merge past the checks `main` requires, as an administrator can.
 - **`./gradlew :app:checkRelease`** says what stands in the way of releasing and changes nothing: the signing key,
   the NDK, the three changelogs (the same, and no longer than 500 characters), a `versionCode` above the last
   release's, `.release-please-manifest.json` at the version, a clean tree and no release of it yet. F-Droid takes

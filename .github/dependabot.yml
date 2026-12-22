@@ -1,6 +1,7 @@
 # Dependabot opens a pull request when a library, Gradle or an action has a newer release. Each one is checked by
-# check.yml like any other pull request, and is merged by hand. The rules it has to follow are in CONTRIBUTING.md,
-# under "The stack" and "Build".
+# check.yml like any other pull request. dependabot-auto-merge.yml then merges the minor and patch updates of the
+# libraries and Gradle once the checks pass, and leaves the rest to be merged by hand. The rules an update has to
+# follow are in CONTRIBUTING.md, under "The stack" and "Build".
 #
 # Its titles start with `chore(deps):`, the Conventional Commit conventional-commits.yml asks for: an update alone is
 # no reason for a release, and release-please leaves it out of the changelog.
@@ -32,12 +33,34 @@ updates:
       # Pinned in gradle/libs.versions.toml, with the reason beside each.
       - dependency-name: "com.mikepenz.aboutlibraries.plugin*"
       - dependency-name: "io.github.sergio-sastre.ComposablePreviewScanner*"
+    # An update joins the first group it matches. One that fails its checks holds back its whole group, so what tends
+    # to need a hand has a group of its own.
     groups:
       # The compiler, its plugins and Metro, a compiler plugin, move together, or the build breaks.
       kotlin:
         patterns:
           - "org.jetbrains.kotlin*"
           - "dev.zacsweers.metro*"
+      # The connection to the phone, which no check here can try: merged by hand, after a run on a phone. The names
+      # are also in dependabot-auto-merge.yml.
+      adb:
+        patterns:
+          - "com.github.MuntashirAkon*"
+          - "org.bouncycastle*"
+          - "org.conscrypt*"
+      # What draws the screenshots, whose versions depend on each other.
+      screenshots:
+        patterns:
+          - "io.github.takahirom.roborazzi*"
+          - "io.github.sergio-sastre.ComposablePreviewScanner*"
+          - "org.robolectric*"
+      # Everything else, the Gradle wrapper included. A major update gets a pull request of its own.
+      libraries:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
 
   - package-ecosystem: github-actions
     directory: /
