@@ -9,10 +9,7 @@ agp = "9.5.3"
 arrow = "2.4.0"
 # The version libadb-android brings for bcprov; bcpkix must match it.
 bouncycastle = "1.87"
-# 0.10.0 changed ComposablePreview.invoke, and Roborazzi's preview-scanner support (1.78.0) still calls the 0.9 one.
-# @pin
-#noinspection GradleDependency,NewerVersionAvailable
-composablePreviewScanner = "0.9.3"
+composablePreviewScanner = "0.11.1"
 composeBom = "2026.12.00"
 conscrypt = "2.10.0"
 coreKtx = "1.20.0"
@@ -31,7 +28,7 @@ metro = "1.6.1"
 navigation3 = "1.2.2"
 orbit = "12.0.1"
 robolectric = "4.18.1"
-roborazzi = "1.81.0"
+roborazzi = "1.82.0"
 shizuku = "13.1.5"
 tablerIcons = "2.2.1"
 versionCatalogUpdate = "1.1.2"

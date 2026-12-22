@@ -30,9 +30,8 @@ updates:
       prefix: chore
       include: scope
     ignore:
-      # Pinned in gradle/libs.versions.toml, with the reason beside each.
+      # Pinned in gradle/libs.versions.toml, with the reason beside it.
       - dependency-name: "com.mikepenz.aboutlibraries.plugin*"
-      - dependency-name: "io.github.sergio-sastre.ComposablePreviewScanner*"
     # An update joins the first group it matches. One that fails its checks holds back its whole group, so what tends
     # to need a hand has a group of its own.
     groups:
