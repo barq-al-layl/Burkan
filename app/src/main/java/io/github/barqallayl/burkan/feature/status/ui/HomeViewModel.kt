@@ -11,11 +11,9 @@ import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import io.github.barqallayl.burkan.core.model.AppError
 import io.github.barqallayl.burkan.core.model.Renderer
+import io.github.barqallayl.burkan.core.model.RendererStatus
 import io.github.barqallayl.burkan.core.model.UnexpectedError
 import io.github.barqallayl.burkan.core.model.settingsPage
-import io.github.barqallayl.burkan.feature.apply.model.RestoredSetting
-import kotlinx.coroutines.CancellationException
-import io.github.barqallayl.burkan.core.model.RendererStatus
 import io.github.barqallayl.burkan.core.shell.PackageName
 import io.github.barqallayl.burkan.core.store.SettingsStore
 import io.github.barqallayl.burkan.core.store.UserSettings
@@ -28,21 +26,24 @@ import io.github.barqallayl.burkan.feature.apply.data.RunPhase
 import io.github.barqallayl.burkan.feature.apply.model.ApplyKind
 import io.github.barqallayl.burkan.feature.apply.model.AutoApplyState
 import io.github.barqallayl.burkan.feature.apply.model.RestartScope
+import io.github.barqallayl.burkan.feature.apply.model.RestoredSetting
 import io.github.barqallayl.burkan.feature.apply.model.StepKind
 import io.github.barqallayl.burkan.feature.apply.model.WaitReason
 import io.github.barqallayl.burkan.feature.log.data.RunLogStore
 import io.github.barqallayl.burkan.feature.log.model.RunLogEntry
+import io.github.barqallayl.burkan.feature.log.model.RunResult
 import io.github.barqallayl.burkan.feature.settings.data.AppIcons
 import io.github.barqallayl.burkan.feature.status.data.StatusRepository
 import io.github.barqallayl.burkan.feature.status.model.BehindApp
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import org.orbitmvi.orbit.OrbitContainerHost
 import org.orbitmvi.orbit.viewmodel.orbitContainer
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
 
 /** The status as last read. A refresh keeps showing the previous one until the new one arrives. */
 sealed interface StatusState {
@@ -433,6 +434,16 @@ internal fun List<RunPhase>.followedBy(run: ApplyRunState, wasRunning: Boolean):
         sameStep -> dropLast(1) + phase
         else -> this + phase
     }
+}
+
+/**
+ * The row a cancelled run was stopped at, or -1: the step the run began and [finished] has no record of. The settings
+ * put back after it are steps that were finished. A run stopped before its steps, or after them, was at its last row.
+ */
+internal fun List<RunPhase>.stoppedRow(finished: RunLogEntry?): Int {
+    if (finished?.result != RunResult.Cancelled) return -1
+    val unfinished = indexOfFirst { phase -> phase is RunPhase.Step && finished.steps.none { it.kind == phase.kind } }
+    return if (unfinished < 0 && lastOrNull() !is RunPhase.Step) lastIndex else unfinished
 }
 
 private val StepKind.countsApps: Boolean get() = this is StepKind.StopApps || this is StepKind.RelaunchApps

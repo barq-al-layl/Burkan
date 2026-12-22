@@ -88,6 +88,9 @@ class AdbShellAccess(
     private var connection: OpenConnection? = null
     private var closing: Job? = null
 
+    /** The open connection was made while the switch read as off: Android hides it, and it says nothing. */
+    private var switchHidden = false
+
     init {
         // What the app switched on is the app's to switch off, and the flag that says so outlives the process. But
         // wireless debugging found off was switched off by someone since, and if it is on the next time, that was
@@ -140,11 +143,20 @@ class AdbShellAccess(
         ensure(discovery.isAllowed()) { ConnectionError.LocalNetworkDenied }
         val settling = launch { delay(settle) }
         val alreadyOn = wirelessDebugging.isOn()
-        val switchedOn = switchOn()
+        // Reading as off with no permission to write it: Android may be hiding a switch that is on, as it does during
+        // setup on some builds of Android 17 (device notes, section 15). adbd answering is what tells.
+        val unsure = !alreadyOn && wirelessDebugging.isWifiConnected() && !wirelessDebugging.canSwitch()
+        val switchedOn = if (unsure) false else switchOn()
         try {
             settling.join()
-            val endpoint = findDaemon(alreadyOn) ?: raise(ConnectionError.DaemonNotFound)
-            connect(endpoint).bind()
+            val endpoint = if (unsure) {
+                discovery.find(AdbService.Connect, RECONNECT_DISCOVERY_TIMEOUT)
+                    ?: raise(ConnectionError.WirelessDebuggingOff)
+            } else {
+                findDaemon(alreadyOn) ?: raise(ConnectionError.DaemonNotFound)
+            }
+            connectFirst(endpoint).bind()
+            switchHidden = !wirelessDebugging.isOn()
             OpenConnection(switchedOn)
         } catch (e: Throwable) {
             if (switchedOn) withContext(NonCancellable) { switchOff() }
@@ -163,6 +175,22 @@ class AdbShellAccess(
         discovery.find(AdbService.Connect, RECONNECT_DISCOVERY_TIMEOUT)?.let { return it }
         restartWirelessDebugging()
         return discovery.find(AdbService.Connect, DISCOVERY_TIMEOUT)
+    }
+
+    /**
+     * The first [connect]. For some seconds after wireless debugging went off and on again, as when the status is read
+     * right after a cancelled run, Android can still answer with the old port, where nothing listens. So a port that
+     * refuses is looked up again every [RECONNECT_PAUSE], up to [CONNECT_RETRIES] times.
+     */
+    private suspend fun connectFirst(endpoint: AdbEndpoint): Either<ConnectionError, Unit> {
+        var result = connect(endpoint)
+        var retries = CONNECT_RETRIES
+        while (result == Either.Left(ConnectionError.ConnectFailed) && retries-- > 0) {
+            delay(RECONNECT_PAUSE)
+            val again = discovery.find(AdbService.Connect, RECONNECT_DISCOVERY_TIMEOUT) ?: break
+            result = connect(again)
+        }
+        return result
     }
 
     private suspend fun close() {
@@ -195,7 +223,12 @@ class AdbShellAccess(
         }
         if (!wirelessDebugging.isOn()) {
             deviceState.setSwitchedOnWirelessDebugging(false)
-            raise(ConnectionError.WirelessDebuggingRefused)
+            // Or it was on all along and Android hides that: writing what is already there changes nothing, so it goes
+            // on reading as off. With adbd behind it, it is the user's own switch, and stays on.
+            ensure(discovery.find(AdbService.Connect, RECONNECT_DISCOVERY_TIMEOUT) != null) {
+                ConnectionError.WirelessDebuggingRefused
+            }
+            return false
         }
         return true
     }
@@ -220,7 +253,7 @@ class AdbShellAccess(
         var restarted = false
         while (true) {
             delay(RECONNECT_PAUSE)
-            if (!wirelessDebugging.isOn()) return false
+            if (!switchHidden && !wirelessDebugging.isOn()) return false
             val endpoint = discovery.find(AdbService.Connect, RECONNECT_DISCOVERY_TIMEOUT)
             if (endpoint == null) {
                 if (!restarted && wirelessDebugging.canSwitch()) {
@@ -271,6 +304,9 @@ class AdbShellAccess(
         const val LOOPBACK = "127.0.0.1"
         val SETTLE_TIME = 2.seconds
         val DISCOVERY_TIMEOUT = 30.seconds
+
+        /** How often a port that refused the first connection is looked up again: about as long as an old one stays. */
+        const val CONNECT_RETRIES = 12
 
         /** How long a connection is kept after a block, for the next one to reuse. */
         val LINGER = 10.seconds

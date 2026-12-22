@@ -133,7 +133,7 @@ fun SetupScreen() {
     val requestLocalNetwork = rememberLocalNetworkRequest(viewModel::onLocalNetworkResult)
     // Most steps are done in Settings, so every return to the app re-checks them.
     LifecycleResumeEffect(viewModel) {
-        viewModel.refresh()
+        viewModel.onResume()
         onPauseOrDispose { }
     }
     viewModel.collectSideEffect { effect ->
@@ -159,7 +159,7 @@ fun SetupScreen() {
         // behind Setup, and no arrow.
         onBack = if (navigator.canPop) navigator::pop else null,
         onAction = viewModel::onAction,
-        onSkipBattery = viewModel::skipBattery,
+        onPass = viewModel::passStep,
         onSwitchBackend = viewModel::switchShellBackend,
         onApplyFirst = viewModel::applyFirst,
         onSkipFirstApply = viewModel::skipFirstApply,
@@ -191,7 +191,7 @@ private const val SHIZUKU_DOWNLOAD_URL = "https://shizuku.rikka.app/download/"
 private fun SetupContent(
     state: SetupState,
     onAction: (SetupStep) -> Unit,
-    onSkipBattery: () -> Unit,
+    onPass: (SetupStep) -> Unit,
     onSwitchBackend: () -> Unit,
     onApplyFirst: () -> Unit,
     onSkipFirstApply: () -> Unit,
@@ -288,15 +288,16 @@ private fun SetupContent(
                             backend = state.backend,
                             isUntestedModel = state.isUntestedModel,
                             // Only a page being gone back to offers the way on, already while the back gesture draws it in:
-                            // one just finished slides away by itself.
-                            onNext = if (index == transition.targetState) {
+                            // one just finished slides away by itself. The transition alone does not tell the two
+                            // apart, as it is still on the finished page for a moment after the step is done.
+                            onNext = if (index == shown || (swiping && index == transition.targetState)) {
                                 { viewing = (index + 1).takeIf { it < currentIndex } }
                             } else {
                                 null
                             },
                         )
 
-                        else -> StepPage(pages[index], state, onAction, onSkipBattery)
+                        else -> StepPage(pages[index], state, onAction, onPass)
                     }
                 }
             }
@@ -348,7 +349,7 @@ private fun StepPage(
     step: SetupStep,
     state: SetupState,
     onAction: (SetupStep) -> Unit,
-    onSkipBattery: () -> Unit,
+    onPass: (SetupStep) -> Unit,
 ) {
     val finishing = state.current == SetupStep.Finishing
     val note = state.note(step, finishing)
@@ -368,9 +369,9 @@ private fun StepPage(
                 primary = primary?.let { stringResource(it) },
                 onPrimary = act,
                 secondary = secondary?.let { stringResource(it) },
-                onSecondary = onSkipBattery,
-                // Skip is the way past, not a choice as good as allowing: it stays the quiet one.
-                secondaryQuiet = step == SetupStep.Battery,
+                // The way past the step, not a choice as good as doing it: it stays the quiet one.
+                onSecondary = { onPass(step) },
+                secondaryQuiet = true,
             )
         },
     ) {
@@ -572,6 +573,9 @@ private fun SetupState.dock(step: SetupStep, finishing: Boolean): Pair<Int?, Int
     } to null
 
     step == SetupStep.Battery -> R.string.setup_battery_action to R.string.setup_battery_skip
+    step == SetupStep.DeveloperOptions -> step.action(this) to R.string.setup_already_on
+    // Without Wi-Fi it cannot be on.
+    step == SetupStep.WirelessDebugging && !isWifiMissing -> step.action(this) to R.string.setup_already_on
     else -> step.action(this) to null
 }
 
@@ -622,7 +626,9 @@ private fun DonePage(step: SetupStep, backend: ShellBackend, isUntestedModel: Bo
             title = stringResource(step.title),
             text = stringResource(step.text(backend)),
         )
-        StepNote(Note.Met(step.met))
+        // Pairing's and Shizuku's page ended on Finishing, and keeps the words it ended on.
+        val endsOnFinishing = step == SetupStep.Pair || step == SetupStep.Shizuku
+        StepNote(Note.Met(if (endsOnFinishing) R.string.setup_finishing_met else step.met))
         if (step == SetupStep.Notifications && isUntestedModel) OtherModelNotice()
     }
 }
@@ -776,7 +782,7 @@ private fun SetupPreviewContent(state: SetupState, reviewing: Int? = null) {
     SetupContent(
         state = state,
         onAction = {},
-        onSkipBattery = {},
+        onPass = {},
         onSwitchBackend = {},
         onApplyFirst = {},
         onSkipFirstApply = {},

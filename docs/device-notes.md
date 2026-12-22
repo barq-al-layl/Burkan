@@ -581,6 +581,7 @@ the fix, on a Wi-Fi network marked "Always allow".
 | After a reboot, the run switched wireless debugging on, connected, applied Vulkan and switched it off again 14 seconds later, with no picker | Measured |
 | Switching wireless debugging on through `adb_wifi_enabled` raises no prompt on a network marked "Always allow", as before | Measured |
 | `pm revoke` of the permission leaves Home showing "Burkan needs nearby devices"; Allow raises the system dialog, and allowing reads the status | Measured |
+| A later build (`CE4A.260930.018`, an Android 17 emulator) tells an app that `development_settings_enabled`, `adb_enabled` and `adb_wifi_enabled` are 0 when they are 1 (`settings get` in the shell prints 1), with or without `WRITE_SECURE_SETTINGS`. `adb_wifi_enabled` is read right once it has changed while the app's process runs, whoever changed it, and is hidden again from the next process | Measured on the emulator, 22 Dec 2026. Not yet looked for on the S23 |
 
 On 21 Oct 2026 a release build of `main` with the fix (6bdcd4a, ahead of 1.1.1) was used on the same phone on One
 UI 9, and the app worked as it does on Android 16. Which checks that use covered was not recorded, so it ticks

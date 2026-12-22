@@ -96,12 +96,20 @@ class PairingService(
 /** Starts a pairing session. */
 interface PairingLauncher {
     fun start()
+
+    /** Takes away the notification a finished session left behind. */
+    fun clearOutcome()
 }
 
 @Inject
 @ContributesBinding(AppScope::class)
-class ServicePairingLauncher(private val application: Application) : PairingLauncher {
+class ServicePairingLauncher(
+    private val application: Application,
+    private val notifications: PairingNotifications,
+) : PairingLauncher {
     override fun start() {
         application.startForegroundService(Intent(application, PairingService::class.java))
     }
+
+    override fun clearOutcome() = notifications.cancelOutcome()
 }

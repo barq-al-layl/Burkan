@@ -25,9 +25,20 @@ When you check one, tick it here and record what you saw in the device notes.
       at font scale 1.5. TalkBack not tried.) On the S23 with a release build, 5 Dec 2026: from a fresh install
       through pairing in the notification, Finishing and Battery to the end, in Material and again in One UI at
       font scale 1.3; the steps already done ticked and moved on, and Finishing ran while Settings was in front.
+      (Seen on the Android 17 emulator, 22 Dec 2026, in light: all five steps ticked and moved on with no tap. The
+      Next button that showed for a moment as Pair's page left is gone, and so is the "Paired" notification once the
+      app is back in front.)
+- [ ] Setup on a phone whose Developer options and wireless debugging are already on moves past both steps, by itself
+      or with "Already on", and connects. (Seen on the Android 17 emulator, build CE4A.260930.018, 22 Dec 2026, which
+      tells the app both are off when they are on, device notes section 15: each step passed with "Already on", pairing
+      connected and Home read the status, with wireless debugging left on. Whether the S23 hides them is not known.)
+- [ ] On a phone that hides them, wireless debugging the user had on before Burkan started stays on after it. (Not so on
+      the same emulator: a new start of the app wrote the switch, took it for its own and switched it off again.)
+- [ ] After Cancel, Home reads the status again without "Cannot connect". (Seen on the Android 17 emulator, 22 Dec 2026,
+      four times in a row; once Android went on answering with the old port for 8 seconds, and Home waited.)
 - [ ] Back and the bar's arrow go to the page before, which shows its tick and Next; Next comes back to the step
-      being done.
-- [x] Open About phone and Open Developer options put the step's instructions in a notification while Settings is
+      being done. (Seen on the Android 17 emulator, 22 Dec 2026.)
+- [x] Open About phone and Open Settings (Open Developer options until 22 Dec 2026) put the step's instructions in a notification while Settings is
       open; coming back to Burkan takes it away. (Seen on an S23 with Open Developer options, 5 Dec 2026: tapping
       the notification opened Burkan, and the notification was gone.)
 - [ ] The back gesture draws the page before in as the finger moves; let go early, the page slides back; let go
@@ -40,25 +51,36 @@ When you check one, tick it here and record what you saw in the device notes.
       that opted in to predictive back before the app did: held half way it showed Wireless debugging's page with
       its tick and Next coming in, let go early it went back to Pair, and a full gesture landed on Wireless
       debugging. Held again with the app's own opt-in, from Developer options to Allow notifications. One UI and
-      Android 16 not tried.)
+      Android 16 not tried.) (Seen on the Android 17 emulator, 22 Dec 2026, in Material in light and in One UI: let
+      go early the page went back, let go late it landed on the page before, with Next.)
 - [ ] Each row of the Settings path opens the same screen as the page's button, on Developer options, Wireless
       debugging and Pair. (Seen on Pair on the Android 14 emulator, 5 Dec 2026: Wireless debugging opened, and the
-      page was waiting for the code on the way back.)
+      page was waiting for the code on the way back.) (Seen on the Android 17 emulator, 22 Dec 2026, on Developer
+      options and Wireless debugging. On Pair the first tap asked for the Nearby devices permission, so its rows
+      were not compared there.)
 - [ ] While pairing waits for the code, its line has a still bell, not a spinner; once the code is in, "Pairing…"
-      spins and the Settings path goes away. (The bell seen on the Android 14 emulator, 5 Dec 2026; the rest only in
-      the goldens.)
+      spins and the Settings path goes away. (The bell seen on the Android 14 emulator, 5 Dec 2026; the rest on the
+      Android 17 emulator, 22 Dec 2026, where the button went away too.)
 - [ ] Finishing keeps the link mark while it connects, turns it red if it fails, and shows the tick only once
-      connected.
-- [ ] Battery's Skip is a text button at the start, beside a wider Allow.
-- [ ] "Can't find it?" opens and closes its help on Developer options, Wireless debugging and Pair.
-- [ ] The bar's menu switches to Shizuku and back, and the pages follow.
+      connected. (Seen on the Android 17 emulator, 22 Dec 2026, the failure too, with its message and Try again.)
+- [ ] Battery's Skip is a text button at the start, beside a wider Allow. (Seen on the Android 17 emulator, 22 Dec
+      2026.)
+- [ ] "Can't find it?" opens and closes its help on Developer options, Wireless debugging and Pair. (Seen on the
+      Android 17 emulator, 22 Dec 2026: it opened on all three; closing was looked at on Developer options and
+      Pair.)
+- [ ] The bar's menu switches to Shizuku and back, and the pages follow. (Seen on the Android 17 emulator, 22 Dec
+      2026.)
 - [ ] Setup ends on "Burkan is set up", with Later and Apply now docked. (Seen on the Android 14 emulator, where
-      Later opened Home, 5 Dec 2026, and on the S23 in both styles. Apply now not tried.)
+      Later opened Home, 5 Dec 2026, and on the S23 in both styles. Apply now opened Home on the run on the Android
+      17 emulator, 22 Dec 2026.)
 - [ ] Redo setup straight after a pairing offers to pair again, not "Pairing…" with nothing to press. (On the S23,
       5 Dec 2026, Redo setup a minute after pairing showed "Pairing…" and no button, as the page before the redesign
-      would have; the fix is covered by a test and not yet seen on the phone.)
-- [ ] Allowing the battery exemption in its dialog shows the tick and moves on, with no Done.
-- [ ] Settings › Notifications opens Burkan's notification settings, and back returns to Settings.
+      would have; the fix is covered by a test and not yet seen on the phone.) (Seen on the Android 17 emulator, 22
+      Dec 2026: Pair's page came up with Open Wireless debugging, and pairing again worked.)
+- [ ] Allowing the battery exemption in its dialog shows the tick and moves on, with no Done. (Seen on the Android
+      17 emulator, 22 Dec 2026.)
+- [ ] Settings › Notifications opens Burkan's notification settings, and back returns to Settings. (Seen on the
+      Android 17 emulator, 22 Dec 2026.)
 - [ ] Refusing notifications twice, then tapping Allow, opens Burkan's notification settings; switching them on
       there and coming back moves the step on.
 - [ ] On a phone without Shizuku's app, Welcome's Wi-Fi line comes and goes as Wi-Fi is switched from the
@@ -212,10 +234,15 @@ checks.
       for some 600 apps), Home's bar moves every second or two through closing and reopening, and Cancel stops the
       run within a batch. TalkBack reads the share on the step's row. (The time is seen: 43 seconds on the S23,
       closing 612 apps in 24 and reopening 95 in 9, so the confirmation's "about a minute" holds. The bar, Cancel
-      and TalkBack are not yet seen.)
+      and TalkBack are not yet seen.) (Seen on the Android 17 emulator, 22 Dec 2026, with 258 apps in 11 seconds:
+      the step's row counted up, and Cancel stopped the run 2 seconds in and put auto-rotate back. Home
+      marked "Close 258 apps" as cancelled, and kept the step under way in view above the button. TalkBack not
+      tried.)
 - [ ] The run's notification, on the S23 under One UI 9: one segment for each step, the bar moving through closing
       and reopening apps, the text "Closing 612 apps · 125 of 612", and Cancel. (Checked only in Robolectric at
-      Android 16, which builds the platform's ProgressStyle with the segments.)
+      Android 16, which builds the platform's ProgressStyle with the segments.) (Seen on the Android 17 emulator,
+      22 Dec 2026: four segments, "Closing 258 apps · 200 of 258", "Opening 63 apps again · 25 of 63", and Cancel.
+      One UI not looked at.)
 - [ ] A run started from Home shows as a Live Update on the S23 under One UI 9: at the top of the shade, as a chip in
       the status bar while Restart all apps opens other apps over Burkan, and wherever One UI puts Live Updates on the
       lock screen. Apply restarts System UI part way: the Live Update comes back with it. The run after a restart, the
@@ -224,7 +251,9 @@ checks.
       Robolectric at Android 16: the notification asks for promotion and has every characteristic Android requires for
       a run from the app's screens, and asks for none otherwise. Whether the system promotes it is not seen there, and
       Robolectric's preview build of Android 16 still has an early `hasPromotableCharacteristics()` that wants a
-      colourised notification, so the test checks the released rules one by one.)
+      colourised notification, so the test checks the released rules one by one.) (Seen on the Android 17 emulator,
+      22 Dec 2026: Android marked it as promoted and it sat at the top of the shade. The chip, the lock screen and
+      One UI not looked at.)
 - [ ] Full apply with `am stop-app`: every app it stops is reopened on Vulkan, and an alarm set in Clock beforehand
       is still listed by `dumpsys alarm` afterwards, and rings. (Seen on an Android 14 emulator only: `stop-app`
       kept Clock's alarm where `force-stop` lost it. Device notes, section 2.) Also whether the apps it stops keep
@@ -257,7 +286,7 @@ checks.
 - [x] In One UI, a run shows as a list of steps in place of the surfaces, each ticked as it ends, and Done puts
       the surfaces back.
 - [ ] In Material, a run's steps stay after it ends, the docked button reads Done and the menu beside it is
-      unavailable; Done puts the strip back.
+      unavailable; Done puts the strip back. (Seen on the Android 17 emulator, 22 Dec 2026.)
 - [ ] A run that fails marks the step that failed. (Seen only on an emulator.)
 
 - [ ] With Vulkan active and apps left behind, the docked button (and One UI's first button) reads "Restart N
@@ -265,7 +294,7 @@ checks.
 - [ ] With wireless debugging off, or no Wi-Fi, the status card says why and has Try again; the rows say Unknown
       (in Material, one line says what is not known), Apply now and Restart all apps are unavailable (in Material,
       the menu opens with both its actions disabled and the reason under each), and no other card repeats the
-      reason.
+      reason. (Seen on the Android 17 emulator, 22 Dec 2026, without Wi-Fi, in Material, from a cold start.)
 - [ ] After a restart that left System UI for the next lock, the headline reads "Waiting for the lock" with a lock
       symbol, the notice about the next lock is not shown, and locking then unlocking turns it into "Vulkan is
       active".
@@ -285,7 +314,9 @@ checks.
 - [ ] Reboot on an untrusted network: the app explains instead of failing silently.
 - [ ] An apply after a restart that fails leaves "Vulkan was not applied" with what went wrong and a Try again
       action, which starts the apply again. The message itself no longer says to try again, on the notification or
-      on Home's status card, where its button does.
+      on Home's status card, where its button does. (Seen on the Android 17 emulator, 22 Dec 2026, with the Nearby
+      devices permission withdrawn before the restart: the notice named the permission, and Try again applied
+      Vulkan once it was back.)
 - [x] How long after unlock it finishes. Record it. (`BOOT_COMPLETED` 36 seconds after the first unlock, then
       9 seconds for the first phase; System UI at the next lock. Device notes, section 12.)
 - [ ] Battery optimisation left on: does the boot run still happen?
@@ -306,7 +337,10 @@ checks.
       System UI for the screen going off. (It used to wait for ever. Expected from Android's documentation.)
 - [ ] With the battery exemption refused, a Tasker broadcast or the tile shows "Burkan could not start", and its
       Start action starts the run. Its Remove restriction action raises "Stop optimising battery usage?", and is
-      not there once the exemption is held, when the message no longer speaks of the restriction.
+      not there once the exemption is held, when the message no longer speaks of the restriction. (Seen on the
+      Android 17 emulator, 22 Dec 2026, with the broadcast: Start ran the apply, Remove restriction raised the
+      dialog, and with the exemption held no notice came. The notice stays up while the run Start began goes on.
+      The tile not tried.)
 - [ ] A shortcut on the app's icon starts its run with nothing shown, now that its activity's window is
       translucent rather than `Theme.NoDisplay`.
 - [x] The exclusions picker lists the installed apps, with their icons.
@@ -324,13 +358,16 @@ checks.
 - [ ] In the Material style at font scales 1.3 and 1.5, the dark theme bar keeps "System", "Light" and "Dark" whole:
       the icons go first, then the labels get smaller. (On an S23 at both scales, 5 Dec 2026, the labels shrank
       with their icons kept and "System" was cut to "Syst…". With the icons going first, all three were whole at
-      full size at both scales on the Android 14 emulator set to the S23's 360 dp width, 5 Dec 2026.)
+      full size at both scales on the Android 14 emulator set to the S23's 360 dp width, 5 Dec 2026.) (Seen on the
+      Android 17 emulator, 22 Dec 2026, the same, at 360 dp.)
 - [x] Changing the style in Settings changes it in place. (It used to throw the user back to Home; fixed and
       seen working since.)
 - [ ] In the Material style, each colour and Wallpaper chosen from the Color sheet, in light, dark and pure black:
       the new look spreads from the tapped swatch, the swatch turns into a cookie with a tick only once it has, and
       the sheet stays open. With Wallpaper, a new wallpaper set on the phone changes the app's colours, and Palette
       style reads "Set by the phone" and does not open. TalkBack reads each swatch as a radio button with its name.
+      (Seen on the Android 17 emulator, 22 Dec 2026, all nine swatches in all three. For Wallpaper the system
+      palette was changed by command. TalkBack not tried.)
 - [ ] A phone that had chosen a colour and palette style in version 1.2.0 shows them again after the update.
 - [x] Tapping a dark theme button in the Material style: the button draws no ripple and stays as it was, the new
       look spreads from the tap in a circle, and the button turns on as the circle reaches it. (Seen frame by frame
@@ -340,7 +377,7 @@ checks.
       to reach their new colour: Material's segmented list items fade their own container.)
 - [ ] A theme in the One UI style, chosen in its sheet: the screen and the sheet change in the same circle from the
       tap. (The circle was seen so on an S23 with the 1.1.0 release build, 11 Oct 2026; not since the wipe was
-      added for the style.)
+      added for the style.) (Seen on the Android 17 emulator, 22 Dec 2026, after the wipe was added.)
 - [ ] The row already chosen still ripples.
 - [ ] With no font of its own, the Material style is in the phone's font, whichever the user has chosen in the
       phone's settings, and the log's steps and the crash report are in the phone's fixed-width font, with their
@@ -382,7 +419,7 @@ checks.
       grows from the tap over it, with no jump back. (Seen frame by frame on the Android 14 emulator, three taps
       300 ms apart, 5 Dec 2026; there each new circle stalled the screen for 50 to 100 ms as it began. Not yet seen
       on an S23, where the circle used to stop half way and freeze. The order of events is covered by
-      `ThemeRevealTest`.)
+      `ThemeRevealTest`.) (Seen on the Android 17 emulator as well, 22 Dec 2026.)
 - [x] Going from Home to Settings in the Material style: the old screen fades out, then the new one fades in
       while it slides a short way. (Seen frame by frame on an S23.)
 - [ ] The same in a right-to-left language: the slide runs the other way, in both styles. (Not seen on a device.)
@@ -407,7 +444,8 @@ checks.
       Wi-Fi: the automatic apply succeeded, and System UI was restarted at the next lock. (From the app's own
       log on an S23: 10 Oct 2026, 10:49 and 10:50.)
 - [ ] With no browser on the phone, or every browser disabled, the links in Settings and on a library's screen do
-      nothing and the app goes on. (It used to stop.)
+      nothing and the app goes on. (It used to stop.) (Seen on the Android 17 emulator, 22 Dec 2026 with Chrome
+      disabled, for the links in Settings; a library's Website not tried.)
 - [ ] The question before Restart all apps says that Burkan gives itself usage access. (Seen in previews only.)
 - [x] A crash with the app in front shows the crash screen with the report; Share opens the share sheet and
       Report a problem the browser. (On an emulator, with `am crash`; not yet on a phone, nor in a minified
@@ -433,11 +471,14 @@ checks.
       side. (Seen on an S23 with a release build, 5 Dec 2026.)
 - [ ] In the Material style, going from one screen to the next slides a short way and fades, and the back gesture
       pulls the screen away with the finger over the one before; a notice, a step and a run's steps open and close on Material's
-      spring without the content jumping. (Not seen on a device.)
+      spring without the content jumping. (Seen on the Android 17 emulator, 22 Dec 2026,
+      between Home and Settings and with the back gesture.)
 - [ ] In battery saver, and with Accessibility › Vision enhancements › Reduce transparency and blur on, the bars,
       the floating pieces and the screens behind a sheet are the all but solid wash, in both styles and both
-      themes; turning either off brings the blur back without leaving the screen. (Robolectric only. The switch's
-      key was read on the S23, device notes section 14; the app reading it has not been seen.)
+      themes; turning either off brings the blur back without leaving the screen. (The switch's key was read on the
+      S23, device notes section 14.) (Seen on the Android 17 emulator, 22 Dec 2026: battery saver in Material in
+      light, and reduced transparency in One UI in dark, each back without leaving the screen. The other pairings
+      not tried.)
 - [x] The screens behind a sheet and behind a confirmation are blurred as well as dimmed. (On an S23, in the One
       UI style. Android's own blur behind a window was tried first and does nothing there:
       `ro.surface_flinger.supports_background_blur` is unset, so the app blurs its own screens.)
@@ -445,15 +486,15 @@ checks.
 - [x] In One UI the bar's round buttons and the floating search are glass: what scrolls under them shows through
       blurred. (On an S23, on Home and the exclusions list.)
 - [ ] In the Material style: a bottom sheet is as wide as the screen and docked to its bottom edge, its content
-      clear of the navigation bar, and it still changes in the same circle as the screen. (Seen only in
-      previews, which draw a sheet without its window.)
+      clear of the navigation bar, and it still changes in the same circle as the screen. (Seen on the
+      Android 17 emulator, 22 Dec 2026.)
 
 - [ ] Settings shows four groups (Applying, Connection, Appearance, About); at the largest text size, Connection's
       value and the Appearance values sit under their names, uncut.
 - [ ] With Shizuku, Redo setup reads "Starts setup again", and its confirmation says nothing about a pairing.
 - [ ] A library's screen under Open-source licences shows its licence text with no connection, scrolls to its end
       under the bar, offers Website only, and goes back to the list with the back gesture, where the list is as it
-      was left.
+      was left. (Seen on the Android 17 emulator, 22 Dec 2026, with Wi-Fi and mobile data off.)
 - [ ] TalkBack on Never restart these apps reads "Chat, checked", not its package name; an app with no name is
       read by its package name.
 
@@ -530,7 +571,8 @@ checks.
 - [ ] Keeping an app in the "Still on" sheet shows "… stays running from now on" with Undo inside the sheet, above
       its buttons; Undo puts the app back in the list and out of "Never restart these apps". Keeping the last app
       shows the snackbar on Home instead, and Undo there brings the "still on" count back. With TalkBack the
-      snackbar is read and stays long enough to reach Undo.
+      snackbar is read and stays long enough to reach Undo. (Seen on the Android 17 emulator, 22 Dec 2026. At 360
+      dp the sheet's buttons drop their icons so that "Restart 5 apps" fits. TalkBack not tried.)
 - [ ] After a restart, the "Vulkan is active" notice counts the open apps still on OpenGL, and its "Restart them"
       button restarts those.
 - [ ] Android System (`system`) is no longer listed as behind.
@@ -544,7 +586,8 @@ checks.
       smooth with every app's icon.
 - [ ] In the Material style, tapping or touching and holding each renderer cell on Home shows what it is in a bubble
       above it, which stays until the next touch elsewhere; with TalkBack, the cell reads its name and renderer and
-      offers "double-tap to show what this is", and the bubble is read.
+      offers "double-tap to show what this is", and the bubble is read. (Seen on the Android 17 emulator, 22 Dec
+      2026, by tap and by long press. TalkBack not tried.)
 - [ ] Opening Never restart these apps for the first time after the app starts, on a phone with many apps, shows
       the search, the filter bar and app-shaped rows breathing until the apps arrive in their place, with nothing
       moving; TalkBack reads "Listing installed apps…" once. The licences open the same way, if their read is slow
@@ -552,7 +595,9 @@ checks.
 - [ ] In the Material style, Never restart these apps and the licences: the search is the top bar, glass over the
       list; typing filters the list as it is typed, with the keyboard up; the bar goes as the list is scrolled on
       and comes back on the first scroll up, the glass over the status bar staying; the title heads the list and
-      is a heading for TalkBack. In light, dark and pure black. (Previews only.)
+      is a heading for TalkBack. In light, dark and pure black. (Seen on the Android 17 emulator,
+      22 Dec 2026: the licences in light, the apps in dark and pure black, by typing and by scrolling. TalkBack not
+      tried.)
 - [x] A search that leaves the list only a little longer than the screen, with the keyboard put away: scrolling on
       hides the bar and the list stays where it was scrolled to, and a scroll up brings both back. (Seen frame by
       frame on an S23 with a release build, searching "Po", 5 Dec 2026. Before, the bar came back by itself and
@@ -560,12 +605,14 @@ checks.
 - [ ] Moving between screens slides and fades on the shared X axis with no flash of the background, and in the
       Material style the back gesture pulls the screen in hand away with the finger, whole, over the screen before,
       which comes out from under it out of a light shade. Let go early, the screen slides back with no dark frame.
-      (Pull-away not verified on a device yet. What follows was the earlier motion, which shared the tap's fade. Seen on an S23, Android 17, release build, Material in dark, 5 Dec 2026,
+      (Pull-away not verified on a phone yet. What follows was the earlier motion, which shared the tap's fade. Seen on an S23, Android 17, release build, Material in dark, 5 Dec 2026,
       recorded at 120 fps: Home to Settings and Log, Settings to Never restart these apps, and back by the arrow,
       each about a quarter of a second, the old screen fading as the new one fades in with a short slide, no blank
       frame. The back gesture follows the finger, settles back when let go early and finishes when let go late,
       but the screen being left stays still and is gone by about a third of the swipe, so what the finger moves is
-      mostly the screen behind fading in. Light and One UI not tried.)
+      mostly the screen behind fading in. Light and One UI not tried.) (The pull-away seen on the Android 17
+      emulator, 22 Dec 2026, from a library's screen in light: early it slid back, late it went, with no dark
+      frame.)
 - [ ] On Android 13 to 15, the back gesture previews the screen it goes back to, now that the app opts in; on
       Android 16 and later nothing changes.
 

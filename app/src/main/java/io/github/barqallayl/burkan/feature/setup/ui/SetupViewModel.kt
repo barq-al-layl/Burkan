@@ -221,10 +221,13 @@ class SetupViewModel(
         }
     }
 
-    /** What the system says now about one step. Nothing here is self-declared by the user. */
+    /** What the system says now about one step. What the user says of it instead goes through [passStep]. */
     private fun isMet(step: SetupStep, paired: Boolean): Boolean = when (step) {
         SetupStep.Notifications -> checks.notificationsAllowed()
-        SetupStep.DeveloperOptions -> checks.developerOptionsEnabled()
+        // Newer Android versions can tell an app that both switches are off when they are on, until one changes while
+        // the app runs. Wireless debugging needs Developer options, so with it on they are on as well; otherwise the
+        // page's "Already on" is the way past.
+        SetupStep.DeveloperOptions -> checks.developerOptionsEnabled() || wirelessDebugging.isOn()
         SetupStep.WirelessDebugging -> wirelessDebugging.isOn()
         SetupStep.Pair -> paired
         SetupStep.Finishing -> connected && wirelessDebugging.canSwitch()
@@ -298,8 +301,22 @@ class SetupViewModel(
         deviceState.setFirstApplyPending(false)
     }
 
-    fun skipBattery() = intent {
-        if (state.current == SetupStep.Battery) deviceState.setSetupStepsDone(state.steps.indexOf(SetupStep.Battery) + 1)
+    /** The app is in front again: the word a pairing left behind, to come back to it, has done its work. */
+    fun onResume() {
+        pairingLauncher.clearOutcome()
+        refresh()
+    }
+
+    /**
+     * The way past a step without its check: Battery's Skip, and "Already on" for the two switches in Settings, for a
+     * phone that tells the app they are off when they are on.
+     */
+    fun passStep(step: SetupStep) = intent {
+        val passable = when (step) {
+            SetupStep.Battery, SetupStep.DeveloperOptions, SetupStep.WirelessDebugging -> true
+            else -> false
+        }
+        if (passable && state.current == step) deviceState.setSetupStepsDone(state.steps.indexOf(step) + 1)
     }
 
     /**

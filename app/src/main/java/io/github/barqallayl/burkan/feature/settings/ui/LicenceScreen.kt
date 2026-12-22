@@ -38,6 +38,7 @@ import io.github.barqallayl.burkan.core.model.messageRes
 import io.github.barqallayl.burkan.core.navigation.LicenceRoute
 import io.github.barqallayl.burkan.core.navigation.LocalNavigator
 import io.github.barqallayl.burkan.designsystem.AppStyle
+import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.designsystem.component.BarSize
 import io.github.barqallayl.burkan.designsystem.component.BurkanAppBar
@@ -135,6 +136,7 @@ private fun LibraryDetails(
     scrollState: ScrollState,
 ) {
     val uriHandler = LocalUriHandler.current
+    val oneUi = LocalAppStyle.current == AppStyle.OneUi
     val texts = library.licenses.mapNotNull { it.licenseContent?.takeIf(String::isNotBlank) }.distinct()
     val website = library.website?.takeIf { it.isNotBlank() }
     val licence = library.licenses.firstNotNullOfOrNull { it.url?.takeIf(String::isNotBlank) }
@@ -146,7 +148,8 @@ private fun LibraryDetails(
             .padding(top = innerPadding.listTop())
             .oneUiScrollFade(scrollState)
             .verticalScroll(scrollState)
-            .padding(top = innerPadding.listInset())
+            // Under Material's title and version, whose own room a name of two lines uses up.
+            .padding(top = innerPadding.listInset() + if (oneUi) 0.dp else 12.dp)
             // Inside the scroll, so the text runs on under the navigation bar and ends above it.
             .padding(bottom = innerPadding.calculateBottomPadding())
             .padding(horizontal = ScreenMargin)

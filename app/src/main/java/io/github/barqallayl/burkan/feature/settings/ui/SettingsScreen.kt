@@ -297,6 +297,9 @@ private fun ConnectionItems(values: SettingsValues, actions: SettingsActions) {
         value = stringResource(
             if (shizuku) R.string.settings_connection_shizuku else R.string.settings_connection_wireless_debugging,
         ),
+        // "Wireless debugging" leaves the name too little room beside it, and the group's other rows have a second
+        // line as well.
+        valueUnderName = true,
         onClick = { actions.onShow(SettingsDialog.SwitchShellBackend) },
     )
     if (!shizuku) {
@@ -762,10 +765,11 @@ private fun ChoiceItem(
     title: Int,
     value: String,
     enabled: Boolean = true,
+    valueUnderName: Boolean = false,
     onClick: () -> Unit,
 ) {
     val oneUi = LocalAppStyle.current == AppStyle.OneUi
-    val underName = oneUi || LocalDensity.current.fontScale > VALUE_UNDER_NAME_ABOVE_FONT_SCALE
+    val underName = valueUnderName || oneUi || LocalDensity.current.fontScale > VALUE_UNDER_NAME_ABOVE_FONT_SCALE
     // Unavailable, the row keeps its place and dims, as a switch's row does.
     val content = contentColorFor(segmentContainerColor).let { if (enabled) it else it.copy(alpha = DISABLED_ALPHA) }
     BurkanSegmentItem(

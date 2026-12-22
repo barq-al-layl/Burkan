@@ -29,6 +29,7 @@ import kotlin.time.Duration
 class FakeAdbClient : AdbClient {
     val calls = mutableListOf<String>()
     var dropOpens = 0
+    val refusedPorts = mutableSetOf<Int>()
     val connectResults = mutableMapOf<String, Either<ConnectionError, Unit>>()
     val pairResults = mutableMapOf<String, Either<PairingError, Unit>>()
 
@@ -39,6 +40,7 @@ class FakeAdbClient : AdbClient {
 
     override suspend fun connect(host: String, port: Int): Either<ConnectionError, Unit> {
         calls += "connect $host:$port"
+        if (port in refusedPorts) return ConnectionError.ConnectFailed.left()
         return connectResults[host] ?: Unit.right()
     }
 
@@ -59,18 +61,20 @@ class FakeAdbDiscovery : AdbDiscovery {
     val endpoints = mutableMapOf<AdbService, AdbEndpoint>()
     val searches = mutableListOf<AdbService>()
     var allowed = true
+    var onSearch: () -> Unit = {}
 
     override fun isAllowed(): Boolean = allowed
 
     override suspend fun find(service: AdbService, timeout: Duration): AdbEndpoint? {
         searches += service
+        onSearch()
         return endpoints[service]
     }
 }
 
 /**
- * A switch that holds what is written, unless the system "refuses" by resetting it. [onSwitchedOn] runs on each
- * write that leaves it on, as adbd starting when the switch is written.
+ * A switch that holds what is written, unless the system "refuses" by resetting it, and reads as off while [hidden].
+ * [onSwitchedOn] runs on each write that leaves it on, as adbd starting when the switch is written.
  */
 class FakeWirelessDebugging(
     var on: Boolean = false,
@@ -78,6 +82,7 @@ class FakeWirelessDebugging(
     wifi: Boolean = true,
     var systemRefuses: Boolean = false,
     var forgetsPairings: Boolean = false,
+    var hidden: Boolean = false,
 ) : WirelessDebugging {
     val writes = mutableListOf<Boolean>()
     var onSwitchedOn: () -> Unit = {}
@@ -91,7 +96,7 @@ class FakeWirelessDebugging(
 
     override val wifiConnected = MutableStateFlow(wifi)
 
-    override fun isOn(): Boolean = on
+    override fun isOn(): Boolean = on && !hidden
 
     override fun set(on: Boolean): Boolean {
         if (!permitted) return false

@@ -136,6 +136,84 @@ class SetupViewModelTest {
     }
 
     @Test
+    fun `Developer options that Android hides are met by wireless debugging being on`() = runTest {
+        deviceState.setupStepsDone.value = SetupStep.DeveloperOptions.ordinal
+        checks.developerOptions = false
+        wirelessDebugging.on = true
+
+        viewModel().testWithInternalState(this) {
+            val creating = runOnCreate()
+
+            awaitState { it.current == SetupStep.DeveloperOptions && it.isCurrentMet }
+            awaitState { it.current == SetupStep.WirelessDebugging }
+
+            creating.cancel()
+            cancelAndIgnoreRemainingItems()
+        }
+    }
+
+    @Test
+    fun `Developer options that Android hides can be passed by saying they are on`() = runTest {
+        deviceState.setupStepsDone.value = SetupStep.DeveloperOptions.ordinal
+
+        viewModel().testWithInternalState(this) {
+            val creating = runOnCreate()
+            awaitState { it.current == SetupStep.DeveloperOptions }
+
+            containerHost.passStep(SetupStep.DeveloperOptions)
+
+            awaitState { it.current == SetupStep.WirelessDebugging }
+
+            creating.cancel()
+            cancelAndIgnoreRemainingItems()
+        }
+    }
+
+    @Test
+    fun `wireless debugging that Android hides can be passed by saying it is on`() = runTest {
+        deviceState.setupStepsDone.value = SetupStep.WirelessDebugging.ordinal
+
+        viewModel().testWithInternalState(this) {
+            val creating = runOnCreate()
+            awaitState { it.current == SetupStep.WirelessDebugging }
+
+            containerHost.passStep(SetupStep.WirelessDebugging)
+
+            awaitState { it.current == SetupStep.Pair }
+
+            creating.cancel()
+            cancelAndIgnoreRemainingItems()
+        }
+    }
+
+    @Test
+    fun `a step that has to be done cannot be passed`() = runTest {
+        deviceState.setupStepsDone.value = SetupStep.Pair.ordinal
+
+        viewModel().testWithInternalState(this) {
+            val creating = runOnCreate()
+            awaitState { it.current == SetupStep.Pair }
+
+            containerHost.passStep(SetupStep.Pair).join()
+
+            assertEquals(SetupStep.Pair.ordinal, deviceState.setupStepsDone.value)
+
+            creating.cancel()
+            cancelAndIgnoreRemainingItems()
+        }
+    }
+
+    @Test
+    fun `coming back to the app takes away the word a pairing left`() = runTest {
+        val viewModel = viewModel()
+        assertEquals(0, launcher.clears)
+
+        viewModel.onResume()
+
+        assertEquals(1, launcher.clears)
+    }
+
+    @Test
     fun `notifications, once allowed, move on by themselves`() = runTest {
         checks.notifications = true
 
@@ -347,7 +425,7 @@ class SetupViewModelTest {
             val creating = runOnCreate()
             awaitState { it.current == SetupStep.Battery }
 
-            containerHost.skipBattery()
+            containerHost.passStep(SetupStep.Battery)
 
             awaitState { it.done != null && it.current == null && it.isFirstApplyPending }
             assertTrue(deviceState.isSetupComplete.value)
@@ -560,7 +638,7 @@ class SetupViewModelTest {
             val creating = runOnCreate()
             awaitState { it.current == SetupStep.Battery }
 
-            containerHost.skipBattery()
+            containerHost.passStep(SetupStep.Battery)
 
             awaitState { it.done != null && it.current == null }
             assertEquals(stepsFor(ShellBackend.Shizuku).size, deviceState.setupStepsDone.value)
@@ -645,8 +723,13 @@ class SetupViewModelTest {
 
     private class FakePairingLauncher : PairingLauncher {
         var starts = 0
+        var clears = 0
         override fun start() {
             starts++
+        }
+
+        override fun clearOutcome() {
+            clears++
         }
     }
 }

@@ -128,7 +128,7 @@ class LogExportTest {
                 [FAIL] Restart the launcher (3 s)
                        ${resources.getString(AppErrorType.CommandFailed.logResource)}
                        exit 1: Error: Activity not started
-                [info] Connected and read the phone in 4 s
+                [info] Connecting and reading the phone: 4 s
                 [info] Before: new apps OpenGL, System UI OpenGL, launcher OpenGL, keyboard OpenGL
                 [info] After: new apps Vulkan, System UI OpenGL, launcher OpenGL, keyboard OpenGL
                 [info] 2 open apps left on OpenGL

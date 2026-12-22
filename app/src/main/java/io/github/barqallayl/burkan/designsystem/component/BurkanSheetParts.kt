@@ -3,17 +3,20 @@ package io.github.barqallayl.burkan.designsystem.component
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -29,14 +32,20 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.composables.icons.materialsymbols.MaterialSymbols
@@ -73,7 +82,8 @@ fun BurkanSheetHeader(
 
 /**
  * The two buttons that end a sheet, side by side and equally wide: the way out, quiet, then the action, filled.
- * Either is left out when its label is null.
+ * Either is left out when its label is null. Their icons go when a label has no room beside one, from both, and a
+ * label too long even then takes a second line.
  */
 @Composable
 fun BurkanSheetActions(
@@ -120,29 +130,32 @@ fun BurkanSheetActions(
         }
         return
     }
-    Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (dismiss != null) {
-            FilledTonalButton(
-                onClick = onDismiss,
-                shapes = burkanButtonShapes(ActionHeight),
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = ActionHeight),
-                colors = burkanTonalButtonColors(),
-            ) {
-                ActionLabel(dismiss, dismissIcon)
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val iconsFit = actionIconsFit(listOfNotNull(dismiss, confirm), maxWidth)
+        Row(horizontalArrangement = Arrangement.spacedBy(ActionGap)) {
+            if (dismiss != null) {
+                FilledTonalButton(
+                    onClick = onDismiss,
+                    shapes = burkanButtonShapes(ActionHeight),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = ActionHeight),
+                    colors = burkanTonalButtonColors(),
+                ) {
+                    ActionLabel(dismiss, dismissIcon.takeIf { iconsFit })
+                }
             }
-        }
-        if (confirm != null) {
-            Button(
-                onClick = onConfirm,
-                shapes = burkanButtonShapes(ActionHeight),
-                enabled = confirmEnabled,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = ActionHeight),
-            ) {
-                ActionLabel(confirm, confirmIcon)
+            if (confirm != null) {
+                Button(
+                    onClick = onConfirm,
+                    shapes = burkanButtonShapes(ActionHeight),
+                    enabled = confirmEnabled,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = ActionHeight),
+                ) {
+                    ActionLabel(confirm, confirmIcon.takeIf { iconsFit })
+                }
             }
         }
     }
@@ -154,8 +167,27 @@ private fun ActionLabel(text: String, icon: ImageVector?) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.iconSizeFor(ActionHeight)))
         Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(ActionHeight)))
     }
-    Text(text, style = ButtonDefaults.textStyleFor(ActionHeight), maxLines = 1)
+    Text(text, style = ButtonDefaults.textStyleFor(ActionHeight), textAlign = TextAlign.Center)
 }
+
+/** Whether every one of [labels] fits on one line beside an icon, in equally wide buttons that share [width]. */
+@Composable
+private fun actionIconsFit(labels: List<String>, width: Dp): Boolean {
+    val measurer = rememberTextMeasurer()
+    val style = ButtonDefaults.textStyleFor(ActionHeight)
+    val direction = LocalLayoutDirection.current
+    val content = ButtonDefaults.ContentPadding
+    val padding = content.calculateStartPadding(direction) + content.calculateEndPadding(direction)
+    val icon = ButtonDefaults.iconSizeFor(ActionHeight) + ButtonDefaults.iconSpacingFor(ActionHeight)
+    val room = (width - ActionGap * (labels.size - 1)) / labels.size.coerceAtLeast(1) - padding - icon
+    val roomPx = with(LocalDensity.current) { room.roundToPx() }
+    return remember(labels, roomPx, style, measurer) {
+        labels.all { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width <= roomPx }
+    }
+}
+
+/** Between a sheet's two buttons. */
+private val ActionGap = 12.dp
 
 @Composable
 private fun FlatLabel(text: String) {

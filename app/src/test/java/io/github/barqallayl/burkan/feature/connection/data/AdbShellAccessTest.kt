@@ -165,18 +165,81 @@ class AdbShellAccessTest {
     @Test
     fun `without the permission the switch stays off`() = runTest {
         wirelessDebugging.permitted = false
+        discovery.endpoints.clear()
 
         assertEquals(ConnectionError.WirelessDebuggingOff.left(), access().withShell { })
         assertEquals(emptyList(), client.calls)
     }
 
     @Test
+    fun `without the permission, a switch that Android hides but adbd answers behind is used and left on`() = runTest {
+        wirelessDebugging.permitted = false
+
+        assertTrue(access().withShell { }.isRight())
+        afterLinger()
+
+        assertEquals(listOf("connect 127.0.0.1:37215", "disconnect"), client.calls)
+        assertEquals(emptyList(), wirelessDebugging.writes)
+        assertFalse(deviceState.switchedOnWirelessDebugging.value)
+    }
+
+    @Test
     fun `a switch the system puts back is refused, not retried`() = runTest {
         wirelessDebugging.systemRefuses = true
+        discovery.endpoints.clear()
 
         assertEquals(ConnectionError.WirelessDebuggingRefused.left(), access().withShell { })
         assertEquals(listOf(true), wirelessDebugging.writes)
-        assertEquals(emptyList(), discovery.searches)
+        assertEquals(emptyList(), client.calls)
+    }
+
+    @Test
+    fun `a switch that was on and that Android goes on hiding is used and left on`() = runTest {
+        wirelessDebugging.on = true
+        wirelessDebugging.hidden = true
+
+        assertTrue(access().withShell { }.isRight())
+        afterLinger()
+
+        assertEquals(listOf(true), wirelessDebugging.writes)
+        assertEquals(listOf("connect 127.0.0.1:37215", "disconnect"), client.calls)
+        assertFalse(deviceState.switchedOnWirelessDebugging.value)
+    }
+
+    @Test
+    fun `a port left over from before the switch went off and on is looked up again`() = runTest {
+        client.refusedPorts += 37_215
+        // The new port is found only once the old one has been tried a few times.
+        discovery.onSearch = {
+            if (discovery.searches.size == 4) {
+                discovery.endpoints[AdbService.Connect] = AdbEndpoint("192.168.1.20", 40_001)
+            }
+        }
+
+        assertTrue(access().withShell { }.isRight())
+
+        assertEquals("connect 127.0.0.1:40001", client.calls.last())
+        assertEquals(listOf(true), wirelessDebugging.writes)
+    }
+
+    @Test
+    fun `a port that goes on refusing fails, and the switch goes back off`() = runTest {
+        client.refusedPorts += 37_215
+
+        assertEquals(ConnectionError.ConnectFailed.left(), access().withShell { })
+        assertEquals(1 + AdbShellAccess.CONNECT_RETRIES, discovery.searches.size)
+        assertEquals(listOf(true, false), wirelessDebugging.writes)
+    }
+
+    @Test
+    fun `a connection lost part way is found again while Android hides the switch`() = runTest {
+        wirelessDebugging.on = true
+        wirelessDebugging.hidden = true
+        client.dropOpens = 1
+
+        val result = access().withShell { it.run(ShellCommands.echoOk()) }
+
+        assertEquals(ShellResult(0, "ok\n", "").right().right(), result)
     }
 
     @Test

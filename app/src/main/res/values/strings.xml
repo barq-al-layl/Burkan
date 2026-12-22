@@ -37,12 +37,13 @@
     <string name="setup_developer_options_short">Tap Build number 7 times.</string>
     <string name="setup_developer_options_help">If Settings asks for your PIN, enter it: Developer options turn on once it is accepted. On some phones Build number is right under About phone.</string>
     <string name="setup_developer_options_action">Open About phone</string>
+    <string name="setup_already_on">Already on</string>
     <string name="setup_developer_options_met">Developer options are on.</string>
     <string name="setup_wireless_debugging_title">Turn on Wireless debugging</string>
     <string name="setup_wireless_debugging_text">In Developer options, turn on Wireless debugging and tick “Always allow on this network”.</string>
     <string name="setup_wireless_debugging_short">Turn on Wireless debugging and tick “Always allow on this network”.</string>
     <string name="setup_wireless_debugging_help">Wireless debugging is near the end of Developer options, under Debugging. Its switch stays grey until the phone is on Wi-Fi.</string>
-    <string name="setup_wireless_debugging_action">Open Developer options</string>
+    <string name="setup_wireless_debugging_action">Open Settings</string>
     <string name="setup_wireless_debugging_met">Wireless debugging is on.</string>
     <string name="setup_pair_title">Pair Burkan with this phone</string>
     <string name="setup_pair_text">In Wireless debugging, tap “Pair device with pairing code”. Then pull down the notifications and type the 6-digit code into Burkan’s notification.</string>
@@ -434,8 +435,8 @@
     <string name="home_row_open_apps">Open apps</string>
     <string name="home_open_apps_all">All on %1$s</string>
     <plurals name="home_open_apps_behind">
-        <item quantity="one">%1$d still on %2$s</item>
-        <item quantity="other">%1$d still on %2$s</item>
+        <item quantity="one">%1$d on %2$s</item>
+        <item quantity="other">%1$d on %2$s</item>
     </plurals>
     <string name="home_behind_title">Still on %1$s</string>
     <string name="home_behind_text">These apps keep the renderer they started with until restarted. Restarting closes and reopens them; anything unsaved is lost.</string>
@@ -498,7 +499,7 @@
     <string name="log_unreadable_title">The log could not be read</string>
     <string name="log_unreadable_text">It may have been written by another version of Burkan. The next run starts a new log.</string>
     <string name="log_run_detail">%1$s · %2$s · %3$s</string>
-    <string name="log_preparing">Connected and read the phone in %1$s</string>
+    <string name="log_preparing">Connecting and reading the phone: %1$s</string>
     <string name="log_before">Before: %1$s</string>
     <string name="log_after">After: %1$s</string>
     <string name="log_surfaces">new apps %1$s, System UI %2$s, launcher %3$s, keyboard %4$s</string>

@@ -108,8 +108,12 @@ private fun LicencesContent(state: LicencesState, onBack: () -> Unit, onOpen: (S
     val header = !oneUi && state.error == null && state.libraries?.libraries?.isEmpty() != true
     val headerScroll = rememberSearchHeaderScroll(listState)
     val title = stringResource(R.string.settings_licences)
-    val subtitle = (state.libraries?.libraries?.size ?: 0).takeIf { it > 0 }?.let { count ->
-        pluralStringResource(R.plurals.licences_count, count, count)
+    // Null while the list is read.
+    val all = state.libraries?.libraries
+    val found = remember(all, query) { all?.matching(query).orEmpty() }
+    // How many the list shows, so it follows the search.
+    val subtitle = all?.takeIf { it.isNotEmpty() }?.let {
+        pluralStringResource(R.plurals.licences_count, found.size, found.size)
     }
     Scaffold(
         modifier = if (header) Modifier.searchHeaderScroll(headerScroll) else Modifier.topBarScroll(appBar),
@@ -152,9 +156,7 @@ private fun LicencesContent(state: LicencesState, onBack: () -> Unit, onOpen: (S
                 modifier = Modifier.padding(innerPadding),
             )
         } else {
-            // Null while the list is read: the screen is already laid out as it will be, in skeleton rows.
-            val all = libraries?.libraries
-            val found = remember(all, query) { all?.matching(query).orEmpty() }
+            // While the list is read the screen is already laid out as it will be, in skeleton rows.
             val glides = rememberGlidesAfter(found)
             val loadingLabel = stringResource(R.string.licences_loading)
             val pulse = rememberSkeletonPulse(loading = all == null)

@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.outlined.Chevron_right
@@ -242,7 +243,11 @@ internal fun PageDock(
                         .weight(1f)
                         .heightIn(min = ActionHeight),
                 ) {
-                    Text(primaryLabel, style = ButtonDefaults.textStyleFor(ActionHeight))
+                    Text(
+                        primaryLabel,
+                        textAlign = TextAlign.Center,
+                        style = ButtonDefaults.textStyleFor(ActionHeight),
+                    )
                 }
             }
         }

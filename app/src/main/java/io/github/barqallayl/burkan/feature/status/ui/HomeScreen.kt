@@ -19,6 +19,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -44,6 +45,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -92,6 +95,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -122,6 +126,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
@@ -131,6 +136,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.outlined.Apps
+import com.composables.icons.materialsymbols.outlined.Block
 import com.composables.icons.materialsymbols.outlined.Check
 import com.composables.icons.materialsymbols.outlined.Check_circle
 import com.composables.icons.materialsymbols.outlined.Done_all
@@ -253,6 +259,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
@@ -390,6 +397,7 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
     val behind = state.behind
     val newApps = (state.status as? StatusState.Loaded)?.status?.newApps
     val showingBehind = state.isShowingBehind && !behind.isNullOrEmpty() && newApps != null
+    val follow = followsRun(state.run is ApplyRunState.Running, scrollState)
     val snackbars = remember { SnackbarHostState() }
     KeptSnackbar(state.justKept, snackbars, actions)
     Scaffold(
@@ -438,7 +446,16 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
         // The status card already gives this reason when it is why the status cannot be read either.
         val failedType = (state.status as? StatusState.Failed)?.error?.type()
         if (sideBySide) {
-            SideBySideHome(state, zone, actions, innerPadding, appBar, scrollState, state.lastRun?.failureReason != failedType)
+            SideBySideHome(
+                state,
+                zone,
+                actions,
+                innerPadding,
+                appBar,
+                scrollState,
+                showError = state.lastRun?.failureReason != failedType,
+                follow = follow,
+            )
             return@Scaffold
         }
         Column(
@@ -457,6 +474,7 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
                 .readableWidth(),
         ) {
             val showError = state.lastRun?.failureReason != failedType
+            val covered = innerPadding.calculateBottomPadding()
             // The status is always first and always the same size, whatever it has to say: checking, a run under
             // way, an answer, or none. Nothing above it comes and goes, so nothing on the screen jumps. What the
             // automatic apply is waiting for comes in under it, opening the room it needs.
@@ -465,7 +483,7 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
                 // run is under way, and until the user has seen how it went, its steps take the surfaces' place.
                 OneUiSummary(state, actions)
                 Notices(state, actions.onOpenDeveloperOptions)
-                OneUiProgress(state, actions.onShowBehind)
+                OneUiProgress(state, follow, covered, actions.onShowBehind)
                 SectionLabel(R.string.home_section_runs)
                 Details(state, zone, actions, showError)
             } else {
@@ -474,7 +492,7 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
                 StatusGroup(state)
                 Notices(state, actions.onOpenDeveloperOptions)
                 Spacer(Modifier.height(GroupGap))
-                MaterialProgress(state, actions.onShowBehind)
+                MaterialProgress(state, follow, covered, actions.onShowBehind)
                 Spacer(Modifier.height(GroupGap))
                 Details(state, zone, actions, showError)
             }
@@ -891,6 +909,7 @@ private fun SideBySideHome(
     appBar: BurkanAppBar,
     scrollState: ScrollState,
     showError: Boolean,
+    follow: Boolean,
 ) {
     Row(
         modifier = Modifier
@@ -951,7 +970,7 @@ private fun SideBySideHome(
         ) {
             Notices(state, actions.onOpenDeveloperOptions)
             Spacer(Modifier.height(GroupGap))
-            MaterialProgress(state, actions.onShowBehind)
+            MaterialProgress(state, follow, covered = 0.dp, actions.onShowBehind)
             Spacer(Modifier.height(GroupGap))
             Details(state, zone, actions, showError)
         }
@@ -1413,7 +1432,7 @@ private const val STACK_ABOVE_FONT_SCALE = 1.15f
  * The two swap as one content giving way to another.
  */
 @Composable
-private fun MaterialProgress(state: HomeState, onShowBehind: () -> Unit) {
+private fun MaterialProgress(state: HomeState, follow: Boolean, covered: Dp, onShowBehind: () -> Unit) {
     val motion = burkanMotion
     AnimatedContent(
         targetState = state.runSteps.isNotEmpty(),
@@ -1423,7 +1442,7 @@ private fun MaterialProgress(state: HomeState, onShowBehind: () -> Unit) {
         },
         label = "surfaces or steps",
     ) { steps ->
-        if (steps) RunChecklist(state) else Surfaces(state, onShowBehind)
+        if (steps) RunChecklist(state, follow, covered) else Surfaces(state, onShowBehind)
     }
 }
 
@@ -1432,7 +1451,7 @@ private fun MaterialProgress(state: HomeState, onShowBehind: () -> Unit) {
  * One gives way to the other, with its label, and what is below follows the change in height.
  */
 @Composable
-private fun OneUiProgress(state: HomeState, onShowBehind: () -> Unit) {
+private fun OneUiProgress(state: HomeState, follow: Boolean, covered: Dp, onShowBehind: () -> Unit) {
     AnimatedContent(
         targetState = state.runSteps.isNotEmpty(),
         transitionSpec = {
@@ -1443,7 +1462,7 @@ private fun OneUiProgress(state: HomeState, onShowBehind: () -> Unit) {
     ) { steps ->
         Column {
             SectionLabel(if (steps) R.string.home_section_steps else R.string.home_section_surfaces)
-            if (steps) RunChecklist(state) else Surfaces(state, onShowBehind)
+            if (steps) RunChecklist(state, follow, covered) else Surfaces(state, onShowBehind)
         }
     }
 }
@@ -1454,11 +1473,14 @@ private const val SWAP_IN_MILLIS = 220
 /**
  * A run as a checklist, as One UI shows work under way: one row for each thing the run has done, in order, the last
  * of them turning until it is done too. When a run has failed, the step that failed says so: the one the log
- * records the failure against, or the last when it failed before or after its steps. A run that was cancelled is
- * ticked throughout, because what it had started it also finished or put back; the row under Runs says "Cancelled".
+ * records the failure against, or the last when it failed before or after its steps. A run that was cancelled has the
+ * step it was stopped at marked so, and what it finished or put back ticked.
+ *
+ * While [follow] says so, the step under way is kept in view, clear of the [covered] foot of the screen, where the
+ * buttons float over the list.
  */
 @Composable
-private fun RunChecklist(state: HomeState) {
+private fun RunChecklist(state: HomeState, follow: Boolean = false, covered: Dp = 0.dp) {
     // The steps are kept while the list gives way to the surfaces, so it does not empty before it has gone.
     var steps by remember { mutableStateOf(state.runSteps) }
     if (state.runSteps.isNotEmpty()) steps = state.runSteps
@@ -1472,6 +1494,7 @@ private fun RunChecklist(state: HomeState) {
     } else {
         -1
     }
+    val stoppedRow = steps.stoppedRow(finished)
     BurkanSegment(index = 0, count = 1) {
         Column(
             modifier = Modifier
@@ -1483,8 +1506,10 @@ private fun RunChecklist(state: HomeState) {
                 key(index) {
                     ChecklistRow(
                         phase = phase,
+                        modifier = Modifier.keptInView(follow && index == steps.lastIndex, covered),
                         mark = when {
                             index == failedRow -> StepMarks.Failed
+                            index == stoppedRow -> StepMarks.Stopped
                             index != steps.lastIndex -> StepMarks.Done
                             // Also for the moment between the run ending and its result arriving: no tick
                             // before it is known that the step earned one.
@@ -1498,19 +1523,57 @@ private fun RunChecklist(state: HomeState) {
     }
 }
 
+/**
+ * Scrolls what this is on into view when [keep] turns true and whenever it grows, with [covered] more under it: the
+ * part of the screen that something floats over.
+ */
+@Composable
+private fun Modifier.keptInView(keep: Boolean, covered: Dp): Modifier {
+    val requester = remember { BringIntoViewRequester() }
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    val coveredPx = with(LocalDensity.current) { covered.toPx() }
+    LaunchedEffect(keep, size, coveredPx) {
+        if (keep && size != IntSize.Zero) {
+            requester.bringIntoView(Rect(0f, 0f, size.width.toFloat(), size.height + coveredPx))
+        }
+    }
+    return bringIntoViewRequester(requester).onSizeChanged { size = it }
+}
+
+/**
+ * Whether the list should follow the run: from its start until the user scrolls for themself. When a run that was
+ * followed ends, the answer at the top comes back into view.
+ */
+@Composable
+private fun followsRun(running: Boolean, scroll: ScrollState): Boolean {
+    var follows by remember { mutableStateOf(false) }
+    LaunchedEffect(running) {
+        if (running) {
+            follows = true
+            scroll.interactionSource.interactions.first { it is DragInteraction.Start }
+            follows = false
+        } else if (follows) {
+            follows = false
+            scroll.animateScrollTo(0)
+        }
+    }
+    return follows
+}
+
 private enum class StepMarks(val label: Int) {
     Working(R.string.home_step_working),
     Done(R.string.home_step_done),
     Failed(R.string.home_step_failed),
+    Stopped(R.string.result_cancelled),
 }
 
 @Composable
-private fun ChecklistRow(phase: RunPhase, mark: StepMarks) {
+private fun ChecklistRow(phase: RunPhase, mark: StepMarks, modifier: Modifier = Modifier) {
     val motion = burkanMotion
     val doneTint = if (LocalAppStyle.current == AppStyle.OneUi) statusGreenText else burkanStatusColors.good
     val markLabel = stringResource(mark.label)
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .heightIn(min = CHECKLIST_ROW_HEIGHT)
             .padding(horizontal = 18.dp, vertical = 6.dp)
@@ -1550,10 +1613,19 @@ private fun ChecklistRow(phase: RunPhase, mark: StepMarks) {
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.error,
                 )
+
+                StepMarks.Stopped -> Icon(
+                    MaterialSymbols.Outlined.Block,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
 }
+
+/** Between a run's badge and its words: what Material's list items leave between the two. */
+private val RunBadgeGap = 12.dp
 
 private val CHECKLIST_ROW_HEIGHT = 56.dp
 
@@ -2356,7 +2428,8 @@ private fun LastRun(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            // As far from its badge as the rows under it are from theirs.
+            horizontalArrangement = Arrangement.spacedBy(RunBadgeGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             RunResultBadge(run.result)

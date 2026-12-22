@@ -97,22 +97,24 @@ Shizuku's row says that it has to be running before Burkan after every restart. 
 One step to a page, as Material's own setup flows go. A bar with the way back and a menu, one bar of progress under
 it (TalkBack reads "Step 3 of 5"), then the page: the step's mark, its heading and what to do, and its action docked
 at the foot, full width, or beside a second one: a text button at the start where it is only the way past
-(Battery's Skip), a tonal one sharing the width where both are real choices (the First apply's Later).
+(Battery's Skip, "Already on" for the two switches in Settings), a tonal one sharing the width where both are real choices (the
+First apply's Later).
 The same frame (`GettingStartedPage.kt`) holds the choice of connection.
 
 | Step | Action | Its check passes when |
 |---|---|---|
 | Notifications | Request `POST_NOTIFICATIONS`. Once Android stops asking, after two refusals, open the app's notification settings instead | Granted |
-| Developer options | Open About phone and explain how to unlock Developer options there (the Developer options screen cannot open while they are locked) | `development_settings_enabled` is 1 |
-| Wireless debugging | Open Developer options; ask the user to switch Wireless debugging on and tick "Always allow on this network" | `adb_wifi_enabled` is 1 |
+| Developer options | Open About phone and explain how to unlock Developer options there (the Developer options screen cannot open while they are locked) | `development_settings_enabled` is 1, or `adb_wifi_enabled` is, since the one needs the other. It can also be passed with "Already on": some Android 17 builds tell an app that both are 0 when they are 1 (device notes, section 15) |
+| Wireless debugging | Open Developer options; ask the user to switch Wireless debugging on and tick "Always allow on this network" | `adb_wifi_enabled` is 1. It can also be passed with "Already on", for the same reason, while the phone is on Wi-Fi |
 | Pair | On Android 17, ask for the nearby devices permission first if it is not held. Then start the pairing service and open Developer options. One instruction: tap "Pair device with pairing code", then type the code into Burkan's notification; the page then says it is waiting for the code, then pairing | Pairing succeeded |
 | Finishing setup | Automatic: a shell command, then the app grants itself `WRITE_SECURE_SETTINGS` over the connection if it does not hold it. It has no page of its own: pairing's page (or Shizuku's) goes on to say it is connecting, and offers Try again if that fails | The command returned and the permission is held |
 | Battery | Ask to be exempt from battery optimisation, with one sentence saying why | Exempt. It can also be skipped |
 
 - A step is looked at only once it is the current one. Nothing further down is checked, or done, ahead of time:
   Finishing setup connects and grants when the user reaches it.
-- What passes the check is detected, never self-declared. Once it passes, the page's mark turns into a tick with a
-  line saying what was found, and after a moment the next page slides in by itself: there is no Done to press.
+- What passes the check is detected, never self-declared, but for the "Already on" of the two switches in Settings.
+  Once it passes, the page's mark turns into a tick with a line saying what was found, and after a moment the next
+  page slides in by itself: there is no Done to press.
   The tick waits for the check: while the app works, as Finishing does, the mark stays the step's own, and a
   failure turns it to the error colours. Waiting on the user, as for the pairing code, shows a still icon; the
   loading indicator is kept for the app's own work.
@@ -222,7 +224,8 @@ The status, and the two actions. The two styles lay it out differently; what it 
   Material's split button: the main action, and beside it a menu holding Restart all apps, which opens its
   confirmation, and Back to OpenGL. When the status cannot be read the main action is Try again (or Allow). While a
   run is in progress the phone is swept by its line and the words say what the run is doing, the strip gives way to
-  the run's steps as a checklist, each ticked as it ends, the main action becomes Cancel, and the menu is
+  the run's steps as a checklist, each ticked as it ends (the one a cancelled run was stopped at is marked so) and
+  the one under way kept in view above the buttons until the user scrolls, the main action becomes Cancel, and the menu is
   unavailable. When the run has ended the main action is Done, filled, and the steps stay until it is pressed, which
   puts the strip back; when the run could not put the keyboard back it is Choose keyboard instead, and when it could
   not put back the accessibility services or the Edge panels it is Open settings, at Accessibility or Display.
@@ -318,7 +321,8 @@ Four groups: Applying, Connection, Appearance and About.
   Report a problem opens the browser on a new GitHub issue, started from the form in
   `.github/ISSUE_TEMPLATE/bug_report.yml`. Nothing is filled in for the user and nothing is sent by the app.
 - In Material a row's value is at its end; above a font scale of 1.15 it goes under the row's name instead, as One
-  UI always has it, so it is never cut short.
+  UI always has it, so it is never cut short. Connection's is under its name at any size: "Wireless debugging"
+  leaves the name too little room beside it.
 
 ### Log (`LogRoute`)
 
@@ -432,7 +436,9 @@ A flow is a function that returns the list of steps, and a runner that executes 
   `_adb-tls-pairing._tcp` on the local host, pairs with the code the user types, and reports the result in the
   notification and to the Setup screen.
 - **Connecting**: discover `_adb-tls-connect._tcp`, connect to `127.0.0.1` on that port, with the device's Wi-Fi
-  address as fallback. Retry discovery for up to 30 seconds after wireless debugging is switched on.
+  address as fallback. Retry discovery for up to 30 seconds after wireless debugging is switched on. A port that
+  refuses is looked up again each second, up to 12 times: for some seconds after the switch went off and on, Android
+  can answer with the old one.
 - **Local network access**: on Android 17, an app that targets it may look for services on the network only with
   `ACCESS_LOCAL_NETWORK`, a runtime permission in the Nearby devices group. Without it, the system answers a
   discovery with its own device picker, over whatever is on screen, and opening the picker closes Settings' pairing
@@ -444,7 +450,9 @@ A flow is a function that returns the list of steps, and a runner that executes 
   restarts: a process that dies while the switch is on leaves it to the next connection, which switches it off
   when it closes, rather than taking it for the user's. Read
   it back after two seconds: if it is 0 again, the system refused (no Wi-Fi, or network not trusted) and the
-  result is a specific error, not a retry loop. A run cancelled in those two seconds switches it off again.
+  result is a specific error, not a retry loop, unless adbd is found all the same: then it was on already and Android
+  hides that (device notes, section 15), so it is used and left on. A run cancelled in those two seconds switches it
+  off again.
   "On Wi-Fi" means connected to a Wi-Fi network, whether or not the phone reaches the internet through it: for a
   moment after Wi-Fi connects, and for as long as it has no internet behind it, that is still mobile data.
 - **One connection at a time**, owned by a single class, behind a mutex. A run holds it from start to finish.
