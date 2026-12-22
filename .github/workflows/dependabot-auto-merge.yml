@@ -1,0 +1,53 @@
+# Turns on auto-merge for Dependabot's minor and patch updates of the libraries and Gradle. GitHub then merges the
+# pull request once every check that main's ruleset requires has passed, and leaves it open when one fails.
+#
+# Merged by hand instead:
+# - A major update, or a group that holds one.
+# - The ADB client and its cryptography: the checks cannot connect to a phone.
+# - The actions: they run beside the release key, and this workflow's token may not merge a change to a workflow.
+#
+# A merge made with this token starts no workflow, so check.yml and release-please run again only at the next push to
+# main by a person. Nothing is lost: an update is not in the changelog, and a release runs the checks itself.
+name: Dependabot auto-merge
+
+on:
+  pull_request:
+    types: [opened, reopened]
+
+permissions: {}
+
+jobs:
+  auto-merge:
+    # Who opened the pull request, not who started the run.
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      # Both are needed to turn auto-merge on. Nothing from the pull request is checked out or run here.
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+        id: update
+
+      - name: Turn on auto-merge
+        if: >-
+          steps.update.outputs.package-ecosystem == 'gradle' &&
+          contains(fromJSON('["version-update:semver-minor", "version-update:semver-patch"]'), steps.update.outputs.update-type) &&
+          !contains(steps.update.outputs.dependency-names, 'com.github.MuntashirAkon') &&
+          !contains(steps.update.outputs.dependency-names, 'org.bouncycastle') &&
+          !contains(steps.update.outputs.dependency-names, 'org.conscrypt')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST: ${{ github.event.pull_request.html_url }}
+        run: |
+          # Without a required check, `gh pr merge --auto` merges at once, before anything has been tested.
+          required=$(
+            gh api "repos/$GITHUB_REPOSITORY/rules/branches/main" \
+              --jq 'any(.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[]; .context == "check")'
+          )
+          if [[ $required != true ]]; then
+            echo "::error title=Auto-merge::main does not require the check named \"check\", so this would merge untested."
+            exit 1
+          fi
+          gh pr merge --auto --merge "$PULL_REQUEST"
