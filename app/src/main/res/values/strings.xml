@@ -115,6 +115,7 @@
     <string name="style_one_ui">One UI</string>
     <string name="settings_theme">Dark theme</string>
     <string name="settings_pure_black">Pure black</string>
+    <string name="settings_pure_black_unavailable">Only in the dark theme</string>
     <string name="settings_seed_color">Color</string>
     <string name="settings_palette_style">Palette style</string>
     <string name="settings_palette_style_text">How the color is spread over the rest of the app.</string>

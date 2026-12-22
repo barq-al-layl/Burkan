@@ -407,17 +407,19 @@ private fun AppearanceItems(appearance: Appearance, actions: SettingsActions) {
             )
         }
     }
-    // In a light theme it is there but cannot be used.
+    // In a light theme it is there but cannot be used, and says why. Held as the buttons are: the line that says so
+    // moves the rows under it, which the old look must not show before the new one spreads.
+    val dark = heldUntilRevealed(appearance.themeMode.isDark())
     SwitchItem(
         index = 2,
         count = count,
         icon = MaterialSymbols.Outlined.Contrast,
         title = R.string.settings_pure_black,
-        text = null,
+        text = if (dark) null else R.string.settings_pure_black_unavailable,
         checked = appearance.pureBlack,
         onCheckedChange = actions.onPureBlack,
         changesLook = true,
-        enabled = appearance.themeMode.isDark(),
+        enabled = dark,
     )
     ChoiceItem(
         3,
