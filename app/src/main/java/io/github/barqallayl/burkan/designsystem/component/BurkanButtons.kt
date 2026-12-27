@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
+import io.github.barqallayl.burkan.designsystem.OneUiButtonBlue
 
 /**
  * The shapes of a button [height] tall. In the Material style a button is round at rest and squarer while it is
@@ -69,6 +70,14 @@ private val buttonPadding: PaddingValues
         ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight)
     }
 
+@Composable
+internal fun burkanButtonColors(): ButtonColors =
+    if (LocalAppStyle.current == AppStyle.OneUi) {
+        ButtonDefaults.buttonColors(containerColor = OneUiButtonBlue)
+    } else {
+        ButtonDefaults.buttonColors()
+    }
+
 /** A filled button of the ordinary size: the one thing to do next. */
 @Composable
 fun BurkanButton(
@@ -82,6 +91,7 @@ fun BurkanButton(
         shapes = burkanButtonShapes(),
         modifier = modifier,
         enabled = enabled,
+        colors = burkanButtonColors(),
         contentPadding = buttonPadding,
         content = content,
     )
@@ -108,5 +118,11 @@ fun BurkanTonalButton(
 /** A button with no container: the least of several things to do, and a dialog's answers. */
 @Composable
 fun BurkanTextButton(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
-    TextButton(onClick = onClick, shapes = burkanButtonShapes(), modifier = modifier, content = content)
+    TextButton(
+        onClick = onClick,
+        shapes = burkanButtonShapes(),
+        modifier = modifier,
+        colors = ButtonDefaults.textButtonColors(contentColor = accentTextColor),
+        content = content,
+    )
 }

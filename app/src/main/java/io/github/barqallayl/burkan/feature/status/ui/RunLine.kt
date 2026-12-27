@@ -1,17 +1,22 @@
 package io.github.barqallayl.burkan.feature.status.ui
 
+import io.github.barqallayl.burkan.core.model.type
 import io.github.barqallayl.burkan.feature.apply.data.ApplyRunState
 import io.github.barqallayl.burkan.feature.apply.data.BEFORE_THE_PLAN
 import io.github.barqallayl.burkan.feature.apply.data.RunPhase
 import io.github.barqallayl.burkan.feature.apply.data.count
 import io.github.barqallayl.burkan.feature.log.model.RunLogEntry
 import io.github.barqallayl.burkan.feature.log.model.RunResult
+import io.github.barqallayl.burkan.feature.log.ui.failureMessage
+import io.github.barqallayl.burkan.feature.log.ui.failureReason
 
 sealed interface RunLine {
     data class At(val step: Int, val total: Int?) : RunLine
 
     /** Gives no number: a step too quick to be reported has no row, so the rows can be fewer than the steps counted. */
     data object Done : RunLine
+
+    data object Postponed : RunLine
 
     data class FailedAt(val step: Int) : RunLine
 
@@ -26,8 +31,12 @@ val HomeState.runLine: RunLine?
         if (runSteps.isEmpty() || finishedRun == null) return null
         return when (finishedRun.result) {
             RunResult.Failed -> RunLine.FailedAt(runSteps.stepAt(runSteps.failedRow(finishedRun)))
-            RunResult.Cancelled -> RunLine.CancelledAt(runSteps.stoppedRow(finishedRun).takeIf { it >= 0 }?.let(runSteps::stepAt))
-            RunResult.Succeeded, RunResult.AlreadyApplied, RunResult.Postponed -> RunLine.Done
+            RunResult.Cancelled -> RunLine.CancelledAt(
+                runSteps.stoppedRow(finishedRun).takeIf { it >= 0 }
+                    ?.let(runSteps::stepAt)
+            )
+            RunResult.Postponed -> RunLine.Postponed
+            RunResult.Succeeded, RunResult.AlreadyApplied -> RunLine.Done
         }
     }
 
@@ -41,6 +50,16 @@ private fun List<RunPhase>.stepAt(row: Int): Int {
         RunPhase.Checking -> BEFORE_THE_PLAN + planned + 1
     }
 }
+
+/** The answer already explains a failed read. Only add a different failure beside the action. */
+internal val HomeState.runFailureMessage: Int?
+    get() = finishedRun?.failureMessage?.takeUnless {
+        finishedRun.failureReason == (status as? StatusState.Failed)?.error?.type()
+    }
+
+/** After Done the reason moves back to Last run, unless it still explains the current status. */
+internal val HomeState.showLastRunError: Boolean
+    get() = lastRun != finishedRun && lastRun?.failureReason != (status as? StatusState.Failed)?.error?.type()
 
 val HomeState.showsRun: Boolean
     get() = run is ApplyRunState.Running || runSteps.isNotEmpty()

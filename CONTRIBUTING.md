@@ -351,6 +351,10 @@ Metro, one graph:
   Material's medium size: give the button `heightIn(min = ActionHeight)`, `burkanButtonShapes(ActionHeight)` and
   the label `ButtonDefaults.textStyleFor(ActionHeight)`. The height is a least height, never a fixed one: at a
   large text size the label has to be able to grow. One filled button to a screen where that can be had.
+  Use `burkanButtonColors()` for a filled action and `accentTextColor` for accent text. In One UI the fill
+  is dark enough for white labels, and the text colour depends on the surface. Marks keep the original blue.
+  In `ActionPair`, put the main button first. When both labels do not fit side by side at their requested
+  size, the main action goes above the alternative. Sheet actions lose their optional icons first.
 - **A tooltip names what an icon alone does not, and says what a word of Android's means** (`BurkanTooltip`):
   every `BurkanIconButton` shows its label when touched and held, and Home's renderer cells say what part of the
   phone each is, in a bubble above the cell where the finger does not hide it. A tap shows it too wherever a tap

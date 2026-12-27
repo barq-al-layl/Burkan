@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,10 +28,14 @@ fun BurkanMessage(
     title: String,
     text: String,
     modifier: Modifier = Modifier,
+    fullScreen: Boolean = false,
     action: (@Composable () -> Unit)? = null,
 ) {
     Column(
-        modifier = modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 24.dp),
+        // List items already have a scrolling parent. Only standalone messages own a viewport.
+        modifier = modifier.fillMaxSize()
+            .then(if (fullScreen) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+            .padding(horizontal = 32.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

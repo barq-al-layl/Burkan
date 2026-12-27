@@ -83,7 +83,7 @@ fun BurkanSheetHeader(
 /**
  * The two buttons that end a sheet, side by side and equally wide: the way out, quiet, then the action, filled.
  * Either is left out when its label is null. Their icons go when a label has no room beside one, from both, and a
- * label too long even then takes a second line.
+ * pair that still needs more room stacks with the action first.
  */
 @Composable
 fun BurkanSheetActions(
@@ -98,63 +98,45 @@ fun BurkanSheetActions(
 ) {
     // One UI's dialogs end in flat text buttons, parted by a short line: no filled shapes on the card.
     if (LocalAppStyle.current == AppStyle.OneUi) {
-        Row(
-            modifier = modifier
-                .fillMaxWidth()
-                .height(SheetActionHeight),
-            verticalAlignment = Alignment.CenterVertically,
+        ActionPair(
+            modifier = modifier,
+            gap = 1.dp,
+            divider = { Box(Modifier.height(16.dp).background(MaterialTheme.colorScheme.outlineVariant)) },
         ) {
-            if (dismiss != null) {
-                TextButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.weight(1f),
-                ) { FlatLabel(dismiss) }
-            }
-            if (dismiss != null && confirm != null) {
-                Box(
-                    Modifier
-                        .width(1.dp)
-                        .height(16.dp)
-                        .background(MaterialTheme.colorScheme.outlineVariant),
-                )
-            }
+            val size = Modifier.heightIn(min = SheetActionHeight)
+            val colors = ButtonDefaults.textButtonColors(contentColor = accentTextColor)
             if (confirm != null) {
-                TextButton(
-                    onClick = onConfirm,
-                    enabled = confirmEnabled,
-                    modifier = Modifier.weight(1f),
-                ) {
+                TextButton(onClick = onConfirm, enabled = confirmEnabled, modifier = size, colors = colors) {
                     FlatLabel(confirm)
                 }
+            }
+            if (dismiss != null) {
+                TextButton(onClick = onDismiss, modifier = size, colors = colors) { FlatLabel(dismiss) }
             }
         }
         return
     }
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val iconsFit = actionIconsFit(listOfNotNull(dismiss, confirm), maxWidth)
-        Row(horizontalArrangement = Arrangement.spacedBy(ActionGap)) {
-            if (dismiss != null) {
-                FilledTonalButton(
-                    onClick = onDismiss,
-                    shapes = burkanButtonShapes(ActionHeight),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = ActionHeight),
-                    colors = burkanTonalButtonColors(),
-                ) {
-                    ActionLabel(dismiss, dismissIcon.takeIf { iconsFit })
-                }
-            }
+        ActionPair(gap = ActionGap) {
             if (confirm != null) {
                 Button(
                     onClick = onConfirm,
                     shapes = burkanButtonShapes(ActionHeight),
                     enabled = confirmEnabled,
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = ActionHeight),
+                    modifier = Modifier.heightIn(min = ActionHeight),
                 ) {
                     ActionLabel(confirm, confirmIcon.takeIf { iconsFit })
+                }
+            }
+            if (dismiss != null) {
+                FilledTonalButton(
+                    onClick = onDismiss,
+                    shapes = burkanButtonShapes(ActionHeight),
+                    modifier = Modifier.heightIn(min = ActionHeight),
+                    colors = burkanTonalButtonColors(),
+                ) {
+                    ActionLabel(dismiss, dismissIcon.takeIf { iconsFit })
                 }
             }
         }
@@ -176,7 +158,7 @@ private fun actionIconsFit(labels: List<String>, width: Dp): Boolean {
     val measurer = rememberTextMeasurer()
     val style = ButtonDefaults.textStyleFor(ActionHeight)
     val direction = LocalLayoutDirection.current
-    val content = ButtonDefaults.ContentPadding
+    val content = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight)
     val padding = content.calculateStartPadding(direction) + content.calculateEndPadding(direction)
     val icon = ButtonDefaults.iconSizeFor(ActionHeight) + ButtonDefaults.iconSpacingFor(ActionHeight)
     val room = (width - ActionGap * (labels.size - 1)) / labels.size.coerceAtLeast(1) - padding - icon
@@ -191,7 +173,7 @@ private val ActionGap = 12.dp
 
 @Composable
 private fun FlatLabel(text: String) {
-    Text(text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    Text(text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
 }
 
 /** One UI's flat buttons, which have no container to be a size. */

@@ -118,6 +118,7 @@ private fun LicenceContent(library: Library?, error: AppError?, onBack: () -> Un
                 title = stringResource(R.string.licences_failed_title),
                 text = stringResource(error.messageRes()),
                 modifier = Modifier.padding(innerPadding),
+                fullScreen = true,
             )
             else -> Box(Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
                 if (slow) BurkanLoadingIndicator()

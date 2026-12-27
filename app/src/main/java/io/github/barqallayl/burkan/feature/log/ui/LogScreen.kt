@@ -193,6 +193,7 @@ private fun LogContent(
                 title = stringResource(R.string.log_unreadable_title),
                 text = stringResource(R.string.log_unreadable_text),
                 modifier = Modifier.padding(innerPadding),
+                fullScreen = true,
             )
 
             runs.isEmpty() -> BurkanMessage(
@@ -200,6 +201,7 @@ private fun LogContent(
                 title = stringResource(R.string.log_empty_title),
                 text = stringResource(R.string.log_empty_text),
                 modifier = Modifier.padding(innerPadding),
+                fullScreen = true,
             )
 
             else -> {

@@ -26,9 +26,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -66,25 +64,16 @@ fun segmentedShape(index: Int, count: Int): Shape {
 
 private val OneUiCardShape = RoundedCornerShape(27.dp)
 
-private const val DARK_SURFACE_LUMINANCE = 0.5f
-
-/**
- * The accent as the colour of a line of text: a value written under its name, as One UI writes one. On a light
- * screen the accent itself is too pale for body text, so it is taken a shade darker there.
- */
+/** One UI's blue text on plain, raised and tinted surfaces. */
 val accentTextColor: Color
     @Composable
     @ReadOnlyComposable
-    get() {
-        val scheme = MaterialTheme.colorScheme
-        return if (scheme.surface.luminance() < DARK_SURFACE_LUMINANCE) {
-            scheme.primary
-        } else {
-            lerp(scheme.primary, Color.Black, ACCENT_TEXT_SHADE)
-        }
+    get() = if (LocalAppStyle.current == AppStyle.OneUi) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.primary
     }
 
-private const val ACCENT_TEXT_SHADE = 0.3f
 private val SquareCorners = RoundedCornerShape(0.dp)
 
 /** Whether what is drawn sits on a floating sheet. The sheet says so. */
@@ -184,7 +173,7 @@ val segmentContainerColor: Color
     get() = if (LocalAppStyle.current == AppStyle.OneUi) {
         // On a floating sheet, which is itself raised, a group is a shade lighter still.
         if (LocalOnSheet.current) {
-            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)
+            MaterialTheme.colorScheme.onSurface.copy(alpha = SHEET_GROUP_ALPHA)
                 .compositeOver(MaterialTheme.colorScheme.surfaceContainerHigh)
         } else {
             MaterialTheme.colorScheme.surfaceContainer
@@ -442,7 +431,8 @@ fun BurkanSectionTitle(text: String, modifier: Modifier = Modifier) {
 }
 
 /** Supporting text is the content colour, quieter: it follows whatever container the segment has. */
-private const val SUPPORTING_ALPHA = 0.74f
+internal const val SUPPORTING_ALPHA = 0.74f
+internal const val SHEET_GROUP_ALPHA = 0.07f
 
 /**
  * Gives a row's click the [label] TalkBack reads with it, as in "Double-tap to open in your browser". It carries only

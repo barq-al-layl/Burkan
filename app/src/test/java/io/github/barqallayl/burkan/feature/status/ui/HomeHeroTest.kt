@@ -132,6 +132,15 @@ class HomeHeroTest {
     }
 
     @Test
+    fun `a postponed run settles without closing the ring`() {
+        show(running(RunPhase.Step(StepKind.RestartKeyboard)))
+        state = ended(RunResult.Postponed)
+        val path = ringOver(150)
+        assertTrue(path.all { it < 0.7f })
+        assertNull(ring())
+    }
+
+    @Test
     fun `a run whose result never comes does not hold the ring for good`() {
         show(running(RunPhase.Checking))
 

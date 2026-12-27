@@ -85,7 +85,7 @@ fun BurkanTheme(
                     contrastLevel = contrast,
                     specVersion = ColorSpec.SpecVersion.SPEC_2026,
                 )
-                val colors = remember(accents, isDarkTheme) { accents.withOneUiSurfaces(isDarkTheme, BurkanBlue) }
+                val colors = remember(accents, isDarkTheme) { accents.withOneUiSurfaces(isDarkTheme) }
                 MaterialExpressiveTheme(
                     colorScheme = colors,
                     typography = OneUiTypography,
@@ -119,24 +119,23 @@ private fun rememberPhoneColorScheme(isDark: Boolean, pureBlack: Boolean): Color
     }
 }
 
-/**
- * One UI's surfaces and its single [accent] laid over a generated scheme, as of One UI 8.5: a light grey screen with white cards, or a
- * black screen with near-black cards, a lighter grey for what floats over them, and a hairline between rows.
- */
-private fun ColorScheme.withOneUiSurfaces(isDark: Boolean, accent: Color): ColorScheme {
+/** A separate fill for controls with white labels. Marks and switches keep the brighter blue. */
+internal val OneUiButtonBlue = Color(0xFF126EBE)
+
+internal fun ColorScheme.withOneUiSurfaces(isDark: Boolean): ColorScheme {
+    val accent = BurkanBlue
     val screen = if (isDark) Color(0xFF000000) else Color(0xFFF2F2F6)
     val card = if (isDark) Color(0xFF1A1A1C) else Color(0xFFFCFCFF)
     val raised = if (isDark) Color(0xFF2C2C2F) else Color(0xFFE8E8EE)
     val text = if (isDark) Color(0xFFFAFAFF) else Color(0xFF1B1B1F)
-    val quietText = if (isDark) Color(0xFF9C9CA3) else Color(0xFF6E6E76)
+    // These also sit on tinted chips and on the raised sheet, including its inset groups.
+    val quietText = if (isDark) Color(0xFFB0B0B8) else Color(0xFF595962)
+    val blueText = if (isDark) Color(0xFF85C3FF) else Color(0xFF07579B)
     return copy(
-        // One accent, the same in both themes, as Samsung's is: whatever is filled with the accent is this colour,
-        // and whatever is only marked with it is a tint of it. The generated scheme would give a pale primary in
-        // the dark theme and a deep one for its containers, which read as two or three different blues.
         primary = accent,
         onPrimary = Color.White,
         primaryContainer = accent.copy(alpha = if (isDark) 0.24f else 0.14f).compositeOver(card),
-        onPrimaryContainer = primary,
+        onPrimaryContainer = blueText,
         inversePrimary = accent,
         background = screen,
         onBackground = text,

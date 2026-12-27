@@ -45,6 +45,7 @@ import io.github.barqallayl.burkan.designsystem.component.FadeRise
 import io.github.barqallayl.burkan.designsystem.component.GroupGap
 import io.github.barqallayl.burkan.designsystem.component.NavigationButtonsGlass
 import io.github.barqallayl.burkan.designsystem.component.ScreenMargin
+import io.github.barqallayl.burkan.designsystem.component.burkanButtonColors
 import io.github.barqallayl.burkan.designsystem.component.burkanButtonShapes
 import io.github.barqallayl.burkan.designsystem.component.burkanTonalButtonColors
 import io.github.barqallayl.burkan.designsystem.component.footFade
@@ -102,6 +103,7 @@ fun CrashScreen(
                     val label = ButtonDefaults.textStyleFor(ActionHeight)
                     Button(
                         onClick = onShare,
+                        colors = burkanButtonColors(),
                         shapes = burkanButtonShapes(ActionHeight),
                         modifier = Modifier
                             .fillMaxWidth()

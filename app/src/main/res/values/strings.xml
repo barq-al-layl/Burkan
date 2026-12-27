@@ -291,6 +291,8 @@
     <!-- A run's steps in one line, before it is known how many there will be. -->
     <string name="home_run_step">Step %1$d</string>
     <string name="home_run_done">All steps done</string>
+    <string name="home_run_postponed">System UI will switch when you lock the phone</string>
+    <string name="home_run_failed_step">Failed at step %1$d · %2$s</string>
     <string name="home_run_failed_at">Failed at step %1$d</string>
     <string name="home_run_cancelled_at">Cancelled at step %1$d</string>
     <string name="step_restore_auto_rotation">Put back auto-rotation</string>

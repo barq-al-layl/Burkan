@@ -149,6 +149,7 @@ private fun LicencesContent(state: LicencesState, onBack: () -> Unit, onOpen: (S
                 title = stringResource(R.string.licences_failed_title),
                 text = stringResource(error.messageRes()),
                 modifier = Modifier.padding(innerPadding),
+                fullScreen = true,
             )
         } else if (libraries?.libraries?.isEmpty() == true) {
             BurkanMessage(
@@ -156,6 +157,7 @@ private fun LicencesContent(state: LicencesState, onBack: () -> Unit, onOpen: (S
                 title = stringResource(R.string.licences_empty_title),
                 text = stringResource(R.string.licences_empty_text),
                 modifier = Modifier.padding(innerPadding),
+                fullScreen = true,
             )
         } else {
             // While the list is read the screen is already laid out as it will be, in skeleton rows.

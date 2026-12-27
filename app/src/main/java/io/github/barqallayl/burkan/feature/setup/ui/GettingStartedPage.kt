@@ -60,12 +60,14 @@ import com.composables.icons.materialsymbols.outlined.Touch_app
 import io.github.barqallayl.burkan.R
 import io.github.barqallayl.burkan.designsystem.burkanMotion
 import io.github.barqallayl.burkan.designsystem.component.ActionHeight
+import io.github.barqallayl.burkan.designsystem.component.ActionPair
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegment
 import io.github.barqallayl.burkan.designsystem.component.BurkanTextButton
 import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
 import io.github.barqallayl.burkan.designsystem.component.GroupGap
 import io.github.barqallayl.burkan.designsystem.component.ScreenMargin
 import io.github.barqallayl.burkan.designsystem.component.SegmentedColumn
+import io.github.barqallayl.burkan.designsystem.component.burkanButtonColors
 import io.github.barqallayl.burkan.designsystem.component.burkanButtonShapes
 import io.github.barqallayl.burkan.designsystem.component.burkanTonalButtonColors
 import io.github.barqallayl.burkan.designsystem.component.readableWidth
@@ -213,41 +215,31 @@ internal fun PageDock(
             .heightIn(min = ActionHeight),
         label = "page actions",
     ) { (primaryLabel, secondaryLabel) ->
-        // Full width even with nothing in it, so a button fading away fades in place, not squeezed to nothing.
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        val style = ButtonDefaults.textStyleFor(ActionHeight)
+        val size = Modifier.heightIn(min = ActionHeight)
+        ActionPair(quietAlternative = secondaryQuiet) {
+            if (primaryLabel != null) {
+                Button(
+                    onClick = onPrimary,
+                    colors = burkanButtonColors(),
+                    shapes = burkanButtonShapes(ActionHeight),
+                    modifier = size,
+                ) {
+                    Text(primaryLabel, textAlign = TextAlign.Center, style = style)
+                }
+            }
             if (secondaryLabel != null && secondaryQuiet) {
-                BurkanTextButton(onClick = onSecondary, modifier = Modifier.heightIn(min = ActionHeight)) {
-                    Text(secondaryLabel, style = ButtonDefaults.textStyleFor(ActionHeight))
+                BurkanTextButton(onClick = onSecondary, modifier = size) {
+                    Text(secondaryLabel, style = style, textAlign = TextAlign.Center)
                 }
             } else if (secondaryLabel != null) {
                 FilledTonalButton(
                     onClick = onSecondary,
                     shapes = burkanButtonShapes(ActionHeight),
                     colors = burkanTonalButtonColors(),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = ActionHeight),
+                    modifier = size,
                 ) {
-                    Text(secondaryLabel, style = ButtonDefaults.textStyleFor(ActionHeight))
-                }
-            }
-            if (primaryLabel != null) {
-                Button(
-                    onClick = onPrimary,
-                    shapes = burkanButtonShapes(ActionHeight),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = ActionHeight),
-                ) {
-                    Text(
-                        primaryLabel,
-                        textAlign = TextAlign.Center,
-                        style = ButtonDefaults.textStyleFor(ActionHeight),
-                    )
+                    Text(secondaryLabel, style = style, textAlign = TextAlign.Center)
                 }
             }
         }

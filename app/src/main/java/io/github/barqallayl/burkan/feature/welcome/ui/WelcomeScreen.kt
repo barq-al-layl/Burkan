@@ -52,6 +52,7 @@ import io.github.barqallayl.burkan.designsystem.component.ActionHeight
 import io.github.barqallayl.burkan.designsystem.component.GroupGap
 import io.github.barqallayl.burkan.designsystem.component.PhoneRedraw
 import io.github.barqallayl.burkan.designsystem.component.ScreenMargin
+import io.github.barqallayl.burkan.designsystem.component.burkanButtonColors
 import io.github.barqallayl.burkan.designsystem.component.burkanButtonShapes
 import io.github.barqallayl.burkan.designsystem.component.readableWidth
 import io.github.barqallayl.burkan.designsystem.emphasis
@@ -96,6 +97,7 @@ private fun WelcomeContent(state: WelcomeState, onGetStarted: () -> Unit) {
             ) {
                 Button(
                     onClick = onGetStarted,
+                    colors = burkanButtonColors(),
                     shapes = burkanButtonShapes(ActionHeight),
                     modifier = Modifier
                         .fillMaxWidth()

@@ -50,7 +50,6 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -79,6 +78,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -109,6 +109,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -122,13 +123,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -158,6 +159,7 @@ import com.composables.icons.materialsymbols.outlined.Priority_high
 import com.composables.icons.materialsymbols.outlined.Question_mark
 import com.composables.icons.materialsymbols.outlined.Refresh
 import com.composables.icons.materialsymbols.outlined.Remove
+import com.composables.icons.materialsymbols.outlined.Schedule
 import com.composables.icons.materialsymbols.outlined.Settings
 import com.composables.icons.materialsymbols.outlined.Verified_user
 import com.composables.icons.materialsymbols.outlined.Warning
@@ -190,6 +192,7 @@ import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.designsystem.burkanMotion
 import io.github.barqallayl.burkan.designsystem.burkanStatusColors
 import io.github.barqallayl.burkan.designsystem.component.ActionHeight
+import io.github.barqallayl.burkan.designsystem.component.ActionPair
 import io.github.barqallayl.burkan.designsystem.component.BarSize
 import io.github.barqallayl.burkan.designsystem.component.BurkanAppBar
 import io.github.barqallayl.burkan.designsystem.component.BurkanBottomSheet
@@ -217,6 +220,7 @@ import io.github.barqallayl.burkan.designsystem.component.SegmentGap
 import io.github.barqallayl.burkan.designsystem.component.SegmentedColumn
 import io.github.barqallayl.burkan.designsystem.component.Tone
 import io.github.barqallayl.burkan.designsystem.component.accentTextColor
+import io.github.barqallayl.burkan.designsystem.component.burkanButtonColors
 import io.github.barqallayl.burkan.designsystem.component.burkanTonalButtonColors
 import io.github.barqallayl.burkan.designsystem.component.footFade
 import io.github.barqallayl.burkan.designsystem.component.glassSource
@@ -252,18 +256,17 @@ import io.github.barqallayl.burkan.feature.log.model.RunResult
 import io.github.barqallayl.burkan.feature.log.ui.RunResultBadge
 import io.github.barqallayl.burkan.feature.log.ui.RunSummary
 import io.github.barqallayl.burkan.feature.log.ui.failureMessage
-import io.github.barqallayl.burkan.feature.log.ui.failureReason
 import io.github.barqallayl.burkan.feature.log.ui.runningLabel
 import io.github.barqallayl.burkan.feature.status.model.BehindApp
 import io.github.barqallayl.burkan.feature.status.model.Headline
-import java.time.ZoneId
-import java.time.ZoneOffset
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
+import java.time.ZoneId
+import java.time.ZoneOffset
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 @Composable
 fun HomeScreen() {
@@ -395,10 +398,12 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
     // In a wide window, or one too short for the answer and the lists one above the other, Material sets them side by
     // side, the actions under the answer.
     val sideBySide = !oneUi && sideBySideWindow()
+    // The run can move between panes on resize. Its expansion belongs to Home, above that choice.
+    val expansion = rememberSaveable(state.runSteps.isNotEmpty()) { mutableStateOf<Boolean?>(null) }
     val behind = state.behind
     val newApps = (state.status as? StatusState.Loaded)?.status?.newApps
     val showingBehind = state.isShowingBehind && !behind.isNullOrEmpty() && newApps != null
-    val follow = followsRun(state.run is ApplyRunState.Running, scrollState, fromTheTop = !oneUi)
+    val follow = followsRun(state, scrollState, fromTheTop = !oneUi)
     val snackbars = remember { SnackbarHostState() }
     KeptSnackbar(state.justKept, snackbars, actions)
     Scaffold(
@@ -451,8 +456,7 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
             }
         },
     ) { innerPadding ->
-        // The status card already gives this reason when it is why the status cannot be read either.
-        val failedType = (state.status as? StatusState.Failed)?.error?.type()
+        val showError = state.showLastRunError
         if (sideBySide) {
             SideBySideHome(
                 state,
@@ -461,8 +465,9 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
                 innerPadding,
                 appBar,
                 scrollState,
-                showError = state.lastRun?.failureReason != failedType,
+                showError = showError,
                 follow = follow,
+                expansion = expansion,
             )
             return@Scaffold
         }
@@ -481,7 +486,6 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
                 .padding(bottom = innerPadding.calculateBottomPadding())
                 .readableWidth(),
         ) {
-            val showError = state.lastRun?.failureReason != failedType
             val covered = innerPadding.calculateBottomPadding()
             // The status is always first and always the same size, whatever it has to say: checking, a run under
             // way, an answer, or none. Nothing above it comes and goes, so nothing on the screen jumps. What the
@@ -489,7 +493,7 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
             if (oneUi) {
                 // One UI's own arrangement: a summary card that carries the action, then labelled lists. While a
                 // run is under way, and until the user has seen how it went, its steps take the surfaces' place.
-                OneUiSummary(state, actions)
+                OneUiSummary(state, actions, follow, covered)
                 Notices(state, actions.onOpenDeveloperOptions)
                 OneUiProgress(state, follow, covered, actions.onShowBehind)
                 SectionLabel(R.string.home_section_runs)
@@ -497,10 +501,13 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
             } else {
                 // Material's arrangement: the answer, then lists. The surfaces are a list like any other, read
                 // down one edge, and what can be done about them closes the screen.
-                StatusGroup(state)
+                val short = with(LocalDensity.current) {
+                    LocalWindowInfo.current.containerSize.height.toDp() < SIDE_BY_SIDE_HEIGHT
+                }
+                StatusGroup(state, compact = short)
                 Notices(state, actions.onOpenDeveloperOptions)
                 Spacer(Modifier.height(GroupGap))
-                MaterialProgress(state, follow, covered, actions.onShowBehind)
+                MaterialProgress(state, follow, covered, actions.onShowBehind, expansion)
                 Spacer(Modifier.height(GroupGap))
                 Details(state, zone, actions, showError)
             }
@@ -810,12 +817,6 @@ private fun StatusGroup(state: HomeState, compact: Boolean = false) {
                 statusTitle(state),
                 style = MaterialTheme.typography.headlineMediumEmphasized,
                 textAlign = TextAlign.Center,
-                maxLines = 2,
-                // A longer answer is set smaller before it takes a second line.
-                autoSize = TextAutoSize.StepBased(
-                    minFontSize = MaterialTheme.typography.headlineSmall.fontSize,
-                    maxFontSize = MaterialTheme.typography.headlineMediumEmphasized.fontSize,
-                ),
                 modifier = Modifier.padding(top = 12.dp, start = 8.dp, end = 8.dp),
             )
             // Always two lines' room, used or not, so a longer or shorter sentence does not move what is under it.
@@ -875,7 +876,11 @@ private fun statusNote(state: HomeState): String {
 @Composable
 private fun sideBySideWindow(): Boolean {
     val size = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.toSize().toDpSize() }
-    return size.width >= SIDE_BY_SIDE_WIDTH || size.height < SIDE_BY_SIDE_HEIGHT
+    val bars = WindowInsets.safeDrawing
+    val direction = LocalLayoutDirection.current
+    val inset = with(LocalDensity.current) { (bars.getLeft(this, direction) + bars.getRight(this, direction)).toDp() }
+    val available = size.width - inset - (ScreenMargin + GroupGap) * 2
+    return useHomePanes(size.width, size.height, available)
 }
 
 /**
@@ -893,6 +898,7 @@ private fun SideBySideHome(
     scrollState: ScrollState,
     showError: Boolean,
     follow: Boolean,
+    expansion: MutableState<Boolean?>,
 ) {
     Row(
         modifier = Modifier
@@ -953,14 +959,18 @@ private fun SideBySideHome(
         ) {
             Notices(state, actions.onOpenDeveloperOptions)
             Spacer(Modifier.height(GroupGap))
-            MaterialProgress(state, follow, covered = 0.dp, actions.onShowBehind)
+            MaterialProgress(state, follow, covered = 0.dp, actions.onShowBehind, expansion)
             Spacer(Modifier.height(GroupGap))
             Details(state, zone, actions, showError)
         }
     }
 }
 
-/** From this width a window is no longer compact, Material's breakpoint, and Home sets its panes side by side. */
+/** Keep enough room for the compact picture and the split action in each half of a short window. */
+internal fun useHomePanes(width: Dp, height: Dp, available: Dp): Boolean =
+    available >= 256.dp * 2 && (width >= SIDE_BY_SIDE_WIDTH || height < SIDE_BY_SIDE_HEIGHT)
+
+/** Material's medium width. */
 private val SIDE_BY_SIDE_WIDTH = 600.dp
 
 /** Below this height a window is compact, as a phone held sideways is. */
@@ -1047,7 +1057,8 @@ private fun HomeActionButton(state: HomeState, actions: HomeActions) {
                                 is MainAction.OpenSetting -> stringResource(R.string.home_open_setting)
                             },
                             style = actionStyle,
-                            maxLines = 1,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(vertical = 6.dp),
                         )
                     }
                 }
@@ -1056,7 +1067,7 @@ private fun HomeActionButton(state: HomeState, actions: HomeActions) {
         trailingButton = {
             val label = stringResource(R.string.home_more_actions)
             val trailingShapes = SplitButtonDefaults.trailingButtonShapesFor(ActionHeight)
-            Box {
+            Box(propagateMinConstraints = true) {
                 BurkanTooltip(label) {
                     SplitButtonDefaults.TrailingButton(
                         checked = menuOpen,
@@ -1066,7 +1077,8 @@ private fun HomeActionButton(state: HomeState, actions: HomeActions) {
                         colors = colors,
                         contentPadding = SplitButtonDefaults.trailingButtonContentPaddingFor(ActionHeight),
                         modifier = Modifier
-                            .heightIn(min = ActionHeight)
+                            // The split layout measures the taller half. Carry its height through the tooltip.
+                            .fillMaxHeight()
                             .opaqueWhileDisabled(opens, trailingShapes.shape)
                             .semantics { contentDescription = label },
                     ) {
@@ -1159,7 +1171,7 @@ private fun SectionLabel(text: Int) {
  * screen back. A glow of the state's colour spreads from under the card.
  */
 @Composable
-private fun OneUiSummary(state: HomeState, actions: HomeActions) {
+private fun OneUiSummary(state: HomeState, actions: HomeActions, follow: Boolean, covered: Dp) {
     val headline = state.headline
     val run = state.run as? ApplyRunState.Running
     val tone = if (run != null) Tone.Neutral else headline?.tone ?: Tone.Neutral
@@ -1220,17 +1232,14 @@ private fun OneUiSummary(state: HomeState, actions: HomeActions) {
                     modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    // One line always: a longer answer is set smaller, so the card never grows a line.
                     Text(
                         statusTitle(state),
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        autoSize = TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = 28.sp),
                         // The answer in its tone's colour, as One UI writes the title of a card that reports a state.
                         color = when {
-                            run != null -> accent
+                            run != null -> accentTextColor
                             tone == Tone.Good -> statusGreenText
                             tone == Tone.HeldUp -> burkanStatusColors.heldUp
                             tone == Tone.Bad -> MaterialTheme.colorScheme.error
@@ -1247,6 +1256,17 @@ private fun OneUiSummary(state: HomeState, actions: HomeActions) {
                         modifier = Modifier.padding(top = 6.dp),
                     )
                 }
+                when (state.runLine) {
+                    is RunLine.FailedAt -> RunFailureReason(state)
+                    is RunLine.CancelledAt -> Text(
+                        stringResource(R.string.result_cancelled),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    RunLine.Postponed -> if (headline != Headline.WaitingForLock) {
+                        Text(stringResource(R.string.home_run_postponed), textAlign = TextAlign.Center)
+                    }
+                    else -> Unit
+                }
                 SummaryAction(
                     action = when (state.mainAction) {
                         MainAction.Cancel -> SummaryActions.Cancel
@@ -1258,7 +1278,9 @@ private fun OneUiSummary(state: HomeState, actions: HomeActions) {
                     },
                     state = state,
                     actions = actions,
-                    modifier = Modifier.padding(top = 16.dp),
+                    modifier = Modifier
+                        .keptInView(follow && state.runLine is RunLine.FailedAt, covered)
+                        .padding(top = 16.dp),
                 )
             }
         }
@@ -1293,7 +1315,7 @@ private fun SummaryAction(
     modifier: Modifier = Modifier,
 ) {
     val shape = Modifier
-        .height(SUMMARY_ACTION_HEIGHT)
+        .heightIn(min = SUMMARY_ACTION_HEIGHT)
         .widthIn(min = SUMMARY_ACTION_MIN_WIDTH)
     val style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
     AnimatedContent(
@@ -1305,37 +1327,45 @@ private fun SummaryAction(
     ) { shown ->
         // A button on its way out no longer does anything: a second tap must not land on the one replacing it.
         val live = shown == action
+        val filled = burkanButtonColors()
         val grey = ButtonDefaults.filledTonalButtonColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
             contentColor = MaterialTheme.colorScheme.onSurface,
         )
         when (shown) {
-            SummaryActions.Done -> Button(onClick = { if (live) actions.onDismissRun() }, modifier = shape) {
+            SummaryActions.Done -> Button(
+                onClick = { if (live) actions.onDismissRun() },
+                modifier = shape,
+                colors = filled
+            ) {
                 Text(stringResource(R.string.home_done), style = style)
             }
 
             // In place of Done, as Choose keyboard is: the setting is the one thing left to look at.
             SummaryActions.OpenSetting -> Button(
+                colors = filled,
                 onClick = {
                     val open = state.mainAction as? MainAction.OpenSetting
                     if (live && open != null) actions.onOpenSetting(open.setting)
                 },
                 modifier = shape,
             ) {
-                Text(stringResource(R.string.home_open_setting), style = style)
+                Text(stringResource(R.string.home_open_setting), style = style, textAlign = TextAlign.Center)
             }
 
             // In place of Done: choosing it is the one thing left to do, and puts the run away as Done would.
             SummaryActions.ChooseKeyboard -> Button(
+                colors = filled,
                 onClick = { if (live) actions.onChooseKeyboard() },
                 modifier = shape,
             ) {
-                Text(stringResource(R.string.home_choose_keyboard), style = style)
+                Text(stringResource(R.string.home_choose_keyboard), style = style, textAlign = TextAlign.Center)
             }
 
             SummaryActions.Retry -> {
                 val failed = state.status as? StatusState.Failed
                 Button(
+                    colors = filled,
                     onClick = { if (live) actions.onRetry() },
                     enabled = !state.isRefreshing,
                     modifier = shape,
@@ -1359,45 +1389,30 @@ private fun SummaryAction(
             SummaryActions.Apply -> {
                 val main = state.mainAction
                 val behind = main as? MainAction.RestartBehind
-                val buttons = listOf(
-                    Triple(
-                        if (behind != null) {
-                            pluralStringResource(R.plurals.home_restart_behind, behind.count, behind.count)
-                        } else {
-                            stringResource(R.string.home_apply_now)
-                        },
-                        if (behind != null) actions.onShowBehind else actions.onApplyNow,
-                        // In the accent when there is something to do; grey, like the button beside it, when not.
-                        main != MainAction.ApplyQuietly,
-                    ),
-                    Triple(stringResource(R.string.home_restart_all), actions.onRestartAll, false),
-                )
-                val button: @Composable (Triple<String, () -> Unit, Boolean>, Modifier) -> Unit = { spec, size ->
-                    val (label, onClick, accent) = spec
-                    Button(
-                        onClick = { if (live) onClick() },
-                        modifier = size.heightIn(min = SUMMARY_ACTION_HEIGHT),
-                        colors = if (accent) ButtonDefaults.buttonColors() else grey,
-                        contentPadding = PaddingValues(horizontal = 12.dp),
-                    ) {
-                        // One line: the label is set a little smaller before it is ever cut.
-                        Text(
-                            label,
-                            style = style,
-                            maxLines = 1,
-                            autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = style.fontSize),
-                        )
-                    }
-                }
-                // Side by side while the labels fit at the size the user reads at. With larger text they would
-                // only fit by being set smaller, which is the opposite of what was asked for: each gets a row.
-                if (LocalDensity.current.fontScale > STACK_ABOVE_FONT_SCALE) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        buttons.forEach { button(it, Modifier.fillMaxWidth()) }
-                    }
+                val label = if (behind != null) {
+                    pluralStringResource(R.plurals.home_restart_behind, behind.count, behind.count)
                 } else {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        buttons.forEach { button(it, Modifier.weight(1f)) }
+                    stringResource(R.string.home_apply_now)
+                }
+                val apply = if (behind != null) actions.onShowBehind else actions.onApplyNow
+                val size = Modifier.heightIn(min = SUMMARY_ACTION_HEIGHT)
+                val padding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                ActionPair(gap = 8.dp, primaryAtStart = true) {
+                    Button(
+                        onClick = { if (live) apply() },
+                        modifier = size,
+                        colors = if (main == MainAction.ApplyQuietly) grey else filled,
+                        contentPadding = padding,
+                    ) {
+                        Text(label, style = style, textAlign = TextAlign.Center)
+                    }
+                    Button(
+                        onClick = { if (live) actions.onRestartAll() },
+                        modifier = size,
+                        colors = grey,
+                        contentPadding = padding,
+                    ) {
+                        Text(stringResource(R.string.home_restart_all), style = style, textAlign = TextAlign.Center)
                     }
                 }
             }
@@ -1407,7 +1422,6 @@ private fun SummaryAction(
 
 private val SUMMARY_ACTION_HEIGHT = 52.dp
 private val SUMMARY_ACTION_MIN_WIDTH = 160.dp
-private const val STACK_ABOVE_FONT_SCALE = 1.15f
 
 /**
  * Material's middle of Home: what the phone is made of, as one strip of its four parts and a row for its open apps,
@@ -1415,7 +1429,13 @@ private const val STACK_ABOVE_FONT_SCALE = 1.15f
  * The two swap as one content giving way to another.
  */
 @Composable
-private fun MaterialProgress(state: HomeState, follow: Boolean, covered: Dp, onShowBehind: () -> Unit) {
+private fun MaterialProgress(
+    state: HomeState,
+    follow: Boolean,
+    covered: Dp,
+    onShowBehind: () -> Unit,
+    expansion: MutableState<Boolean?>,
+) {
     val motion = burkanMotion
     AnimatedContent(
         targetState = state.runSteps.isNotEmpty(),
@@ -1425,25 +1445,26 @@ private fun MaterialProgress(state: HomeState, follow: Boolean, covered: Dp, onS
         },
         label = "surfaces or steps",
     ) { steps ->
-        if (steps) FoldedRun(state, follow, covered) else Surfaces(state, onShowBehind)
+        if (steps) FoldedRun(state, follow, covered, expansion) else Surfaces(state, onShowBehind)
     }
 }
 
 /** A run's steps in the Material style, folded to one line so that the picture and the answer above keep the screen. */
 @Composable
-private fun FoldedRun(state: HomeState, follow: Boolean, covered: Dp) {
+private fun FoldedRun(state: HomeState, follow: Boolean, covered: Dp, expansion: MutableState<Boolean?>) {
     val motion = burkanMotion
     // Kept over the moment between a run's end and its result, and while the line gives way to the surfaces.
     var line by remember { mutableStateOf(state.runLine) }
     state.runLine?.let { line = it }
     var phase by remember { mutableStateOf(state.runSteps.lastOrNull()) }
     state.runSteps.lastOrNull()?.let { phase = it }
-    var chosen by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    var chosen by expansion
     val open = chosen ?: (line is RunLine.FailedAt)
     BurkanSegment(index = 0, count = 1, onClick = { chosen = !open }) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .keptInView(follow && line is RunLine.FailedAt, covered)
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(RunBadgeGap),
             verticalAlignment = Alignment.CenterVertically,
@@ -1455,7 +1476,8 @@ private fun FoldedRun(state: HomeState, follow: Boolean, covered: Dp) {
                 label = "run mark",
             ) { (icon, tone) -> BurkanIconBadge(icon, tone = tone) }
             Column(modifier = Modifier.weight(1f)) {
-                Text(line.text(), style = MaterialTheme.typography.titleMedium)
+                Text(line.text(state), style = MaterialTheme.typography.titleMedium)
+                if (line is RunLine.FailedAt) RunFailureReason(state)
                 (phase as? RunPhase.Step)?.progress?.takeIf { line is RunLine.At }?.let { progress ->
                     Text(
                         stringResource(R.string.home_step_progress, progress.done, progress.total),
@@ -1479,7 +1501,20 @@ private fun FoldedRun(state: HomeState, follow: Boolean, covered: Dp) {
 }
 
 @Composable
-private fun RunLine?.text(): String = when (this) {
+private fun RunFailureReason(state: HomeState) {
+    state.runFailureMessage?.let {
+        Text(
+            text = stringResource(it),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+            textAlign = if (LocalAppStyle.current == AppStyle.OneUi) TextAlign.Center else TextAlign.Start,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+    }
+}
+
+@Composable
+private fun RunLine?.text(state: HomeState): String = when (this) {
     null -> ""
     is RunLine.At -> if (total == null) {
         stringResource(R.string.home_run_step, step)
@@ -1488,7 +1523,14 @@ private fun RunLine?.text(): String = when (this) {
     }
 
     RunLine.Done -> stringResource(R.string.home_run_done)
-    is RunLine.FailedAt -> stringResource(R.string.home_run_failed_at, step)
+    RunLine.Postponed -> stringResource(
+        if (state.headline == Headline.WaitingForLock) R.string.result_postponed else R.string.home_run_postponed,
+    )
+    is RunLine.FailedAt -> {
+        val operation = state.finishedRun?.steps?.firstOrNull { it.error != null }?.kind
+        if (operation == null) stringResource(R.string.home_run_failed_at, step)
+        else stringResource(R.string.home_run_failed_step, step, operation.label().text())
+    }
     is RunLine.CancelledAt -> if (step == null) {
         stringResource(R.string.result_cancelled)
     } else {
@@ -1498,6 +1540,7 @@ private fun RunLine?.text(): String = when (this) {
 
 private fun RunLine?.mark(phase: RunPhase?): Pair<ImageVector, Tone> = when (this) {
     RunLine.Done -> MaterialSymbols.Outlined.Check to Tone.Good
+    RunLine.Postponed -> MaterialSymbols.Outlined.Schedule to Tone.HeldUp
     is RunLine.FailedAt -> MaterialSymbols.Outlined.Warning to Tone.Bad
     is RunLine.CancelledAt -> MaterialSymbols.Outlined.Block to Tone.Neutral
     is RunLine.At, null -> (phase ?: RunPhase.Connecting).icon to Tone.Neutral
@@ -1560,7 +1603,7 @@ private fun ChecklistRows(state: HomeState, follow: Boolean, covered: Dp) {
             key(index) {
                 ChecklistRow(
                     phase = phase,
-                    modifier = Modifier.keptInView(follow && index == steps.lastIndex, covered),
+                    modifier = Modifier.keptInView(follow && running && index == steps.lastIndex, covered),
                     mark = when {
                         index == failedRow -> StepMarks.Failed
                         index == stoppedRow -> StepMarks.Stopped
@@ -1594,25 +1637,31 @@ private fun Modifier.keptInView(keep: Boolean, covered: Dp): Modifier {
 }
 
 /**
- * Whether the list should follow the run: from its start until the user scrolls for themself. When a run that was
- * followed ends, the answer at the top comes back into view; with [fromTheTop] it does as the run starts too, for a
- * style that shows the run there.
+ * Follow the current step until the user drags. On failure the header or recovery action brings itself into
+ * view instead of scrolling past the reason to the picture. A late result still respects a manual scroll.
  */
 @Composable
-private fun followsRun(running: Boolean, scroll: ScrollState, fromTheTop: Boolean): Boolean {
-    var follows by remember { mutableStateOf(false) }
-    LaunchedEffect(running) {
-        if (running) {
-            if (fromTheTop) scroll.animateScrollTo(0)
-            follows = true
+private fun followsRun(state: HomeState, scroll: ScrollState, fromTheTop: Boolean): Boolean {
+    val running = state.run is ApplyRunState.Running
+    val failed = state.runLine is RunLine.FailedAt
+    var following by remember { mutableStateOf(false) }
+    var dragged by rememberSaveable(state.showsRun) { mutableStateOf(false) }
+    LaunchedEffect(scroll, state.showsRun) {
+        if (state.showsRun) {
             scroll.interactionSource.interactions.first { it is DragInteraction.Start }
-            follows = false
-        } else if (follows) {
-            follows = false
-            scroll.animateScrollTo(0)
+            dragged = true
         }
     }
-    return follows
+    LaunchedEffect(running, failed, dragged) {
+        if (!dragged && running) {
+            if (fromTheTop) scroll.animateScrollTo(0)
+            following = true
+        } else if (following) {
+            following = false
+            if (!dragged && !failed) scroll.animateScrollTo(0)
+        }
+    }
+    return !dragged && (following || failed)
 }
 
 private enum class StepMarks(val label: Int) {
@@ -1823,54 +1872,7 @@ private fun Surfaces(state: HomeState, onShowBehind: () -> Unit) {
     }
     if (LocalAppStyle.current != AppStyle.OneUi) {
         SegmentedColumn(modifier = Modifier.alpha(if (running) STALE_ALPHA else 1f)) {
-            // The four surfaces are segments of the group side by side, all as tall as the tallest, above the open
-            // apps, which close the group.
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(SegmentGap),
-            ) {
-                val cell = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                SurfaceCell(
-                    MaterialSymbols.Outlined.Apps,
-                    R.string.home_row_new_apps,
-                    R.string.home_row_new_apps_hint,
-                    0,
-                    renderers?.newApps,
-                    pending,
-                    cell,
-                )
-                SurfaceCell(
-                    MaterialSymbols.Outlined.Layers,
-                    R.string.home_row_system_ui,
-                    R.string.home_row_system_ui_hint,
-                    1,
-                    renderers?.systemUi,
-                    pending,
-                    cell,
-                )
-                SurfaceCell(
-                    MaterialSymbols.Outlined.Home,
-                    R.string.home_row_launcher,
-                    R.string.home_row_launcher_hint,
-                    2,
-                    renderers?.launcher,
-                    pending,
-                    cell,
-                )
-                SurfaceCell(
-                    MaterialSymbols.Outlined.Keyboard,
-                    R.string.home_row_keyboard,
-                    R.string.home_row_keyboard_hint,
-                    3,
-                    renderers?.keyboard,
-                    pending,
-                    cell,
-                )
-            }
+            SurfaceGrid(renderers.takeUnless { running }, pending)
             OpenAppsRow(
                 1,
                 2,
@@ -1930,28 +1932,79 @@ private fun surfaceMark(shown: Renderer?, pending: Pending): SurfaceMark = when 
     null -> pending.mark
 }
 
-/**
- * A surface as a cell of Material's strip, a segment of the group at [position] from the start: its icon on a
- * badge in the colour of what it draws with, and under it its name and the renderer in words, set close as one pair,
- * so the state is said in words as well as colour, as Material says a value. With no [renderer] to show, the cell
- * says what [pending] says on a quiet badge. TalkBack reads the cell as one: the name, then the renderer, and offers
- * a double tap to say what the surface is.
- *
- * Touched and held, the cell says in a bubble above it what part of the phone it is, in [hint]: "System UI" and
- * "Launcher" are Android's words, not everyone's.
- */
+private data class SurfaceReading(val icon: ImageVector, val name: Int, val hint: Int, val renderer: Renderer?)
+
+internal fun surfaceColumns(width: Int, gap: Int, cell: Int): Int = when {
+    STRIP_CELLS * cell + (STRIP_CELLS - 1) * gap <= width -> STRIP_CELLS
+    2 * cell + gap <= width -> 2
+    else -> 1
+}
+
+/** Keep each name and value together, at the size requested, above the full-width Open apps row. */
+@Composable
+private fun SurfaceGrid(renderers: RendererStatus?, pending: Pending) {
+    val readings = listOf(
+        SurfaceReading(
+            MaterialSymbols.Outlined.Apps, R.string.home_row_new_apps,
+            R.string.home_row_new_apps_hint, renderers?.newApps,
+        ),
+        SurfaceReading(
+            MaterialSymbols.Outlined.Layers, R.string.home_row_system_ui,
+            R.string.home_row_system_ui_hint, renderers?.systemUi,
+        ),
+        SurfaceReading(
+            MaterialSymbols.Outlined.Home, R.string.home_row_launcher,
+            R.string.home_row_launcher_hint, renderers?.launcher,
+        ),
+        SurfaceReading(
+            MaterialSymbols.Outlined.Keyboard, R.string.home_row_keyboard,
+            R.string.home_row_keyboard_hint, renderers?.keyboard,
+        ),
+    )
+    val measurer = rememberTextMeasurer()
+    val type = MaterialTheme.typography
+    val gap = SegmentGap
+    val names = readings.map { stringResource(it.name) }
+    val values = readings.map { stringResource(it.renderer?.nameRes ?: pending.value) }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = with(LocalDensity.current) {
+            val name = names.maxOf { measurer.measure(it, type.labelLarge, softWrap = false).size.width }
+            val value = values.maxOf { measurer.measure(it, type.labelMedium, softWrap = false).size.width }
+            val cell = maxOf(name, value, 40.dp.roundToPx()) + 2 * CellInset.roundToPx()
+            surfaceColumns(constraints.maxWidth, gap.roundToPx(), cell)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+            repeat(STRIP_CELLS / columns) { row ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(gap),
+                ) {
+                    repeat(columns) { column ->
+                        val index = row * columns + column
+                        SurfaceCell(
+                            readings[index], names[index], values[index], index, columns,
+                            Modifier.weight(1f).fillMaxHeight(),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private val CellInset = 8.dp
+
+/** A tap and a long press both explain the surface, even when it has a whole row. */
 @Composable
 private fun SurfaceCell(
-    icon: ImageVector,
-    label: Int,
-    hint: Int,
+    reading: SurfaceReading,
+    name: String,
+    value: String,
     position: Int,
-    renderer: Renderer?,
-    pending: Pending,
+    columns: Int,
     modifier: Modifier,
 ) {
-    val shown = renderer.takeUnless { pending == Pending.Changing }
-    val tone = when (shown) {
+    val tone = when (reading.renderer) {
         Renderer.Vulkan -> Tone.Good
         // Not a fault: it is how every restart leaves things, and what wants attention.
         Renderer.OpenGL -> Tone.HeldUp
@@ -1961,7 +2014,7 @@ private fun SurfaceCell(
     // until the next touch elsewhere: a sentence is read slower than the moment a tooltip usually lasts.
     val bubble = rememberTooltipState(isPersistent = true)
     val scope = rememberCoroutineScope()
-    val shape = stripCellShape(position)
+    val shape = stripCellShape(position, columns)
     // The cell's share of the strip is held by its segment: given to the tooltip, it did not reach the strip.
     Surface(
         modifier = modifier
@@ -1970,48 +2023,41 @@ private fun SurfaceCell(
         shape = shape,
         color = segmentContainerColor,
     ) {
-        BurkanTooltip(stringResource(hint), Modifier.fillMaxSize(), above = true, state = bubble) {
-            SurfaceCellContent(icon, label, stringResource(shown?.nameRes ?: pending.value), tone)
+        BurkanTooltip(stringResource(reading.hint), Modifier.fillMaxSize(), above = true, state = bubble) {
+            SurfaceCellContent(reading.icon, name, value, tone, single = columns == 1)
         }
     }
 }
 
 @Composable
-private fun SurfaceCellContent(icon: ImageVector, label: Int, value: String, tone: Tone) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            // Each cell is a segment of its own, so its words keep clear of its edges.
-            .padding(horizontal = 8.dp, vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        // Material's size for an icon's container in a list.
-        BurkanIconBadge(icon, tone = tone, size = 40.dp)
-        // The name and its renderer are one pair, so they sit close, apart from the badge above them.
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            // A quarter of the width is narrow at a large text size: a word is set smaller rather than broken.
-            Text(
-                stringResource(label),
-                style = MaterialTheme.typography.labelLarge,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                autoSize = TextAutoSize.StepBased(
-                    minFontSize = CELL_MIN_TEXT,
-                    maxFontSize = MaterialTheme.typography.labelLarge.fontSize,
-                ),
-            )
+private fun SurfaceCellContent(icon: ImageVector, name: String, value: String, tone: Tone, single: Boolean) {
+    val text: @Composable () -> Unit = {
+        Column(horizontalAlignment = if (single) Alignment.Start else Alignment.CenterHorizontally) {
+            Text(name, style = MaterialTheme.typography.labelLarge)
             Text(
                 value,
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                autoSize = TextAutoSize.StepBased(
-                    minFontSize = CELL_MIN_TEXT,
-                    maxFontSize = MaterialTheme.typography.labelMedium.fontSize,
-                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+    }
+    if (single) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            BurkanIconBadge(icon, tone = tone, size = 40.dp)
+            text()
+        }
+    } else {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = CellInset, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            BurkanIconBadge(icon, tone = tone, size = 40.dp)
+            text()
         }
     }
 }
@@ -2143,21 +2189,34 @@ private fun SurfaceLine(
         return
     }
     val (mark, markColor) = materialMark(surfaceMark)
-    BurkanSegmentItem(
-        index = index,
-        count = count,
-        headline = label,
-        onClick = onClick,
-        leading = { Icon(icon, contentDescription = null) },
-        trailing = {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                TrailingText(value)
-                Icon(mark, contentDescription = null, modifier = Modifier.size(20.dp), tint = markColor)
-                // The one row here that opens something says so, as the rows that do elsewhere on the screen.
-                if (onClick != null) Icon(BurkanIcons.Next, contentDescription = null)
-            }
-        },
-    )
+    val measurer = rememberTextMeasurer()
+    val type = MaterialTheme.typography
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // Row insets, leading icon, text gaps, status mark and optional chevron.
+        val chrome = 32.dp + 24.dp + 32.dp + 30.dp + if (onClick != null) 34.dp else 0.dp
+        val room = with(LocalDensity.current) { (maxWidth - chrome).roundToPx() }
+        val below = measurer.measure(label, type.titleMedium, softWrap = false).size.width +
+            measurer.measure(value, type.bodyMedium, softWrap = false).size.width > room
+        BurkanSegmentItem(
+            index = index,
+            count = count,
+            headline = label,
+            supporting = value.takeIf { below },
+            onClick = onClick,
+            leading = { Icon(icon, contentDescription = null) },
+            trailing = {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (!below) TrailingText(value)
+                    Icon(mark, contentDescription = null, modifier = Modifier.size(20.dp), tint = markColor)
+                    // The one row here that opens something says so, as the rows that do elsewhere on the screen.
+                    if (onClick != null) Icon(BurkanIcons.Next, contentDescription = null)
+                }
+            },
+        )
+    }
 }
 
 /** What a row says at its end, in Material: a value that only informs. */
@@ -2177,19 +2236,16 @@ private const val STRIP_CELLS = 4
  */
 @Composable
 @ReadOnlyComposable
-private fun stripCellShape(position: Int): Shape {
+private fun stripCellShape(position: Int, columns: Int): Shape {
     val outer = MaterialTheme.shapes.large
     val inner = MaterialTheme.shapes.extraSmall
     return outer.copy(
         topStart = if (position == 0) outer.topStart else inner.topStart,
-        topEnd = if (position == STRIP_CELLS - 1) outer.topEnd else inner.topEnd,
+        topEnd = if (position == columns - 1) outer.topEnd else inner.topEnd,
         bottomStart = inner.bottomStart,
         bottomEnd = inner.bottomEnd,
     )
 }
-
-/** The smallest a strip cell's words are set: Material's smallest label. */
-private val CELL_MIN_TEXT = 11.sp
 
 /**
  * What the automatic apply is waiting for, if anything, and whether Android may forget the pairing. Each notice opens
@@ -2209,7 +2265,7 @@ private fun ColumnScope.Notices(state: HomeState, onOpenDeveloperOptions: () -> 
         lastWait?.let { WaitingNotice(it, onOpenDeveloperOptions) }
     }
     // When System UI is all that is left, the headline says it; with more left, the notice says why System UI waits.
-    SlidingNotice(visible = state.showsNextLockNotice && !held) { NextLockNotice() }
+    SlidingNotice(visible = state.showsNextLockNotice && !held && state.runLine != RunLine.Postponed) { NextLockNotice() }
     SlidingNotice(visible = state.pairingCanLapse && !held) { PairingLapseNotice(onOpenDeveloperOptions) }
 }
 
@@ -2862,10 +2918,19 @@ private fun HomeRunFinishedOneUiDarkPreview() {
 }
 
 /** A run that failed: its steps open by themselves, the one it failed at marked, and the ring is gone. */
-@PreviewWrapper(BurkanPreviewWrapper::class)
 @BurkanPreview
 @Composable
 private fun HomeRunFailedPreview() {
+    BurkanPreviewTheme { HomePreviewContent(failedRunSample()) }
+}
+
+@BurkanPreview
+@Composable
+private fun HomeRunFailedOneUiPreview() {
+    BurkanPreviewTheme(appStyle = AppStyle.OneUi) { HomePreviewContent(failedRunSample()) }
+}
+
+private fun failedRunSample(): HomeState {
     val failed = sampleLightRun.copy(
         result = RunResult.Failed,
         steps = listOf(
@@ -2873,16 +2938,38 @@ private fun HomeRunFailedPreview() {
             LoggedStep(StepKind.RestartLauncher, AppErrorType.CommandTimedOut),
         ),
     )
-    HomePreviewContent(
-        sample(
-            status = StatusState.Loaded(
-                RendererStatus(Renderer.Vulkan, Renderer.OpenGL, Renderer.OpenGL, Renderer.OpenGL),
-            ),
-            lastRun = failed,
-            runSteps = sampleSteps,
-            finishedRun = failed,
+    return sample(
+        status = StatusState.Loaded(
+            RendererStatus(Renderer.Vulkan, Renderer.OpenGL, Renderer.OpenGL, Renderer.OpenGL),
         ),
+        lastRun = failed,
+        runSteps = sampleSteps,
+        finishedRun = failed,
     )
+}
+
+private fun postponedSample(): HomeState {
+    val postponed = sampleLightRun.copy(trigger = RunTrigger.AtLock, result = RunResult.Postponed)
+    return sample(
+        status = StatusState.Loaded(
+            RendererStatus(Renderer.Vulkan, Renderer.OpenGL, Renderer.Vulkan, Renderer.Vulkan),
+        ),
+        lastRun = postponed,
+        runSteps = listOf(RunPhase.Reading, RunPhase.Checking),
+        finishedRun = postponed,
+    ).copy(systemUiAtNextLock = true)
+}
+
+@BurkanPreview
+@Composable
+private fun HomeRunPostponedPreview() {
+    BurkanPreviewTheme { HomePreviewContent(postponedSample()) }
+}
+
+@BurkanPreview
+@Composable
+private fun HomeRunPostponedOneUiPreview() {
+    BurkanPreviewTheme(appStyle = AppStyle.OneUi, themeMode = ThemeMode.Dark) { HomePreviewContent(postponedSample()) }
 }
 
 /** A run that has ended: its steps stay, folded, and the docked button is Done. */
@@ -3158,6 +3245,37 @@ private fun HomeCannotConnectOneUiDarkPreview() {
                 status = StatusState.Failed(ConnectionError.WirelessDebuggingRefused),
                 lastRun = sampleLightRun.copy(result = RunResult.Failed, error = AppErrorType.NoWifi),
             ),
+        )
+    }
+}
+
+/** Tall enough to include the renderer rows and Open apps at twice the usual text size. */
+@Preview(showBackground = true, widthDp = 320, heightDp = 1280)
+@Composable
+private fun HomeNarrowPreview() {
+    BurkanPreviewTheme(fontScale = 2f) { HomePreviewContent(sample(status = vulkanEverywhere)) }
+}
+
+@Preview(showBackground = true, widthDp = 320, heightDp = 850)
+@Composable
+private fun HomeNarrowOneUiPreview() {
+    BurkanPreviewTheme(appStyle = AppStyle.OneUi, fontScale = 2f) {
+        HomePreviewContent(sample(status = vulkanEverywhere, behind = List(125) { sampleBehind.first() }))
+    }
+}
+
+@Preview(showBackground = true, widthDp = 320, heightDp = 850)
+@Composable
+private fun HomeKeyboardRecoveryPreview() {
+    val failed = sampleLightRun.copy(result = RunResult.Failed, error = AppErrorType.KeyboardNotRestored)
+    BurkanPreviewTheme(fontScale = 2f) {
+        HomePreviewContent(
+            sample(
+                status = vulkanEverywhere,
+                lastRun = failed,
+                runSteps = sampleSteps,
+                finishedRun = failed
+            )
         )
     }
 }

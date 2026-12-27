@@ -108,8 +108,8 @@ private fun rememberRunRing(state: HomeState): RunRingState {
 
 private val RunResult?.closesTheRing: Boolean
     get() = when (this) {
-        RunResult.Succeeded, RunResult.AlreadyApplied, RunResult.Postponed -> true
-        RunResult.Failed, RunResult.Cancelled, null -> false
+        RunResult.Succeeded, RunResult.AlreadyApplied -> true
+        RunResult.Postponed, RunResult.Failed, RunResult.Cancelled, null -> false
     }
 
 @Composable

@@ -214,6 +214,15 @@ checks.
 
 ## Applying and status
 
+- [ ] In both styles, check a failure and a run left for the next lock against the Log. Fold the failed run
+      in Material. Its reason should stay visible. Check Choose keyboard and Open settings before Done.
+      (Pixel 8 emulator, Android 14, 27 Dec 2026, with sample runs. The reason stayed in the folded heading
+      at 360 dp and after resizing to 600 dp. The expanded steps stayed open at 900 × 420 dp.)
+- [ ] Check both styles at twice the usual text size. At 320 dp, read each surface and Open apps, then check
+      that the primary action stays reachable in Setup, Home and sheets. (Same emulator. Checked the pairing
+      page, tap and hold on the Material cells, the Open apps value and One UI's two stacked restart actions.
+      The Log and licence error messages scrolled in a short window.)
+
 - [x] Light apply: SystemUI, launcher and keyboard all report `Skia (Vulkan)` afterwards.
 - [x] Apply now with everything already on Vulkan starts at once, without the question about the lock, lists
       its two steps and ends "Already applied".

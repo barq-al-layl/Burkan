@@ -6,12 +6,14 @@ import io.github.barqallayl.burkan.feature.apply.data.RunPhase
 import io.github.barqallayl.burkan.feature.apply.model.ApplyKind
 import io.github.barqallayl.burkan.feature.apply.model.RunTrigger
 import io.github.barqallayl.burkan.feature.apply.model.StepKind
+import io.github.barqallayl.burkan.feature.connection.model.ConnectionError
 import io.github.barqallayl.burkan.feature.log.model.LoggedStep
 import io.github.barqallayl.burkan.feature.log.model.RunLogEntry
 import io.github.barqallayl.burkan.feature.log.model.RunResult
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
@@ -66,7 +68,27 @@ class RunLineTest {
     @Test
     fun `a run that went as it should says so`() {
         assertEquals(RunLine.Done, ended(RunResult.Succeeded).runLine)
-        assertEquals(RunLine.Done, ended(RunResult.Postponed).runLine)
+        assertEquals(RunLine.Done, ended(RunResult.AlreadyApplied).runLine)
+    }
+
+    @Test
+    fun `only a postponed result says there is work left at the lock`() {
+        assertEquals(RunLine.Postponed, ended(RunResult.Postponed).runLine)
+        assertEquals(RunLine.Done, ended(RunResult.Succeeded).copy(systemUiAtNextLock = true).runLine)
+    }
+
+    @Test
+    fun `the failure is shown once and goes back to history after Done`() {
+        val failed = ended(RunResult.Failed, LoggedStep(StepKind.SetRenderer, AppErrorType.NoWifi))
+        val home = failed.copy(lastRun = failed.finishedRun)
+        assertNotNull(home.runFailureMessage)
+        assertFalse(home.showLastRunError)
+        val sameRead = home.copy(status = StatusState.Failed(ConnectionError.NoWifi))
+        assertNull(sameRead.runFailureMessage)
+        assertFalse(sameRead.showLastRunError)
+        assertFalse(sameRead.copy(finishedRun = null).showLastRunError)
+        assertTrue(home.copy(finishedRun = null).showLastRunError)
+        assertNotNull(home.copy(status = StatusState.Failed(ConnectionError.WirelessDebuggingRefused)).runFailureMessage)
     }
 
     @Test
