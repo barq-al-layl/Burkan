@@ -1,11 +1,20 @@
 package io.github.barqallayl.burkan.designsystem.component
 
+import android.content.ContentResolver
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.foundation.Canvas
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -61,10 +70,26 @@ val PhoneRedrawEasing = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
  */
 @Composable
 fun animationsRemoved(): Boolean {
-    val context = LocalContext.current
-    return LocalStillDrawings.current || LocalInspectionMode.current ||
-        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+    if (LocalStillDrawings.current || LocalInspectionMode.current) return true
+    val resolver = LocalContext.current.contentResolver
+    var removed by remember(resolver) { mutableStateOf(removesAnimations(resolver)) }
+    DisposableEffect(resolver) {
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                removed = removesAnimations(resolver)
+            }
+        }
+        val setting = Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE)
+        resolver.registerContentObserver(setting, false, observer)
+        // It may have changed between the first read and the observer being in place.
+        removed = removesAnimations(resolver)
+        onDispose { resolver.unregisterContentObserver(observer) }
+    }
+    return removed
 }
+
+private fun removesAnimations(resolver: ContentResolver): Boolean =
+    Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
 /**
  * A phone, drawn in the style's own colours, its parts looking as [from] says until a line passing down the screen

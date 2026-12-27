@@ -625,6 +625,8 @@ checks.
       seen on the Android 14 emulator, 27 Dec 2026, in Settings.)
 - [ ] A button in a sheet tapped two or three times quickly does its work once, after the sheet has gone. (Seen on the
       Android 14 emulator, 27 Dec 2026, choosing a style.)
+- [ ] Android's "Remove animations" turned on in Settings with Burkan left open: back in the app, the drawn phone and
+      the loading rows hold still without the app being started again.
 - [ ] On Android 13 to 15, the back gesture previews the screen it goes back to, now that the app opts in; on
       Android 16 and later nothing changes.
 
