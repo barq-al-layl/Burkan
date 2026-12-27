@@ -25,7 +25,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -40,7 +39,6 @@ import io.github.barqallayl.burkan.designsystem.RevealParticipant
 import io.github.barqallayl.burkan.designsystem.emphasis
 import io.github.barqallayl.burkan.designsystem.heldUntilRevealed
 import io.github.barqallayl.burkan.designsystem.recordsRevealOrigin
-import kotlinx.coroutines.launch
 
 /**
  * The app's bottom sheet. In the Material style it is Material's: as wide as the screen, docked to its bottom edge,
@@ -48,7 +46,8 @@ import kotlinx.coroutines.launch
  * screen, with the screen showing around it. Either way it is open in full or closed: there is no half-open stop.
  *
  * [content] is handed `hide`, which slides the sheet away and then runs what it is given. Something that changes
- * the screen underneath, or removes the sheet, goes there so it happens once the sheet has gone.
+ * the screen underneath, or removes the sheet, goes there so it happens once the sheet has gone. Only the first call
+ * counts, whatever is tapped while the sheet is on its way ([SheetExit]).
  *
  * A sheet is a window of its own, so it joins the reveal a change of look runs over the screen, in the same circle
  * from the tap for a theme and on the same line down the screen for a style, as on the screen behind. It notes its
@@ -63,11 +62,12 @@ fun BurkanBottomSheet(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
     )
-    val scope = rememberCoroutineScope()
+    val exit = rememberSheetExit(sheetState, onDismiss)
     // The sheet Material draws is invisible and edge to edge; the card inside it is what is seen.
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = exit::onDismissRequest,
         sheetState = sheetState,
+        sheetGesturesEnabled = !exit.isClosing,
         shape = RectangleShape,
         containerColor = Color.Transparent,
         tonalElevation = 0.dp,
@@ -78,9 +78,7 @@ fun BurkanBottomSheet(
         NoNavigationButtonsStrip()
         RevealParticipant {
             SheetSurface(modifier = Modifier.recordsRevealOrigin()) {
-                content { then ->
-                    scope.launch { sheetState.hide() }.invokeOnCompletion { then() }
-                }
+                content(exit::close)
             }
         }
     }

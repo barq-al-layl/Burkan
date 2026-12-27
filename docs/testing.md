@@ -623,6 +623,8 @@ checks.
       Material the list of apps, with the keyboard up too. The Log, the licences and the crash screen not tried.)
 - [ ] In the One UI style, nothing of a scrolled list or of the title is read through the status bar's clock. (The list
       seen on the Android 14 emulator, 27 Dec 2026, in Settings.)
+- [ ] A button in a sheet tapped two or three times quickly does its work once, after the sheet has gone. (Seen on the
+      Android 14 emulator, 27 Dec 2026, choosing a style.)
 - [ ] On Android 13 to 15, the back gesture previews the screen it goes back to, now that the app opts in; on
       Android 16 and later nothing changes.
 
