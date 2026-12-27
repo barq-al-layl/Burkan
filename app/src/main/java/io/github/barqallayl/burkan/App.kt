@@ -113,7 +113,8 @@ internal data class ThemeColors(
 /**
  * The one place that decides between getting started and Home. No screen navigates on finishing or losing setup. While
  * getting started, the back stack is the screens gone through: Welcome, the choice of connection, Setup, until setup
- * is complete. Each change of [opening] replaces the stack as [routeToReplace] says.
+ * is complete; opened part way through, it starts as [startStack] says. Each change of [opening] replaces the stack
+ * as [routeToReplace] says.
  */
 @Composable
 private fun AppNavigation(opening: Opening) {
@@ -122,7 +123,7 @@ private fun AppNavigation(opening: Opening) {
     val motion = burkanMotion
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     // Read once: after that the stack is kept, across process death too, and changed only by replacing it below.
-    val navigator = rememberNavigator(start = opening.startRoute())
+    val navigator = rememberNavigator(start = opening.startStack())
     LaunchedEffect(navigator, opening) {
         opening.routeToReplace(navigator.entries)?.let(navigator::replaceAll)
     }

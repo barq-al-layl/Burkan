@@ -29,6 +29,27 @@ class OpeningNavigationTest {
     }
 
     @Test
+    fun `a first setup closed part way opens on Setup, with Welcome still behind it`() {
+        assertEquals(listOf(WelcomeRoute, SetupRoute), setup.copy(isWelcomeBehindSetup = true).startStack())
+    }
+
+    @Test
+    fun `every other opening has nothing behind it`() {
+        assertEquals(listOf<Route>(WelcomeRoute), welcome.startStack())
+        assertEquals(listOf<Route>(SetupRoute), setup.startStack(), "after Redo setup")
+        assertEquals(listOf<Route>(SetupRoute), firstApply.startStack())
+        assertEquals(listOf<Route>(HomeRoute), home.startStack())
+    }
+
+    @Test
+    fun `the stack a first setup opens with is left as it is until setup is complete`() {
+        val opening = setup.copy(isWelcomeBehindSetup = true)
+
+        assertNull(opening.routeToReplace(opening.startStack()))
+        assertEquals(SetupRoute, firstApply.routeToReplace(opening.startStack()))
+    }
+
+    @Test
     fun `while getting started, the screens gone through stay for Back`() {
         assertNull(setup.routeToReplace(gettingStarted))
         assertNull(welcome.routeToReplace(listOf(WelcomeRoute, ConnectionRoute)))

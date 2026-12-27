@@ -89,6 +89,9 @@ When you check one, tick it here and record what you saw in the device notes.
       opens on Welcome; Continue on the choice leaves Welcome for good.
 - [ ] Setup's back arrow goes back to the choice of connection or to Welcome while getting started, and is not
       there after "Redo setup".
+- [ ] A first setup closed part way, by swiping the app out of the recent apps, opens again on the same step, and Back
+      still goes from its first page to Welcome; Get started returns to that step. (Seen on the Android 14 emulator,
+      27 Dec 2026, with none and with one step done; not yet on a phone.)
 - [ ] Once the last step is done, the First apply has no back arrow, and Back from it does not reach the choice of
       connection or Welcome.
 - [ ] After "Redo setup", Finishing setup connects again rather than passing at once, and the step from home to

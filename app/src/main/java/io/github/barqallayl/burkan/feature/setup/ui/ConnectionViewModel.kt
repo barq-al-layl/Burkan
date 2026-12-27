@@ -44,7 +44,7 @@ class ConnectionViewModel(
      */
     fun confirm() = intent {
         switcher.choose(state.selected)
-        deviceState.setWelcomeSeen(true)
+        deviceState.leaveWelcomeForSetup()
         postSideEffect(ConnectionSideEffect.StartSetup)
     }
 }

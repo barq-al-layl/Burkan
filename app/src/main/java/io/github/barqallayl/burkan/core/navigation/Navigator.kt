@@ -38,14 +38,15 @@ class Navigator(private val backStack: NavBackStack<Route>) {
 val LocalNavigator = staticCompositionLocalOf<Navigator> { error("No Navigator provided") }
 
 /**
- * A [Navigator] whose back stack survives configuration changes and process death. [start] is read once, when there
- * is no stack to restore. To move somewhere else altogether, use [Navigator.replaceAll]: never a new stack in place of
- * this one, which would drop its screens without taking them off it, and so without clearing their ViewModels.
+ * A [Navigator] whose back stack survives configuration changes and process death. [start], the screen to open on
+ * last and what is behind it before, is read once, when there is no stack to restore. To move somewhere else
+ * altogether, use [Navigator.replaceAll]: never a new stack in place of this one, which would drop its screens without
+ * taking them off it, and so without clearing their ViewModels.
  */
 @Composable
-fun rememberNavigator(start: Route): Navigator {
+fun rememberNavigator(start: List<Route>): Navigator {
     val backStack = rememberSerializable(serializer = NavBackStackSerializer(Route.serializer())) {
-        NavBackStack(start)
+        NavBackStack(*start.toTypedArray())
     }
     return remember(backStack) { Navigator(backStack) }
 }

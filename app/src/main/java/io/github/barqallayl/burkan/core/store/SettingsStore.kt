@@ -30,7 +30,7 @@ data class UserSettings(
 
 /**
  * What the phone's own state file holds. [isWelcomeSeen] and [isFirstApplyPending] decide, with [isSetupComplete],
- * which screen the app opens on.
+ * which screen the app opens on, and [isWelcomeBehindSetup] what is behind it.
  */
 @Immutable
 data class DeviceState(
@@ -39,6 +39,7 @@ data class DeviceState(
     val isSetupComplete: Boolean,
     val isWelcomeSeen: Boolean = true,
     val isFirstApplyPending: Boolean = false,
+    val isWelcomeBehindSetup: Boolean = false,
 )
 
 /**
@@ -70,5 +71,7 @@ class SettingsStore(
         deviceState.isWelcomeSeen,
         deviceState.isFirstApplyPending,
         ::DeviceState,
-    ).stateIn(scope, SharingStarted.Eagerly, null)
+    ).combine(deviceState.isWelcomeBehindSetup) { state, behind ->
+        state.copy(isWelcomeBehindSetup = behind)
+    }.stateIn(scope, SharingStarted.Eagerly, null)
 }

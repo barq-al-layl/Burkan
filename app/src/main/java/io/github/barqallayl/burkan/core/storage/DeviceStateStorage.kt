@@ -33,6 +33,13 @@ interface DeviceStateStorage {
     /** Whether the Welcome screen has been seen, or need not be: it opens a fresh install, and only that. */
     val isWelcomeSeen: Flow<Boolean>
 
+    /**
+     * Whether Welcome is the screen behind Setup: from when it is left until setup is first complete. Kept on disk so
+     * that the way back is still there when the app is closed part way and opened again. Setup run again, as after
+     * "Redo setup", did not come from Welcome.
+     */
+    val isWelcomeBehindSetup: Flow<Boolean>
+
     /** Setup has just been completed and its First apply is still on offer; Home waits until it is taken or put off. */
     val isFirstApplyPending: Flow<Boolean>
 
@@ -49,9 +56,13 @@ interface DeviceStateStorage {
     /** Stores [count] as counted in [version] of the steps. */
     suspend fun setSetupStepsDone(count: Int, version: Int)
 
+    /** Once setup is [complete], Welcome is no longer behind it. */
     suspend fun setSetupComplete(complete: Boolean)
 
     suspend fun setWelcomeSeen(seen: Boolean)
+
+    /** Welcome is left for Setup: it is seen, and is the screen behind Setup until setup is complete. */
+    suspend fun leaveWelcomeForSetup()
 
     suspend fun setFirstApplyPending(pending: Boolean)
 
@@ -74,6 +85,7 @@ class DataStoreDeviceStateStorage(
         preferences.map { it[Keys.setupStepsVersion] ?: 1 }.distinctUntilChanged()
     override val isSetupComplete: Flow<Boolean> = read(Keys.setupComplete)
     override val isWelcomeSeen: Flow<Boolean> = read(Keys.welcomeSeen)
+    override val isWelcomeBehindSetup: Flow<Boolean> = read(Keys.welcomeBehindSetup)
     override val isFirstApplyPending: Flow<Boolean> = read(Keys.firstApplyPending)
     override val switchedOnWirelessDebugging: Flow<Boolean> = read(Keys.switchedOnWirelessDebugging)
 
@@ -90,9 +102,21 @@ class DataStoreDeviceStateStorage(
         }
     }
 
-    override suspend fun setSetupComplete(complete: Boolean) = write(Keys.setupComplete, complete)
+    override suspend fun setSetupComplete(complete: Boolean) {
+        dataStore.editOrLog {
+            it[Keys.setupComplete] = complete
+            if (complete) it[Keys.welcomeBehindSetup] = false
+        }
+    }
 
     override suspend fun setWelcomeSeen(seen: Boolean) = write(Keys.welcomeSeen, seen)
+
+    override suspend fun leaveWelcomeForSetup() {
+        dataStore.editOrLog {
+            it[Keys.welcomeSeen] = true
+            it[Keys.welcomeBehindSetup] = true
+        }
+    }
 
     override suspend fun setFirstApplyPending(pending: Boolean) = write(Keys.firstApplyPending, pending)
 
@@ -112,6 +136,7 @@ class DataStoreDeviceStateStorage(
         val setupStepsVersion = intPreferencesKey("setup_steps_version")
         val setupComplete = booleanPreferencesKey("setup_complete")
         val welcomeSeen = booleanPreferencesKey("welcome_seen")
+        val welcomeBehindSetup = booleanPreferencesKey("welcome_behind_setup")
         val firstApplyPending = booleanPreferencesKey("first_apply_pending")
         val switchedOnWirelessDebugging = booleanPreferencesKey("switched_on_wireless_debugging")
     }

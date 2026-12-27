@@ -67,7 +67,8 @@ Eight destinations. `App.kt` chooses the start once: while getting started, `Wel
 started is a one-way door, closed by replacing the back stack (`OpeningNavigation.kt`):
 
 - While the steps are being done, the stack is the screens gone through, so Back goes from Setup to the choice of
-  connection and to Welcome.
+  connection and to Welcome. A first setup closed part way and opened again starts with Welcome behind Setup, so the
+  way back is not lost; the choice of connection is not put back between them, as Welcome offers it again.
 - Once setup is complete, Setup is left alone on the stack, so Back from the First apply cannot reach the choice
   and undo the setup just finished.
 - When getting started ends, Home replaces it; when it begins again (Redo setup, another connection, a pairing the
@@ -143,8 +144,8 @@ The same frame (`GettingStartedPage.kt`) holds the choice of connection.
 - If the device model is not SM-S911*, SM-S916* or SM-S918*, a notice at the top invites the owner to try it: it
   says the app is tested on the S23 family and should work on this phone too, with a link to report a problem. It
   is shown on the first page, under the step, and does not block.
-- Setup has a back arrow while there is a screen behind it, the choice of connection or Welcome; after "Redo setup"
-  there is none.
+- Setup's first page has a back arrow while there is a screen behind it, the choice of connection or Welcome, also
+  after the app is closed and opened again; after "Redo setup" there is none.
 - Once every step is done, setup is complete, and the apply after a restart is on, and the last page says "Burkan is
   set up" and offers the First apply: Apply now, after saying that the screen locks once, or Later. Either one ends getting started and
   Home opens. It is offered when setup is completed, and not again.

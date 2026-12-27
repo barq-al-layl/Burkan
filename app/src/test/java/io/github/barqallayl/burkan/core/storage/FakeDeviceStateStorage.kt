@@ -15,6 +15,7 @@ class FakeDeviceStateStorage(
     override val setupStepsVersion = MutableStateFlow(setupStepsVersion)
     override val isSetupComplete = MutableStateFlow(setupComplete)
     override val isWelcomeSeen = MutableStateFlow(welcomeSeen)
+    override val isWelcomeBehindSetup = MutableStateFlow(false)
     override val isFirstApplyPending = MutableStateFlow(false)
     override val switchedOnWirelessDebugging = MutableStateFlow(false)
 
@@ -33,10 +34,16 @@ class FakeDeviceStateStorage(
 
     override suspend fun setSetupComplete(complete: Boolean) {
         isSetupComplete.value = complete
+        if (complete) isWelcomeBehindSetup.value = false
     }
 
     override suspend fun setWelcomeSeen(seen: Boolean) {
         isWelcomeSeen.value = seen
+    }
+
+    override suspend fun leaveWelcomeForSetup() {
+        isWelcomeSeen.value = true
+        isWelcomeBehindSetup.value = true
     }
 
     override suspend fun setFirstApplyPending(pending: Boolean) {

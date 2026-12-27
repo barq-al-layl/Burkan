@@ -60,7 +60,7 @@ class WelcomeViewModel(
         if (shizuku.appPackage() != null) {
             postSideEffect(WelcomeSideEffect.ChooseConnection)
         } else {
-            deviceState.setWelcomeSeen(true)
+            deviceState.leaveWelcomeForSetup()
             postSideEffect(WelcomeSideEffect.StartSetup)
         }
     }

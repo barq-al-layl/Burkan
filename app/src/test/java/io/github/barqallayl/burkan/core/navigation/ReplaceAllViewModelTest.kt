@@ -47,7 +47,7 @@ class ReplaceAllViewModelTest {
 
     private fun show(start: Route) {
         rule.setContent {
-            navigator = rememberNavigator(start)
+            navigator = rememberNavigator(listOf(start))
             NavDisplay(
                 backStack = navigator.entries,
                 onBack = navigator::pop,

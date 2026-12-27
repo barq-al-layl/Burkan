@@ -36,6 +36,8 @@ data class Opening(
     val showsWelcome: Boolean,
     /** Every setup step is done; while still getting started, the First apply is on offer. */
     val isSetupComplete: Boolean = false,
+    /** Setup was reached from Welcome and is not complete, so Welcome is the screen behind it. */
+    val isWelcomeBehindSetup: Boolean = false,
 )
 
 /** Where a phone in [this] state opens. Welcome is for a fresh install alone: not an update, not "Redo setup". */
@@ -43,6 +45,7 @@ fun DeviceState.opening(): Opening = Opening(
     isGettingStarted = !isSetupComplete || isFirstApplyPending,
     showsWelcome = !isWelcomeSeen && !isSetupComplete && setupStepsDone == 0,
     isSetupComplete = isSetupComplete,
+    isWelcomeBehindSetup = isWelcomeBehindSetup && !isSetupComplete,
 )
 
 @Immutable

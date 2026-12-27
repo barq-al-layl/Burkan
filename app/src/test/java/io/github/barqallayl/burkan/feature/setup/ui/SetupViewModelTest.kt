@@ -97,6 +97,32 @@ class SetupViewModelTest {
     }
 
     @Test
+    fun `setup opened again part way goes on at the step it was left on, with the rest still to come`() = runTest {
+        // Leaving Setup for Welcome clears its ViewModel: what is stored is all the next one has to go by.
+        deviceState.setupStepsDone.value = SetupStep.DeveloperOptions.ordinal
+
+        viewModel().testWithInternalState(this) {
+            val creating = runOnCreate()
+
+            val state = awaitState { it.done != null }
+            assertEquals(SetupStep.DeveloperOptions, state.current)
+            assertEquals(
+                listOf(
+                    SetupStep.DeveloperOptions,
+                    SetupStep.WirelessDebugging,
+                    SetupStep.Pair,
+                    SetupStep.Finishing,
+                    SetupStep.Battery,
+                ),
+                state.steps - state.done.orEmpty(),
+            )
+
+            creating.cancel()
+            cancelAndIgnoreRemainingItems()
+        }
+    }
+
+    @Test
     fun `a step done in Settings shows its tick, then moves on by itself`() = runTest {
         deviceState.setupStepsDone.value = SetupStep.DeveloperOptions.ordinal
         checks.developerOptions = true

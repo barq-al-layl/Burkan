@@ -1,5 +1,7 @@
 package io.github.barqallayl.burkan
 
+import io.github.barqallayl.burkan.core.navigation.SetupRoute
+import io.github.barqallayl.burkan.core.navigation.WelcomeRoute
 import io.github.barqallayl.burkan.core.storage.FakeDeviceStateStorage
 import io.github.barqallayl.burkan.core.storage.FakeSettingsStorage
 import io.github.barqallayl.burkan.core.storage.SettingsStorage
@@ -8,9 +10,12 @@ import io.github.barqallayl.burkan.core.store.SettingsStore
 import io.github.barqallayl.burkan.designsystem.PaletteStyles
 import io.github.barqallayl.burkan.designsystem.SeedColors
 import io.github.barqallayl.burkan.designsystem.ThemeMode
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.orbitmvi.orbit.test.testWithInternalState
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -93,6 +98,26 @@ class AppViewModelTest {
         assertFalse(fresh.copy(isWelcomeSeen = true).opening().showsWelcome, "left Welcome already")
         assertFalse(fresh.copy(setupStepsDone = 2).opening().showsWelcome, "updated part way through setup")
         assertFalse(fresh.copy(isSetupComplete = true).opening().showsWelcome, "updated with setup done")
+    }
+
+    @Test
+    fun `Welcome is behind a first setup until it is complete`() {
+        val started = DeviceState(
+            isPaired = false,
+            setupStepsDone = 1,
+            isSetupComplete = false,
+            isWelcomeBehindSetup = true,
+        )
+        assertTrue(started.opening().isWelcomeBehindSetup)
+        assertFalse(started.copy(isSetupComplete = true).opening().isWelcomeBehindSetup)
+    }
+
+    @Test
+    fun `leaving Welcome reaches the app, which then has it behind Setup`() = runTest {
+        val store = SettingsStore(settings, deviceState, backgroundScope)
+        deviceState.leaveWelcomeForSetup()
+
+        assertEquals(listOf(WelcomeRoute, SetupRoute), store.device.filterNotNull().first().opening().startStack())
     }
 
     @Test

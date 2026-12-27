@@ -18,6 +18,16 @@ fun Opening.startRoute(): Route = when {
 }
 
 /**
+ * The stack a phone in this state opens with: [startRoute], and Welcome behind Setup while a first setup is under way,
+ * so that closing the app part way does not take away the way back. The choice of connection is not put back between
+ * the two: Welcome offers it again.
+ */
+fun Opening.startStack(): List<Route> {
+    val start = startRoute()
+    return if (start == SetupRoute && isWelcomeBehindSetup) listOf(WelcomeRoute, start) else listOf(start)
+}
+
+/**
  * The route the whole of [stack] is to be replaced with so that it matches this opening, or null when it already
  * does. Getting started is a one-way door, closed from both sides:
  *
