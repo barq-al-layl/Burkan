@@ -3,6 +3,7 @@ package io.github.barqallayl.burkan.feature.apply
 import androidx.core.app.NotificationCompat
 import io.github.barqallayl.burkan.feature.apply.data.ApplyRunState
 import io.github.barqallayl.burkan.feature.apply.data.RunPhase
+import io.github.barqallayl.burkan.feature.apply.data.placeOf
 
 /**
  * The run's progress for its notification: a segment for each planned step and one for the check at the end, filled
@@ -15,10 +16,9 @@ internal fun runProgress(run: ApplyRunState.Running): NotificationCompat.Progres
     if (run.planned.isEmpty()) return style.setProgressIndeterminate(true)
     repeat(run.planned.size + 1) { style.addProgressSegment(NotificationCompat.ProgressStyle.Segment(SEGMENT)) }
     val finished = when (val phase = run.phase) {
-        is RunPhase.Step -> {
-            val index = run.planned.indexOf(phase.kind).coerceAtLeast(0)
-            index * SEGMENT + ((phase.progress?.fraction ?: 0f) * SEGMENT).toInt()
-        }
+        is RunPhase.Step ->
+            run.placeOf(phase.kind) * SEGMENT + ((phase.progress?.fraction ?: 0f) * SEGMENT).toInt()
+
         RunPhase.Checking -> run.planned.size * SEGMENT
         RunPhase.Connecting, RunPhase.ConnectingToShizuku, RunPhase.Reading -> 0
     }

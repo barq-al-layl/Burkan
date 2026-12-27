@@ -120,7 +120,7 @@ private fun StepBar(progress: StepProgress) {
         animationSpec = motion.move(),
         label = "setup progress",
     )
-    val label = stringResource(R.string.setup_step_of, progress.step, progress.count)
+    val label = stringResource(R.string.step_of, progress.step, progress.count)
     LinearProgressIndicator(
         progress = { fraction },
         modifier = Modifier

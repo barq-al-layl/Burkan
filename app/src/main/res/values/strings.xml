@@ -4,7 +4,7 @@
     <string name="setup_other_model">Tested on the Galaxy S23 series. If something does not work here, report it and name the phone.</string>
     <string name="setup_report_problem">Report a problem</string>
     <string name="list_separator">", "</string>
-    <string name="setup_step_of">Step %1$d of %2$d</string>
+    <string name="step_of">Step %1$d of %2$d</string>
     <string name="setup_more">More options</string>
     <string name="setup_next">Next</string>
     <string name="setup_try_again">Try again</string>
@@ -288,6 +288,11 @@
     <string name="step_restart_keyboard">Restart the keyboard</string>
     <!-- How far a step over many apps has got: 120 of 612. -->
     <string name="home_step_progress">%1$d of %2$d</string>
+    <!-- A run's steps in one line, before it is known how many there will be. -->
+    <string name="home_run_step">Step %1$d</string>
+    <string name="home_run_done">All steps done</string>
+    <string name="home_run_failed_at">Failed at step %1$d</string>
+    <string name="home_run_cancelled_at">Cancelled at step %1$d</string>
     <string name="step_restore_auto_rotation">Put back auto-rotation</string>
     <string name="step_restore_accessibility">Put back accessibility services</string>
     <string name="step_restore_edge_enabled">Put back Edge panels</string>

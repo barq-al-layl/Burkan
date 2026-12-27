@@ -224,10 +224,17 @@ The status, and the two actions. The two styles lay it out differently; what it 
   row of the same group; then the last run and Apply after restart. Every action is docked at the bottom in
   Material's split button: the main action, and beside it a menu holding Restart all apps, which opens its
   confirmation, and Back to OpenGL. When the status cannot be read the main action is Try again (or Allow). While a
-  run is in progress the phone is swept by its line and the words say what the run is doing, the strip gives way to
-  the run's steps as a checklist, each ticked as it ends (the one a cancelled run was stopped at is marked so) and
-  the one under way kept in view above the buttons until the user scrolls, the main action becomes Cancel, and the menu is
-  unavailable. When the run has ended the main action is Done, filled, and the steps stay until it is pressed, which
+  run is in progress the picture carries it: the shape is a circle, drawn in to make room for a wavy ring that fills
+  with the run (`HomeHero`), over the same steps as its notification with connecting and reading counted too; the
+  phone is swept by its line, and the words say what the run is doing. The screen goes to its top as the run starts.
+  The strip gives way to the run's steps folded to one line, "Step 4 of 7", with the count of apps under it while
+  they are closed or reopened. A tap opens the steps as a checklist in the same segment, each ticked as it ends (the
+  one a cancelled run was stopped at is marked so) and the one under way kept in view above the buttons until the
+  user scrolls. The notices wait until the run is put away. The main action becomes Cancel, and the menu is
+  unavailable. When the run has gone as it should, the ring closes and the circle grows out into the shape of what the
+  phone is now; after one that failed or was stopped the ring goes as it was. The line then says how it went, "All steps
+  done", "Failed at step 4" or "Cancelled at step 4", and a failed run opens its steps by itself. The main action
+  is Done, filled, and the steps stay until it is pressed, which
   puts the strip back; when the run could not put the keyboard back it is Choose keyboard instead, and when it could
   not put back the accessibility services or the Edge panels it is Open settings, at Accessibility or Display.
   Auto-rotate has no page to open: its message says to set it in the quick panel. The run's message names the
@@ -259,7 +266,9 @@ The status, and the two actions. The two styles lay it out differently; what it 
   `canPostPromotedNotifications()` or send anyone to that setting, since the request does nothing then and the
   notification is the same.
 - If automatic apply is waiting on something (no Wi-Fi, network not trusted), a card says what it is waiting for,
-  unless the status card already says the same. When the run after a restart left System UI for the next lock and
+  unless the status card already says the same. In Material this card and the ones below are segments like any other,
+  with only their badge in the held-up amber, so that the picture stays the strongest thing on the screen; One UI's
+  are amber all over. When the run after a restart left System UI for the next lock and
   something else is still on OpenGL, a card says why System UI waits; when System UI is all that is left, the
   headline says it instead.
   Restarting the open apps changes neither: it applies nothing, so whatever the run after a restart waits for, it

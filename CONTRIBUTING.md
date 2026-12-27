@@ -455,10 +455,13 @@ Metro, one graph:
   There is no free-standing card and no divider: a group of one is still a segment.
   - A group has a `BurkanSectionTitle` when the screen has more than one kind of group.
   - A segment that needs to stand out takes a container colour from the scheme: `primaryContainer` for the row to
-    tap in a setup page's way through Settings, the held-up container for a notice.
-  - Home's status is not a segment in the Material style: it is the phone set on a shape of the state
-    (`MorphingShape`), the shape and its fill saying the state before a word is read, and morphing from one state to
-    the next.
+    tap in a setup page's way through Settings, the held-up container for a notice in One UI. A notice in the
+    Material style keeps the segment's own colour, and only its badge is held up: nothing on Home outweighs the
+    picture.
+  - Home's status is not a segment in the Material style: it is the phone set on a shape of the state (`PhoneHero`,
+    over `MorphingShape`), the shape and its fill saying the state before a word is read, and morphing from one state
+    to the next. During a run it carries the progress, a wavy ring round the shape (`HomeHero`), and what is
+    under it stays folded so that the picture keeps the screen.
   - A click or a toggle goes inside the segment (`onClick`, `interaction`), so its ripple follows the corners.
 - **The look is tuned through preferences, not code.** `BurkanTheme` takes every appearance choice as a
   parameter: the scheme's inputs go to MaterialKolor's `DynamicMaterialExpressiveTheme`. The typeface is not a

@@ -290,6 +290,12 @@ checks.
       the surfaces back.
 - [ ] In Material, a run's steps stay after it ends, the docked button reads Done and the menu beside it is
       unavailable; Done puts the strip back. (Seen on the Android 17 emulator, 22 Dec 2026.)
+- [ ] In Material, a run is carried by the picture: a wavy ring fills round the phone, the line under it reads "Step 4
+      of 7" with the count of apps while they are closed, and the notices are gone until Done. A tap on the line opens
+      the steps. When the run ends as it should the ring closes and the circle grows into the shape of the result, also
+      when the screen was locked or another app was in front at the time; a cancelled run says at which step. (Seen on
+      the Android 14 emulator, 27 Dec 2026: Apply now in light and in dark, and Restart all apps cancelled part way,
+      upright, and held sideways. A failed run seen only as a screenshot. Not tried on an S23.)
 - [ ] A run that fails marks the step that failed. (Seen only on an emulator.)
 
 - [ ] With Vulkan active and apps left behind, the docked button (and One UI's first button) reads "Restart N

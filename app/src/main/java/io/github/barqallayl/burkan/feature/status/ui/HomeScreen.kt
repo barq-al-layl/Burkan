@@ -64,7 +64,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ProgressIndicatorDefaults
@@ -94,6 +93,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
@@ -130,7 +130,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
-import androidx.graphics.shapes.RoundedPolygon
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -141,6 +140,7 @@ import com.composables.icons.materialsymbols.outlined.Check
 import com.composables.icons.materialsymbols.outlined.Check_circle
 import com.composables.icons.materialsymbols.outlined.Done_all
 import com.composables.icons.materialsymbols.outlined.Error
+import com.composables.icons.materialsymbols.outlined.Expand_more
 import com.composables.icons.materialsymbols.outlined.Help
 import com.composables.icons.materialsymbols.outlined.History
 import com.composables.icons.materialsymbols.outlined.Home
@@ -211,7 +211,6 @@ import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
 import io.github.barqallayl.burkan.designsystem.component.ContentMargin
 import io.github.barqallayl.burkan.designsystem.component.FadeRise
 import io.github.barqallayl.burkan.designsystem.component.GroupGap
-import io.github.barqallayl.burkan.designsystem.component.MorphingShape
 import io.github.barqallayl.burkan.designsystem.component.NavigationButtonsGlass
 import io.github.barqallayl.burkan.designsystem.component.ScreenMargin
 import io.github.barqallayl.burkan.designsystem.component.SegmentGap
@@ -247,6 +246,7 @@ import io.github.barqallayl.burkan.feature.apply.ui.stepLabel
 import io.github.barqallayl.burkan.feature.apply.ui.text
 import io.github.barqallayl.burkan.feature.connection.model.ConnectionError
 import io.github.barqallayl.burkan.feature.connection.rememberLocalNetworkRequest
+import io.github.barqallayl.burkan.feature.log.model.LoggedStep
 import io.github.barqallayl.burkan.feature.log.model.RunLogEntry
 import io.github.barqallayl.burkan.feature.log.model.RunResult
 import io.github.barqallayl.burkan.feature.log.ui.RunResultBadge
@@ -398,7 +398,7 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
     val behind = state.behind
     val newApps = (state.status as? StatusState.Loaded)?.status?.newApps
     val showingBehind = state.isShowingBehind && !behind.isNullOrEmpty() && newApps != null
-    val follow = followsRun(state.run is ApplyRunState.Running, scrollState)
+    val follow = followsRun(state.run is ApplyRunState.Running, scrollState, fromTheTop = !oneUi)
     val snackbars = remember { SnackbarHostState() }
     KeptSnackbar(state.justKept, snackbars, actions)
     Scaffold(
@@ -786,16 +786,11 @@ private fun RestartScope.label(): String {
 }
 
 /**
- * The answer, first on the screen and always the same size: the phone, each part in what it draws with, set on a
- * shape of the state, then the answer in words. The shape and its colour say the state before a word is read, and
- * morph from one state to the next: a twelve-sided cookie in the good colour when all of it is on Vulkan, nine sides
- * in the held-up amber when part of it is, four sides in the error container when the phone cannot be read, a plain
- * circle while it is read or changed or not known, and six sides in a quiet grey when nothing is applied.
+ * The answer, first on the screen and always the same size: the phone on a shape of the state ([HomeHero]), then the
+ * answer in words.
  */
 @Composable
 private fun StatusGroup(state: HomeState, compact: Boolean = false) {
-    val (shape, color) = heroLook(state)
-    val shapeSize = if (compact) HERO_SHAPE_SIZE_COMPACT else HERO_SHAPE_SIZE
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -803,9 +798,7 @@ private fun StatusGroup(state: HomeState, compact: Boolean = false) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        MorphingShape(shape, color, Modifier.size(shapeSize)) {
-            HomePhone(state, Modifier.fillMaxWidth().height(PHONE_HEIGHT * (shapeSize / HERO_SHAPE_SIZE)))
-        }
+        HomeHero(state, size = if (compact) HERO_SIZE_COMPACT else HERO_SIZE)
         // The answer changes by itself, as the phone is read and as a run goes on. The headline and its note are
         // one thing to TalkBack, read out once when either changes, without taking over from what is being read.
         Column(
@@ -838,29 +831,11 @@ private fun StatusGroup(state: HomeState, compact: Boolean = false) {
     }
 }
 
-/** The hero's shape and its fill, for the state Home is in. */
-@Composable
-private fun heroLook(state: HomeState): Pair<RoundedPolygon, Color> {
-    val scheme = MaterialTheme.colorScheme
-    val status = burkanStatusColors
-    return when {
-        state.status is StatusState.Failed -> MaterialShapes.Cookie4Sided to scheme.errorContainer
-        state.isPhoneBusy || state.headline == null || state.headline == Headline.Unknown ->
-            MaterialShapes.Circle to scheme.surfaceContainerHigh
+/** The picture's size: room around the phone for its shape to be seen as one. */
+private val HERO_SIZE = 184.dp
 
-        else -> when (state.headline) {
-            Headline.VulkanActive -> MaterialShapes.Cookie12Sided to status.goodContainer
-            Headline.PartlyApplied, Headline.WaitingForLock -> MaterialShapes.Cookie9Sided to status.heldUpContainer
-            else -> MaterialShapes.Cookie6Sided to scheme.surfaceContainerHigh
-        }
-    }
-}
-
-/** The hero's shape: room around the phone for the shape to be seen as one. */
-private val HERO_SHAPE_SIZE = 184.dp
-
-/** The hero's shape beside the lists in a short window, where the answer and the actions share its height. */
-private val HERO_SHAPE_SIZE_COMPACT = 128.dp
+/** Its size beside the lists in a short window, where the answer and the actions share its height. */
+private val HERO_SIZE_COMPACT = 128.dp
 
 /** The status card's headline: what is happening, why the phone cannot be asked, or the answer. */
 @Composable
@@ -1450,8 +1425,82 @@ private fun MaterialProgress(state: HomeState, follow: Boolean, covered: Dp, onS
         },
         label = "surfaces or steps",
     ) { steps ->
-        if (steps) RunChecklist(state, follow, covered) else Surfaces(state, onShowBehind)
+        if (steps) FoldedRun(state, follow, covered) else Surfaces(state, onShowBehind)
     }
+}
+
+/** A run's steps in the Material style, folded to one line so that the picture and the answer above keep the screen. */
+@Composable
+private fun FoldedRun(state: HomeState, follow: Boolean, covered: Dp) {
+    val motion = burkanMotion
+    // Kept over the moment between a run's end and its result, and while the line gives way to the surfaces.
+    var line by remember { mutableStateOf(state.runLine) }
+    state.runLine?.let { line = it }
+    var phase by remember { mutableStateOf(state.runSteps.lastOrNull()) }
+    state.runSteps.lastOrNull()?.let { phase = it }
+    var chosen by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    val open = chosen ?: (line is RunLine.FailedAt)
+    BurkanSegment(index = 0, count = 1, onClick = { chosen = !open }) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(RunBadgeGap),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AnimatedContent(
+                targetState = line.mark(phase),
+                transitionSpec = { motion.swapInPlace() },
+                contentAlignment = Alignment.Center,
+                label = "run mark",
+            ) { (icon, tone) -> BurkanIconBadge(icon, tone = tone) }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(line.text(), style = MaterialTheme.typography.titleMedium)
+                (phase as? RunPhase.Step)?.progress?.takeIf { line is RunLine.At }?.let { progress ->
+                    Text(
+                        stringResource(R.string.home_step_progress, progress.done, progress.total),
+                        // Figures of one width, so the count does not shift as it runs.
+                        style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            val turn by animateFloatAsState(if (open) HALF_TURN else 0f, motion.move(), label = "chevron")
+            Icon(
+                MaterialSymbols.Outlined.Expand_more,
+                contentDescription = stringResource(if (open) R.string.log_collapse else R.string.log_expand),
+                modifier = Modifier.rotate(turn),
+            )
+        }
+        AnimatedVisibility(visible = open, enter = motion.expandInPlace(), exit = motion.shrinkInPlace()) {
+            ChecklistRows(state, follow && open, covered)
+        }
+    }
+}
+
+@Composable
+private fun RunLine?.text(): String = when (this) {
+    null -> ""
+    is RunLine.At -> if (total == null) {
+        stringResource(R.string.home_run_step, step)
+    } else {
+        stringResource(R.string.step_of, step, total)
+    }
+
+    RunLine.Done -> stringResource(R.string.home_run_done)
+    is RunLine.FailedAt -> stringResource(R.string.home_run_failed_at, step)
+    is RunLine.CancelledAt -> if (step == null) {
+        stringResource(R.string.result_cancelled)
+    } else {
+        stringResource(R.string.home_run_cancelled_at, step)
+    }
+}
+
+private fun RunLine?.mark(phase: RunPhase?): Pair<ImageVector, Tone> = when (this) {
+    RunLine.Done -> MaterialSymbols.Outlined.Check to Tone.Good
+    is RunLine.FailedAt -> MaterialSymbols.Outlined.Warning to Tone.Bad
+    is RunLine.CancelledAt -> MaterialSymbols.Outlined.Block to Tone.Neutral
+    is RunLine.At, null -> (phase ?: RunPhase.Connecting).icon to Tone.Neutral
 }
 
 /**
@@ -1478,8 +1527,13 @@ private fun OneUiProgress(state: HomeState, follow: Boolean, covered: Dp, onShow
 private const val SWAP_OUT_MILLIS = 90
 private const val SWAP_IN_MILLIS = 220
 
+@Composable
+private fun RunChecklist(state: HomeState, follow: Boolean = false, covered: Dp = 0.dp) {
+    BurkanSegment(index = 0, count = 1) { ChecklistRows(state, follow, covered) }
+}
+
 /**
- * A run as a checklist, as One UI shows work under way: one row for each thing the run has done, in order, the last
+ * A run's steps, one under the other: one row for each thing the run has done, in order, the last
  * of them turning until it is done too. When a run has failed, the step that failed says so: the one the log
  * records the failure against, or the last when it failed before or after its steps. A run that was cancelled has the
  * step it was stopped at marked so, and what it finished or put back ticked.
@@ -1488,44 +1542,35 @@ private const val SWAP_IN_MILLIS = 220
  * buttons float over the list.
  */
 @Composable
-private fun RunChecklist(state: HomeState, follow: Boolean = false, covered: Dp = 0.dp) {
+private fun ChecklistRows(state: HomeState, follow: Boolean, covered: Dp) {
     // The steps are kept while the list gives way to the surfaces, so it does not empty before it has gone.
     var steps by remember { mutableStateOf(state.runSteps) }
     if (state.runSteps.isNotEmpty()) steps = state.runSteps
     val running = state.run is ApplyRunState.Running
     val finished = state.finishedRun
-    val failedRow = if (finished?.result == RunResult.Failed) {
-        // The log's steps are the rows that are steps, in the same order.
-        val failedStep = finished.steps.indexOfFirst { it.error != null }
-        val stepRows = steps.indices.filter { steps[it] is RunPhase.Step }
-        stepRows.getOrNull(failedStep) ?: steps.lastIndex
-    } else {
-        -1
-    }
+    val failedRow = steps.failedRow(finished)
     val stoppedRow = steps.stoppedRow(finished)
-    BurkanSegment(index = 0, count = 1) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 8.dp)
-                .animateContentSize(spring(stiffness = Spring.StiffnessMediumLow)),
-        ) {
-            steps.forEachIndexed { index, phase ->
-                key(index) {
-                    ChecklistRow(
-                        phase = phase,
-                        modifier = Modifier.keptInView(follow && index == steps.lastIndex, covered),
-                        mark = when {
-                            index == failedRow -> StepMarks.Failed
-                            index == stoppedRow -> StepMarks.Stopped
-                            index != steps.lastIndex -> StepMarks.Done
-                            // Also for the moment between the run ending and its result arriving: no tick
-                            // before it is known that the step earned one.
-                            running || finished == null -> StepMarks.Working
-                            else -> StepMarks.Done
-                        },
-                    )
-                }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp)
+            .animateContentSize(spring(stiffness = Spring.StiffnessMediumLow)),
+    ) {
+        steps.forEachIndexed { index, phase ->
+            key(index) {
+                ChecklistRow(
+                    phase = phase,
+                    modifier = Modifier.keptInView(follow && index == steps.lastIndex, covered),
+                    mark = when {
+                        index == failedRow -> StepMarks.Failed
+                        index == stoppedRow -> StepMarks.Stopped
+                        index != steps.lastIndex -> StepMarks.Done
+                        // Also for the moment between the run ending and its result arriving: no tick
+                        // before it is known that the step earned one.
+                        running || finished == null -> StepMarks.Working
+                        else -> StepMarks.Done
+                    },
+                )
             }
         }
     }
@@ -1550,13 +1595,15 @@ private fun Modifier.keptInView(keep: Boolean, covered: Dp): Modifier {
 
 /**
  * Whether the list should follow the run: from its start until the user scrolls for themself. When a run that was
- * followed ends, the answer at the top comes back into view.
+ * followed ends, the answer at the top comes back into view; with [fromTheTop] it does as the run starts too, for a
+ * style that shows the run there.
  */
 @Composable
-private fun followsRun(running: Boolean, scroll: ScrollState): Boolean {
+private fun followsRun(running: Boolean, scroll: ScrollState, fromTheTop: Boolean): Boolean {
     var follows by remember { mutableStateOf(false) }
     LaunchedEffect(running) {
         if (running) {
+            if (fromTheTop) scroll.animateScrollTo(0)
             follows = true
             scroll.interactionSource.interactions.first { it is DragInteraction.Start }
             follows = false
@@ -2146,22 +2193,24 @@ private val CELL_MIN_TEXT = 11.sp
 
 /**
  * What the automatic apply is waiting for, if anything, and whether Android may forget the pairing. Each notice opens
- * and closes its own room, with the gap above it, so the cards under it slide instead of jumping.
+ * and closes its own room, with the gap above it, so the cards under it slide instead of jumping. In the Material
+ * style they wait while Home is given over to a run: none of them is about it, and it is what the user is watching.
  */
 @Composable
 private fun ColumnScope.Notices(state: HomeState, onOpenDeveloperOptions: () -> Unit) {
+    val held = LocalAppStyle.current == AppStyle.Material && state.showsRun
     // Each is said once: not where the status card already says the same.
     val noWifiShown = (state.status as? StatusState.Failed)?.error?.type() == AppErrorType.NoWifi
     val waitingFor = state.waitingFor.takeUnless { it == WaitReason.Wifi && noWifiShown }
     // The last reason is kept while its notice closes, so it does not empty before it has gone.
     var lastWait by remember { mutableStateOf(waitingFor) }
     if (waitingFor != null) lastWait = waitingFor
-    SlidingNotice(visible = waitingFor != null) {
+    SlidingNotice(visible = waitingFor != null && !held) {
         lastWait?.let { WaitingNotice(it, onOpenDeveloperOptions) }
     }
     // When System UI is all that is left, the headline says it; with more left, the notice says why System UI waits.
-    SlidingNotice(visible = state.showsNextLockNotice) { NextLockNotice() }
-    SlidingNotice(visible = state.pairingCanLapse) { PairingLapseNotice(onOpenDeveloperOptions) }
+    SlidingNotice(visible = state.showsNextLockNotice && !held) { NextLockNotice() }
+    SlidingNotice(visible = state.pairingCanLapse && !held) { PairingLapseNotice(onOpenDeveloperOptions) }
 }
 
 @Composable
@@ -2207,8 +2256,9 @@ private val Headline.text: Int
     }
 
 /**
- * A card in the "held up" treatment: an icon in a badge of its own tint, then whatever it has to say. It stands
- * apart from the status in the notice's amber.
+ * Something to know that is not the answer: an icon in a badge, then whatever it has to say. In the Material style it
+ * is a segment like the others with only its badge in the held-up amber, so that the picture above stays the
+ * strongest thing on the screen. One UI's is amber all over, apart from the status.
  */
 @Composable
 private fun NoticeCard(
@@ -2217,11 +2267,12 @@ private fun NoticeCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = burkanStatusColors
+    val oneUi = LocalAppStyle.current == AppStyle.OneUi
     BurkanSegment(
         index = 0,
         count = 1,
-        containerColor = colors.heldUpContainer,
-        contentColor = colors.onHeldUpContainer,
+        containerColor = if (oneUi) colors.heldUpContainer else segmentContainerColor,
+        contentColor = if (oneUi) colors.onHeldUpContainer else MaterialTheme.colorScheme.onSurface,
     ) {
         Row(
             modifier = Modifier
@@ -2230,13 +2281,17 @@ private fun NoticeCard(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = if (centred) Alignment.CenterVertically else Alignment.Top,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(colors.onHeldUpContainer.copy(alpha = BADGE_TINT), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
+            if (oneUi) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .background(colors.onHeldUpContainer.copy(alpha = BADGE_TINT), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
+                }
+            } else {
+                BurkanIconBadge(icon, tone = Tone.HeldUp)
             }
             Column(
                 // A notice comes and goes by itself, so it is read out when it comes.
@@ -2291,16 +2346,20 @@ private fun WaitingNotice(reason: WaitReason, onOpenDeveloperOptions: () -> Unit
     }
 }
 
-/** A pill in the notice's own tint: the scheme's button colours are not made to sit on amber. */
+/** One UI's is a pill in the notice's own tint: the scheme's button colours are not made to sit on amber. */
 @Composable
 private fun OpenDeveloperOptionsButton(onClick: () -> Unit) {
     val colors = burkanStatusColors
     BurkanTonalButton(
         onClick = onClick,
-        colors = ButtonDefaults.filledTonalButtonColors(
-            containerColor = colors.onHeldUpContainer.copy(alpha = BADGE_TINT),
-            contentColor = colors.onHeldUpContainer,
-        ),
+        colors = if (LocalAppStyle.current == AppStyle.OneUi) {
+            ButtonDefaults.filledTonalButtonColors(
+                containerColor = colors.onHeldUpContainer.copy(alpha = BADGE_TINT),
+                contentColor = colors.onHeldUpContainer,
+            )
+        } else {
+            burkanTonalButtonColors()
+        },
     ) {
         Text(stringResource(R.string.home_waiting_open_developer_options))
     }
@@ -2658,11 +2717,8 @@ private fun HomeCannotConnectPreview() = HomePreviewContent(
 @Composable
 private fun HomeRunningPreview() = HomePreviewContent(
     sample(
-        run = ApplyRunState.Running(
-            ApplyKind.Full,
-            RunTrigger.Manual,
-            RunPhase.Step(StepKind.StopApps(612)),
-        ),
+        run = ApplyRunState.Running(ApplyKind.Light, RunTrigger.Manual, sampleSteps.last(), sampleLightPlan),
+        runSteps = sampleSteps,
         lastRun = sampleLightRun,
     ),
 )
@@ -2687,6 +2743,20 @@ private val sampleSteps = listOf(
     RunPhase.Step(StepKind.RestartLauncher),
 )
 
+private val sampleLightPlan = listOf(
+    StepKind.SetRenderer,
+    StepKind.RestartLauncher,
+    StepKind.RestartKeyboard,
+    StepKind.RestartSystemUi,
+)
+
+private val sampleFullPlan = listOf(
+    StepKind.SetRenderer,
+    StepKind.StopApps(612),
+    StepKind.RestartLauncher,
+    StepKind.RelaunchApps(110),
+)
+
 /** Restart all apps, a fifth of the way through closing them: the bar and the count in place of the spinner. */
 private val sampleClosingSteps = listOf(
     RunPhase.Connecting,
@@ -2698,7 +2768,7 @@ private val sampleClosingSteps = listOf(
 @Composable
 private fun ClosingAppsPreview() = HomePreviewContent(
     sample(
-        run = ApplyRunState.Running(ApplyKind.Full, RunTrigger.Manual, sampleClosingSteps.last()),
+        run = ApplyRunState.Running(ApplyKind.Full, RunTrigger.Manual, sampleClosingSteps.last(), sampleFullPlan),
         runSteps = sampleClosingSteps,
     ),
 )
@@ -2754,7 +2824,7 @@ private fun HomeRunningDarkPreview() {
     BurkanPreviewTheme(themeMode = ThemeMode.Dark) {
         HomePreviewContent(
             sample(
-                run = ApplyRunState.Running(ApplyKind.Light, RunTrigger.Manual, sampleSteps.last()),
+                run = ApplyRunState.Running(ApplyKind.Light, RunTrigger.Manual, sampleSteps.last(), sampleLightPlan),
                 runSteps = sampleSteps,
             ),
         )
@@ -2791,7 +2861,31 @@ private fun HomeRunFinishedOneUiDarkPreview() {
     }
 }
 
-/** A run that has ended: its steps stay, and the docked button is Done. */
+/** A run that failed: its steps open by themselves, the one it failed at marked, and the ring is gone. */
+@PreviewWrapper(BurkanPreviewWrapper::class)
+@BurkanPreview
+@Composable
+private fun HomeRunFailedPreview() {
+    val failed = sampleLightRun.copy(
+        result = RunResult.Failed,
+        steps = listOf(
+            LoggedStep(StepKind.SetRenderer),
+            LoggedStep(StepKind.RestartLauncher, AppErrorType.CommandTimedOut),
+        ),
+    )
+    HomePreviewContent(
+        sample(
+            status = StatusState.Loaded(
+                RendererStatus(Renderer.Vulkan, Renderer.OpenGL, Renderer.OpenGL, Renderer.OpenGL),
+            ),
+            lastRun = failed,
+            runSteps = sampleSteps,
+            finishedRun = failed,
+        ),
+    )
+}
+
+/** A run that has ended: its steps stay, folded, and the docked button is Done. */
 @PreviewWrapper(BurkanPreviewWrapper::class)
 @BurkanPreview
 @Composable
@@ -2877,7 +2971,9 @@ private fun HomeRestartingSystemUiPreview() = HomePreviewContent(
             ApplyKind.Light,
             RunTrigger.Manual,
             RunPhase.Step(StepKind.RestartSystemUi),
+            sampleLightPlan,
         ),
+        runSteps = sampleSteps + RunPhase.Step(StepKind.RestartKeyboard) + RunPhase.Step(StepKind.RestartSystemUi),
         lastRun = sampleLightRun,
     ),
 )
@@ -2947,7 +3043,10 @@ private fun HomeRunningLargeTextPreview() {
                     ApplyKind.Light,
                     RunTrigger.Boot,
                     RunPhase.Step(StepKind.RestartSystemUi),
+                    sampleLightPlan,
                 ),
+                runSteps = sampleSteps + RunPhase.Step(StepKind.RestartKeyboard) +
+                    RunPhase.Step(StepKind.RestartSystemUi),
                 lastRun = sampleLightRun,
                 waitingFor = WaitReason.Wifi,
             ),
