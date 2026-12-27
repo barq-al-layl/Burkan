@@ -519,6 +519,9 @@ checks.
       only opens; with Android's animations removed, nothing moves.
 - [ ] After a restart that left System UI for the lock, the drawn phone's status bar carries the padlock.
 - [ ] Welcome's phone redraws exactly as it did before it moved onto the shared drawing.
+- [ ] In Material, Welcome's phone sits on Home's shape, which turns from grey to green as the line reaches the
+      keyboard; "Burkan is set up" shows the same picture with the phone still grey. (Seen on the Android 14 emulator,
+      27 Dec 2026, in light and dark. From a real setup not tried.)
 
 - [ ] On the "Still on OpenGL" sheet, every app starts ticked; unticking one leaves it as it is after "Restart N
       apps", and the menu's "Never restart this app" takes it off the list. A list longer than the sheet scrolls

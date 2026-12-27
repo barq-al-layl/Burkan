@@ -81,7 +81,9 @@ Shown on a fresh install until it is left for good: not after an update, and not
 seen. A phone without Shizuku's app leaves it with Get started; one with Shizuku's app leaves it when the connection
 is chosen, so backing out of the choice and closing the app opens on Welcome again. A phone drawn
 in the style's own colours, whose status bar, home-screen icons and keyboard redraw one after another in about a
-second and a half, then rest; with Android's animations removed it is drawn redrawn from the start. Under it, what
+second and a half, then rest; with Android's animations removed it is drawn redrawn from the start. In the Material
+style it is set on Home's shape for a phone with nothing applied, which turns into the one for all of it as the line
+reaches the keyboard (`PhoneHero`, which the end of setup and Home draw with too). Under it, what
 Burkan does, that setup takes about two minutes and Developer options once. On a phone without Shizuku's app, which
 can only use wireless debugging, a line comes first when the phone is not on Wi-Fi; it informs and does not block, and
 follows Wi-Fi as it comes and goes, also when switched from the notification shade. Get started goes on to the choice
@@ -148,7 +150,9 @@ The same frame (`GettingStartedPage.kt`) holds the choice of connection.
   after the app is closed and opened again; after "Redo setup" there is none.
 - Once every step is done, setup is complete, and the apply after a restart is on, and the last page says "Burkan is
   set up" and offers the First apply: Apply now, after saying that the screen locks once, or Later. Either one ends getting started and
-  Home opens. It is offered when setup is completed, and not again.
+  Home opens. It is offered when setup is completed, and not again. In the Material style this page is laid out as Home
+  is, with the same picture large in the middle: the shape turns to the good colour, and the phone on it stays grey,
+  since nothing has been applied yet. One UI's keeps the tick every step has.
 
 ### Home (`HomeRoute`)
 

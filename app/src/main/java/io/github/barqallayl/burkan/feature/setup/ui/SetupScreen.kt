@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -49,8 +50,10 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -96,6 +99,9 @@ import io.github.barqallayl.burkan.designsystem.component.BurkanIconButton
 import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
 import io.github.barqallayl.burkan.designsystem.component.BurkanStatusMark
 import io.github.barqallayl.burkan.designsystem.component.BurkanTextButton
+import io.github.barqallayl.burkan.designsystem.component.PartLook
+import io.github.barqallayl.burkan.designsystem.component.PhoneLooks
+import io.github.barqallayl.burkan.designsystem.component.PhoneRedraw
 import io.github.barqallayl.burkan.designsystem.component.Tone
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewTheme
@@ -649,20 +655,48 @@ private fun CompletePage(onApply: () -> Unit, onLater: () -> Unit) {
             )
         },
     ) {
-        PageHeader(
-            icon = {
-                BurkanStatusMark(
-                    MaterialSymbols.Outlined.Check,
-                    tone = Tone.Good,
-                    size = PageMarkSize,
-                    shape = MaterialShapes.SoftBurst,
-                )
-            },
-            title = stringResource(R.string.setup_complete_title),
-            text = stringResource(R.string.setup_first_apply_text),
+        val title = stringResource(R.string.setup_complete_title)
+        val text = stringResource(R.string.setup_first_apply_text)
+        if (LocalAppStyle.current == AppStyle.OneUi) {
+            PageHeader(
+                icon = { BurkanStatusMark(MaterialSymbols.Outlined.Check, tone = Tone.Good, size = PageMarkSize) },
+                title = title,
+                text = text,
+            )
+        } else {
+            FinishHeader(title, text)
+        }
+    }
+}
+
+/** The phone stays grey on a shape in the good colour: setup is done, but nothing has been applied yet. */
+@Composable
+private fun FinishHeader(title: String, text: String) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        PhoneRedraw(Modifier.size(FinishHeroSize), to = PhoneLooks.all(PartLook.OpenGL))
+        Text(
+            title,
+            style = MaterialTheme.typography.headlineMediumEmphasized,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .padding(top = 20.dp)
+                .semantics { heading() },
+        )
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 16.dp),
         )
     }
 }
+
+private val FinishHeroSize = 256.dp
 
 /**
  * For a phone outside the S23 family: an invitation to try it and say how it went, in the page's own quiet colours,

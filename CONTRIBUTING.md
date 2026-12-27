@@ -460,8 +460,9 @@ Metro, one graph:
     picture.
   - Home's status is not a segment in the Material style: it is the phone set on a shape of the state (`PhoneHero`,
     over `MorphingShape`), the shape and its fill saying the state before a word is read, and morphing from one state
-    to the next. During a run it carries the progress, a wavy ring round the shape (`HomeHero`), and what is
-    under it stays folded so that the picture keeps the screen.
+    to the next. Welcome and the end of setup show the same picture with the same shapes (`PhoneShapes`): take them
+    from there, and draw no other phone. During a run it carries the progress, a wavy ring round the shape
+    (`HomeHero`), and what is under it stays folded so that the picture keeps the screen.
   - A click or a toggle goes inside the segment (`onClick`, `interaction`), so its ripple follows the corners.
 - **The look is tuned through preferences, not code.** `BurkanTheme` takes every appearance choice as a
   parameter: the scheme's inputs go to MaterialKolor's `DynamicMaterialExpressiveTheme`. The typeface is not a
@@ -540,10 +541,10 @@ Metro, one graph:
 - **Marks are round, and Material's expressive shapes lead** (`designsystem/component/BurkanBadge.kt`): an icon
   badge (`BurkanIconBadge`) and an outcome, a run's result or a step done (`BurkanStatusMark`), sit in a circle of
   their tone's container on rows, cards and sheets. The shape library is kept for the few marks that lead a screen:
-  Home's phone on the shape of its state (`MorphingShape`), a setup page's mark in a nine-sided cookie and its step
-  done in a soft burst, and the chosen colour's swatch. Material asks for those shapes sparingly; on every row they
-  would compete with Home's. The shape follows what the mark stands for, never its state, which the tone and the
-  glyph say. One UI's marks are all round.
+  the drawn phone on its shape, on Welcome, at the end of setup and on Home (`PhoneHero`), a setup page's mark in a
+  nine-sided cookie and its step done in a soft burst, and the chosen colour's swatch. Material asks for those shapes
+  sparingly; on every row they would compete with Home's. The shape follows what the mark stands for, never its state,
+  which the tone and the glyph say. One UI's marks are all round.
 - **A state has colours of its own, never the accent.** Good and held up are generated as roles with containers
   (`designsystem/StatusColors.kt`, read through `burkanStatusColors`) from fixed seeds, One UI's own green and
   orange, at the tones of Material's error role, so they stay apart from the app's blue.
