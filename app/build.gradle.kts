@@ -170,7 +170,9 @@ powerAssert {
     @OptIn(ExperimentalKotlinGradlePluginApi::class)
     functions = listOf(
         "kotlin.assert",
+        "kotlin.test.assertContains",
         "kotlin.test.assertEquals",
+        "kotlin.test.assertIs",
         "kotlin.test.assertNotEquals",
         "kotlin.test.assertTrue",
         "kotlin.test.assertFalse",

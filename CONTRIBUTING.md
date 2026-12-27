@@ -579,7 +579,10 @@ Metro, one graph:
   - Robolectric may not start on the newest SDK; render at one it supports. The `apiLevel` in a preview annotation
     names the image and does not select the runtime.
   - `android.testOptions.unitTests.isIncludeAndroidResources = true`, or every screenshot is blank.
-- **Look at the new images before keeping them.** Recording accepts whatever renders.
+- **Look at the new images before keeping them.** Recording accepts whatever renders. One preview is recorded alone
+  with `./gradlew :app:testDebugUnitTest -Proborazzi.test.record=true --tests '*Name*'`.
+- **The image of a deleted or renamed preview comes back**: recording copies whatever is left in
+  `app/build/intermediates/roborazzi`. Delete it there as well as from `app/src/test/screenshots`.
 - **A state worth looking at deserves a preview**: loading, failed, not set up, dark, large text. They are the
   states awkward to reach on a real phone.
 - **Every screen that loads has a loading, an empty and a failed preview**, where the screen has such a state. A
@@ -600,6 +603,8 @@ Metro, one graph:
   compares the exact command list, in order.
 - **Unit tests construct no Android framework types** (`Application`, `Context`). Code that needs one sits behind
   an interface.
+- `ComposeVersionsTest` holds Compose's UI and Foundation to one version. A library updated ahead of the BOM can raise
+  one alone, which every other test passes and the first drag in the app crashes on.
 - A fake that reimplements a production rule shares that rule's code, so an assertion against the fake means
   something.
 - **Assertions are `kotlin.test`'s,** which Kotlin's power-assert plugin rewrites in test code so that a failure
