@@ -18,6 +18,22 @@ class NavigatorTest {
     }
 
     @Test
+    fun `pushing the route on top again opens it once`() {
+        navigator.push(LogRoute)
+        navigator.push(LogRoute)
+
+        assertEquals(listOf(SetupRoute, LogRoute), navigator.entries.toList())
+    }
+
+    @Test
+    fun `the same screen for something else is another one`() {
+        navigator.push(LicenceRoute("org.example:one"))
+        navigator.push(LicenceRoute("org.example:two"))
+
+        assertEquals(3, navigator.entries.size)
+    }
+
+    @Test
     fun `pop removes the top route`() {
         navigator.push(LogRoute)
 

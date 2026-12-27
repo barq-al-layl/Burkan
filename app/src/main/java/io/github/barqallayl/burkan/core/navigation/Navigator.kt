@@ -16,8 +16,9 @@ class Navigator(private val backStack: NavBackStack<Route>) {
     /** Whether there is a destination behind this one for [pop] to go back to. Read in composition, it is observed. */
     val canPop: Boolean get() = backStack.size > 1
 
+    /** Opens [route], unless it is the screen already on top: a button tapped twice opens its screen once. */
     fun push(route: Route) {
-        backStack.add(route)
+        if (backStack.lastOrNull() != route) backStack.add(route)
     }
 
     /** Leaves the last destination in place, since an empty back stack has nothing to show. */

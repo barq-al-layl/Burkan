@@ -225,7 +225,7 @@ Navigation 3, used directly:
 
 - Routes are `@Serializable` objects and classes implementing `NavKey`, all declared in `core/navigation/`.
 - `Navigator` wraps the back stack and exposes `push`, `pop`, `replaceAll`. It is created in `App.kt` and provided
-  through `LocalNavigator`.
+  through `LocalNavigator`. A screen already on top is not pushed again, so two quick taps open it once.
 - **The start route is read once; moving elsewhere altogether is `replaceAll`.** Never give `NavDisplay` a new back
   stack in place of the old one, by a changing start route or a key: a stack dropped whole takes nothing off it, so
   its screens' ViewModels are not cleared, and the next time one of those screens opens it gets the old ViewModel
