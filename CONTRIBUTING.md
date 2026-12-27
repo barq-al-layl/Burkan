@@ -93,7 +93,7 @@ One UI cannot be tested without the device.
 | Theme colour | MaterialKolor, from the chosen seed and palette style; Android's dynamic scheme for Wallpaper |
 | State | Orbit MVI |
 | Dependency injection | Metro (`metrox-android`, `metrox-viewmodel-compose`) |
-| Navigation | Navigation 3 |
+| Navigation | Navigation 3, an alpha, with the Compose alpha it needs |
 | Errors | Arrow `Either` |
 | Settings storage | DataStore Preferences |
 | Secret storage | KSafe |
@@ -108,9 +108,10 @@ One UI cannot be tested without the device.
 | Tests | JUnit 4, `kotlin-test` with the power-assert plugin, `kotlinx-coroutines-test`, `orbit-test` |
 
 Versions live only in `gradle/libs.versions.toml`; `./gradlew versionCatalogUpdate` refreshes them. Dependabot
-(`.github/dependabot.yml`) also proposes updates every Monday, for the libraries, the Gradle wrapper and the
-actions in the workflows, once a release is a week old. It leaves the pinned versions alone and groups the rest:
-Kotlin with Metro, the ADB client with its cryptography, the screenshot tools, and everything else together.
+(`.github/dependabot.yml`) also proposes updates every Monday, for the libraries, the Gradle wrapper and the actions
+in the workflows, once a release is a week old. It leaves the pinned versions alone, Compose and Navigation 3 among
+them while they are alphas, and groups the rest: Kotlin with Metro, the ADB client with its cryptography, the
+screenshot tools, and everything else together.
 
 `.github/workflows/dependabot-auto-merge.yml` merges the minor and patch updates of the libraries and Gradle once the
 checks `main` requires have passed. Three kinds are merged by hand: a major update; the ADB client's group, to be
@@ -234,11 +235,16 @@ Navigation 3, used directly:
 - One `entryProvider` maps every route to its screen.
 - **Every route round-trips through serialization in a test**, so a route that cannot be saved fails a test
   instead of crashing on the first rotation.
-- **Every destination change uses the style's transition** in `core/navigation/ScreenTransition.kt`:
-  `slideTransition` in the Material style and `oneUiTransition` in One UI, passed to `NavDisplay` for going forward
-  and going back. The back gesture in the Material style is `pullAwayTransition`, with
-  `rememberBackPullShadeDecorator` shading the screen it draws out; One UI's gesture keeps `oneUiTransition`. What
-  each one does is under UI, below. A screen does not set its own transition.
+- **Every destination change moves by the style's `ScreenMotion`** (`core/navigation/ScreenTransition.kt`): a transition
+  for going forward and back, and where both screens are while a finger holds the back gesture. `ScreenHost` gives it
+  to `NavDisplay` for the app's screens, and `PageHost` to setup's pages. What each style does is under UI, below. A
+  screen does not set its own transition.
+- **Navigation 3 stays on 1.3 or later.** There the gesture only places the screens (`predictivePopTransformSpec`),
+  and as the finger lifts the way back takes over from where they are, at their speed. 1.2 plays the gesture's own
+  transition to its end instead, at an even pace, and stops dead. 1.3 needs Compose 1.14, so both are pinned as
+  alphas in `gradle/libs.versions.toml` and moved together by hand. Compose UI and Foundation have to be of one
+  version, or the app crashes at the first drag; `ComposeVersionsTest` checks it. Try a drag, a swipe back and a sheet
+  on a device after each move.
 - **A Settings screen opens as Settings' own window** (`Context.openSettings`), not inside the app's entry under
   recent apps.
 - **A link opens with `openIfPossible`** (`feature/settings/ui/Links.kt`), not with Compose's own `openUri`, which
@@ -404,13 +410,18 @@ Metro, one graph:
   site. In the Material style what moves, changes size or changes colour rides the theme's motion scheme: a
   spatial spring for the first two, an effects spring for colour. A fade that makes way for another is timed
   (`vanish()`, then `appear()`), because the second has to wait for the first and a spring cannot wait. In One UI
-  they are that style's fixed curve. Going from one screen to the next, Material slides a short way and fades
-  (`slideTransition`); One UI slides the new screen over the old (`oneUiTransition`). Material's back gesture is
-  its own motion (`pullAwayTransition`): the screen in hand goes with the finger, whole, and the one before comes out
-  from under it, a shorter way and out of a light shade. It moves at an even rate against the gesture's progress, and
-  only `pullFinish` eases it once the finger lifts. Setup's pages use the same motions. All of them turn round in a
-  right-to-left layout. A whole screen slides on `slide()`, never on a scheme's spring as it comes: that one does
-  not know when a position is close enough, and runs on long after the screen has visibly stopped.
+  they are that style's fixed curve. Going from one screen to the next is the exception: each style
+  has the system's own motion, with the system's own values. Material's is the one Material 3 has had since 1.6 and
+  Android draws between two of its screens: both slide a fifth of the width and change places in one short fade
+  (`slideTransition`), and under the back gesture both shrink, the one before under a scrim, and follow the finger up
+  and down (`slideSwipe`), with the leaving one's corners rounded (`SwipedCorners`), which a transition cannot do. It is
+  Material's `HorizontalSharedAxisNavigationTransitions` written out, because that does not turn round right to left;
+  `MaterialTransitionTest` runs both and compares every frame. Both screens fade at once, so what is behind them shows
+  for a moment: keep the app's surface the colour of its screens. One UI slides the new screen over the old, which
+  gives way and dims (`oneUiTransition`): the phone's own, measured in its Settings (device notes, section 18). Under
+  the back gesture (`oneUiSwipe`) the screen stays with the finger to the middle and goes on slower. Change a value
+  there only with a new measurement, which `OneUiTransitionTest` then holds it to. Setup's pages use the same motions.
+  All of them turn round in a right-to-left layout.
   - The same object names the common changes, so a screen does not build them: `swapInPlace()` for a small thing
     replaced in its place, an icon or an indicator, which shrinks away as the new one grows in;
     `expandInPlace()` and `shrinkInPlace()` for a line that opens under what is there; and

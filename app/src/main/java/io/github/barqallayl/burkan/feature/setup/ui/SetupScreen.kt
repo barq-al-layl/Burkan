@@ -5,14 +5,10 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
-import androidx.activity.compose.PredictiveBackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.SeekableTransitionState
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -35,18 +31,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -55,7 +48,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewWrapper
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -77,12 +69,8 @@ import io.github.barqallayl.burkan.R
 import io.github.barqallayl.burkan.core.model.AppError
 import io.github.barqallayl.burkan.core.model.ShellBackend
 import io.github.barqallayl.burkan.core.model.messageRes
-import io.github.barqallayl.burkan.core.navigation.BackPullShade
 import io.github.barqallayl.burkan.core.navigation.LocalNavigator
-import io.github.barqallayl.burkan.core.navigation.oneUiTransition
-import io.github.barqallayl.burkan.core.navigation.pullAwayTransition
-import io.github.barqallayl.burkan.core.navigation.pullFinish
-import io.github.barqallayl.burkan.core.navigation.slideTransition
+import io.github.barqallayl.burkan.core.navigation.PageHost
 import io.github.barqallayl.burkan.core.ui.batteryExemptionIntent
 import io.github.barqallayl.burkan.core.ui.buildNumberIntent
 import io.github.barqallayl.burkan.core.ui.notificationSettingsIntent
@@ -118,8 +106,6 @@ import io.github.barqallayl.burkan.feature.setup.model.SetupError
 import io.github.barqallayl.burkan.feature.setup.model.SetupStep
 import io.github.barqallayl.burkan.feature.setup.model.page
 import io.github.barqallayl.burkan.feature.setup.model.pagesFor
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
 
@@ -219,49 +205,6 @@ private fun SetupContent(
     val complete = shown == pages.size
     val canGoBackAPage = shown > 0 && !complete
     val backAPage = { viewing = shown - 1 }
-    // The pages follow the back gesture as the app's screens do: the page in hand goes with the finger, and is put
-    // back if let go early. Every other move, a page done, Next, the arrow or the back button, animates to the page
-    // shown.
-    val pageState = remember { SeekableTransitionState(shown) }
-    val scope = rememberCoroutineScope()
-    val style = LocalAppStyle.current
-    // While the finger moves a page, which picks the motion the pages make.
-    var swiping by remember { mutableStateOf(false) }
-    LaunchedEffect(shown) {
-        if (pageState.currentState != shown || pageState.targetState != shown) pageState.animateTo(shown)
-    }
-    PredictiveBackHandler(enabled = canGoBackAPage) { progress ->
-        val from = shown // The page the gesture began on, which [shown] stops being once it lands.
-        var moved = false
-        swiping = true
-        try {
-            progress.collect { event ->
-                moved = true
-                pageState.seekTo(event.progress, targetState = from - 1)
-            }
-            // The back button sends no progress, and goes back as the arrow does. A gesture plays out the rest of the
-            // way from where the finger let go.
-            swiping = moved
-            if (moved) pageState.animateTo(from - 1, pullFinish(pageState.fraction, 1f))
-            viewing = from - 1
-            swiping = false
-        } catch (e: CancellationException) {
-            // This coroutine is cancelled, so the way back to the page is played outside it: the pull runs backwards
-            // from where it was let go, as NavDisplay does for the app's screens.
-            scope.launch {
-                val start = pageState.fraction
-                animate(start, 0f, animationSpec = pullFinish(start, 0f)) { value, _ ->
-                    if (value != 0f) launch { pageState.seekTo(value) }
-                }
-                pageState.snapTo(from)
-                swiping = false
-            }
-            throw e
-        }
-    }
-    val transition = rememberTransition(pageState, label = "setup page")
-    val motion = burkanMotion
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     GettingStartedFrame(
         onBack = if (canGoBackAPage) backAPage else onBack,
         progress = if (complete) null else StepProgress(step = shown + 1, count = pages.size, done = currentIndex),
@@ -269,42 +212,29 @@ private fun SetupContent(
         // as there are steps to go.
         actions = { if (!complete) SetupMenu(state.backend, onSwitchBackend) },
     ) {
-        transition.AnimatedContent(
-            transitionSpec = {
-                val forward = targetState > initialState
-                when (style) {
-                    AppStyle.Material -> if (swiping) pullAwayTransition(rtl) else slideTransition(forward, motion, rtl)
-                    AppStyle.OneUi -> oneUiTransition(forward, rtl)
-                }
-            },
-        ) { index ->
-            // Read once, as the page first appears: the shade is for a page the gesture draws out.
-            val pulled = remember { swiping && style == AppStyle.Material }
-            BackPullShade(this.transition, pulled) {
-                // Each page paints the frame's background, so a page sliding over another hides the one beneath.
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.background),
-                ) {
-                    when {
-                        index >= pages.size -> CompletePage(onApplyFirst, onSkipFirstApply)
-                        index < currentIndex -> DonePage(
-                            step = pages[index],
-                            backend = state.backend,
-                            isUntestedModel = state.isUntestedModel,
-                            // Only a page being gone back to offers the way on, already while the back gesture draws it in:
-                            // one just finished slides away by itself. The transition alone does not tell the two
-                            // apart, as it is still on the finished page for a moment after the step is done.
-                            onNext = if (index == shown || (swiping && index == transition.targetState)) {
-                                { viewing = (index + 1).takeIf { it < currentIndex } }
-                            } else {
-                                null
-                            },
-                        )
+        PageHost(shown = shown, canGoBack = canGoBackAPage, onBack = { viewing = it }) { index, isShown ->
+            // Each page paints the frame's background, so a page sliding over another hides the one beneath.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background),
+            ) {
+                when {
+                    index >= pages.size -> CompletePage(onApplyFirst, onSkipFirstApply)
+                    index < currentIndex -> DonePage(
+                        step = pages[index],
+                        backend = state.backend,
+                        isUntestedModel = state.isUntestedModel,
+                        // Only a page being gone back to offers the way on, already while the back gesture draws it in: one
+                        // just finished slides away by itself.
+                        onNext = if (isShown) {
+                            { viewing = (index + 1).takeIf { it < currentIndex } }
+                        } else {
+                            null
+                        },
+                    )
 
-                        else -> StepPage(pages[index], state, onAction, onPass)
-                    }
+                    else -> StepPage(pages[index], state, onAction, onPass)
                 }
             }
         }

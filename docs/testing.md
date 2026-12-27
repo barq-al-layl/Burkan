@@ -42,9 +42,10 @@ When you check one, tick it here and record what you saw in the device notes.
       open; coming back to Burkan takes it away. (Seen on an S23 with Open Developer options, 5 Dec 2026: tapping
       the notification opened Burkan, and the notification was gone.)
 - [ ] The back gesture draws the page before in as the finger moves; let go early, the page slides back; let go
-      past the point, it lands on the page before, with Next. In Material the page in hand goes with the finger,
-      whole, and the page before comes out from under it out of a light shade; the back button and the arrow keep the
-      short slide and fade. In Material and in One UI. (The pull-away seen in Material on the Android 14 emulator,
+      past the point, it lands on the page before, with Next. In Material both pages shrink and follow the
+      finger, the page before dimmed behind; the back button and the arrow slide and fade. In Material and in One UI.
+      (Material seen on the Android 14 emulator, 27 Dec 2026, in light: held, let go, and a second swipe given up; One UI
+      in dark: held and let go. Not tried on an S23.) (What follows was the earlier motion in Material, which pulled the page away whole. Seen on the Android 14 emulator,
       5 Dec 2026, dark and light: held half way from Pair, the Pair page covered the page before, which sat shaded;
       let go early it went back to Pair, and let go past the point it played out to Wireless debugging with Next.
       Not yet on a phone. Before the pull-away, seen in Material on the Android 14 emulator, 5 Dec 2026, in a build
@@ -478,10 +479,10 @@ checks.
 - [x] Home held sideways in the Material style: both panes scroll under the frosted bar, the answer with no fade
       at its edge, Apply now docked at the foot of its pane, and nothing in the camera cutout's strip on either
       side. (Seen on an S23 with a release build, 5 Dec 2026.)
-- [ ] In the Material style, going from one screen to the next slides a short way and fades, and the back gesture
-      pulls the screen away with the finger over the one before; a notice, a step and a run's steps open and close on Material's
+- [ ] In the Material style, going from one screen to the next slides a fifth of the width and fades, and the back
+      gesture shrinks both screens, which follow the finger; a notice, a step and a run's steps open and close on Material's
       spring without the content jumping. (Seen on the Android 17 emulator, 22 Dec 2026,
-      between Home and Settings and with the back gesture.)
+      between Home and Settings and with the back gesture, before the change of screen was Material's newer one.)
 - [ ] In battery saver, and with Accessibility › Vision enhancements › Reduce transparency and blur on, the bars,
       the floating pieces and the screens behind a sheet are the all but solid wash, in both styles and both
       themes; turning either off brings the blur back without leaving the screen. (The switch's key was read on the
@@ -614,10 +615,19 @@ checks.
       hides the bar and the list stays where it was scrolled to, and a scroll up brings both back. (Seen frame by
       frame on an S23 with a release build, searching "Po", 5 Dec 2026. Before, the bar came back by itself and
       pulled the list down with it, over and over.)
-- [ ] Moving between screens slides and fades on the shared X axis with no flash of the background, and in the
-      Material style the back gesture pulls the screen in hand away with the finger, whole, over the screen before,
-      which comes out from under it out of a light shade. Let go early, the screen slides back with no dark frame.
-      (Pull-away not verified on a phone yet. What follows was the earlier motion, which shared the tap's fade. Seen on an S23, Android 17, release build, Material in dark, 5 Dec 2026,
+- [ ] In the Material style, moving between screens slides both a fifth of the width and swaps them in one short fade,
+      with no flash of the background. Under the back gesture the screen in hand shrinks to 85 % with the display's round
+      corners and leans the way it will leave, the one before is smaller behind it under a scrim, and both go up and
+      down with the finger. Let go early, both go back with no dark frame; let go late, the one before grows into
+      place. Compare with Android's own Settings on a phone with Android 17. (Seen on the Android 14
+      emulator, 27 Dec 2026, between Home and Settings in light and dark: held at two places, moved down, given up and
+      let go, and by the icon and the arrow in light. On an S23, Android 17, release build, in dark, the same day,
+      recorded at 120 fps from Settings to Home: under the finger as it should be, but let go it went on at an even
+      speed and stopped dead, and the screen was nearly black half way, Settings having faded while Home was still
+      under its scrim. Both put right since, and measured on the emulator: it slows to its place, and never goes
+      darker than under the finger, now that Navigation 3 is 1.3. The fix not seen on an S23 yet, and the right-hand edge
+      not tried.)
+      (What follows were earlier motions. The one that shared the tap's fade, seen on an S23, Android 17, release build, Material in dark, 5 Dec 2026,
       recorded at 120 fps: Home to Settings and Log, Settings to Never restart these apps, and back by the arrow,
       each about a quarter of a second, the old screen fading as the new one fades in with a short slide, no blank
       frame. The back gesture follows the finger, settles back when let go early and finishes when let go late,
@@ -625,6 +635,11 @@ checks.
       mostly the screen behind fading in. Light and One UI not tried.) (The pull-away seen on the Android 17
       emulator, 22 Dec 2026, from a library's screen in light: early it slid back, late it went, with no dark
       frame.)
+- [ ] In the One UI style, screens change as the phone's own apps do: the new one slides in over the old, which gives
+      way and dims. Under the back gesture the screen stays with the finger to the middle and goes on slower, the one
+      behind stays dim, and let go it leaves by the edge with no jump. Compare with a page of the phone's Settings,
+      opened by a tap. (Seen on the Android 14 emulator, 27 Dec 2026, in light and dark: held at two places, given up
+      and let go, between Home and Settings. Let go, it slows to the edge as going back does. Not tried on an S23.)
 - [ ] With Android's three navigation buttons: in the Material style a strip of glass is behind them on Home, Settings,
       Log, Never restart these apps, the licences and the crash screen; in One UI the list is gone above them; a sheet
       runs down behind them in its own colour, with no white band. With gestures nothing has changed. (Seen on the

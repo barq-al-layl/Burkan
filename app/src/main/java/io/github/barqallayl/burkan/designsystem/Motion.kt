@@ -51,21 +51,6 @@ class BurkanMotion internal constructor(private val scheme: MotionScheme?) {
     /** For what moves or changes size as part of a deliberate change: a step opening, one screen giving way. */
     fun <T> move(): FiniteAnimationSpec<T> = scheme?.defaultSpatialSpec() ?: tween(ONE_UI_MILLIS, easing = OneUiEasing)
 
-    /**
-     * For a whole screen sliding. It is the scheme's slow spring, Material's for what fills the screen, told to end
-     * within a pixel of its place. A scheme hands its springs out for any kind of value, so as it comes this one
-     * does not know how close is close enough for a position, and goes on running long after the screen has
-     * visibly stopped: time in which a tap on the new screen is lost.
-     */
-    fun slide(): FiniteAnimationSpec<IntOffset> {
-        val spec = scheme?.slowSpatialSpec<IntOffset>() ?: return tween(ONE_UI_MILLIS, easing = OneUiEasing)
-        return if (spec is SpringSpec<IntOffset>) {
-            spring(spec.dampingRatio, spec.stiffness, IntOffset.VisibilityThreshold)
-        } else {
-            spec
-        }
-    }
-
     /** For a part of a list making or giving up its room: a notice coming in, a run's steps opening. */
     fun <T> settle(): FiniteAnimationSpec<T> =
         scheme?.defaultSpatialSpec() ?: spring(stiffness = Spring.StiffnessMediumLow)

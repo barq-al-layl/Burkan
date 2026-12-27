@@ -1,6 +1,5 @@
 package io.github.barqallayl.burkan
 
-import androidx.compose.animation.ContentTransform
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -8,34 +7,22 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
-import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
-import androidx.navigation3.ui.NavDisplay
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import dev.zacsweers.metrox.viewmodel.MetroViewModelFactory
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import io.github.barqallayl.burkan.core.navigation.LocalNavigator
-import io.github.barqallayl.burkan.core.navigation.appEntryProvider
+import io.github.barqallayl.burkan.core.navigation.ScreenHost
 import io.github.barqallayl.burkan.core.navigation.rememberNavigator
-import io.github.barqallayl.burkan.core.navigation.oneUiTransition
-import io.github.barqallayl.burkan.core.navigation.pullAwayTransition
-import io.github.barqallayl.burkan.core.navigation.rememberBackPullShadeDecorator
-import io.github.barqallayl.burkan.core.navigation.slideTransition
 import io.github.barqallayl.burkan.designsystem.AppStyle
-import io.github.barqallayl.burkan.designsystem.PaletteStyles
-import io.github.barqallayl.burkan.designsystem.SeedColors
-import io.github.barqallayl.burkan.designsystem.BurkanMotion
 import io.github.barqallayl.burkan.designsystem.BurkanTheme
-import io.github.barqallayl.burkan.designsystem.burkanMotion
+import io.github.barqallayl.burkan.designsystem.PaletteStyles
+import io.github.barqallayl.burkan.designsystem.RevealShape
+import io.github.barqallayl.burkan.designsystem.SeedColors
+import io.github.barqallayl.burkan.designsystem.ThemeReveal
 import io.github.barqallayl.burkan.designsystem.component.GlassBackdrop
 import io.github.barqallayl.burkan.designsystem.component.LocalGlassBackdrop
 import io.github.barqallayl.burkan.designsystem.component.LocalGlassBlurs
 import io.github.barqallayl.burkan.designsystem.component.glassBackdrop
-import io.github.barqallayl.burkan.designsystem.LocalAppStyle
-import io.github.barqallayl.burkan.designsystem.RevealShape
-import io.github.barqallayl.burkan.designsystem.ThemeReveal
 import io.github.barqallayl.burkan.designsystem.isDark
 import io.github.barqallayl.burkan.designsystem.recordsRevealOrigin
 import io.github.barqallayl.burkan.designsystem.rememberGlassBlurs
@@ -118,43 +105,10 @@ internal data class ThemeColors(
  */
 @Composable
 private fun AppNavigation(opening: Opening) {
-    // Each style changes screen its own way.
-    val style = LocalAppStyle.current
-    val motion = burkanMotion
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     // Read once: after that the stack is kept, across process death too, and changed only by replacing it below.
     val navigator = rememberNavigator(start = opening.startStack())
     LaunchedEffect(navigator, opening) {
         opening.routeToReplace(navigator.entries)?.let(navigator::replaceAll)
     }
-    CompositionLocalProvider(LocalNavigator provides navigator) {
-        NavDisplay(
-            backStack = navigator.entries,
-            onBack = navigator::pop,
-            entryDecorators = listOf(
-                rememberSaveableStateHolderNavEntryDecorator(),
-                rememberViewModelStoreNavEntryDecorator(),
-                rememberBackPullShadeDecorator(shaded = style == AppStyle.Material),
-            ),
-            transitionSpec = { screenTransition(style, motion, forward = true, rtl) },
-            popTransitionSpec = { screenTransition(style, motion, forward = false, rtl) },
-            predictivePopTransitionSpec = {
-                when (style) {
-                    AppStyle.Material -> pullAwayTransition(rtl)
-                    AppStyle.OneUi -> oneUiTransition(forward = false, rtl)
-                }
-            },
-            entryProvider = ::appEntryProvider,
-        )
-    }
-}
-
-private fun screenTransition(
-    style: AppStyle,
-    motion: BurkanMotion,
-    forward: Boolean,
-    rtl: Boolean,
-): ContentTransform = when (style) {
-    AppStyle.Material -> slideTransition(forward, motion, rtl)
-    AppStyle.OneUi -> oneUiTransition(forward, rtl)
+    CompositionLocalProvider(LocalNavigator provides navigator) { ScreenHost(navigator) }
 }

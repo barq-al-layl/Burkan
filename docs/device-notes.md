@@ -653,3 +653,26 @@ Secure Folder is user 150, of type `android.os.usertype.profile.PRIVATE`, flagge
 So locking Secure Folder once after an apply brings it and its apps to Vulkan, and the app does not need to do it.
 `am stop-user 150` would do the same as the lock, but was not tried: whether the shell may stop that user is
 unknown, and the lock needs no permission.
+
+---
+
+## 18. How One UI's own apps change screen
+
+Measured on the S23 (Android 17, One UI 9), 26 Dec 2026: a trace of SurfaceFlinger's layers while a page of Settings
+opened, closed and was swiped back with the finger held still at each point. Clock moves the same. The names of the
+framework's own animations are `samsung_activity_open_*` and `samsung_activity_close_*`.
+
+| What | Result |
+|---|---|
+| Opening | The new screen comes in from the end edge over 450 ms, on `cubic-bezier(0.22, 0.5, 0, 1)` |
+| Going back | It leaves the way it came over 400 ms, on `cubic-bezier(0.22, 0.25, 0, 1)` |
+| The screen behind | Moves 120 dp the same way on the same curve, whatever the width. It does not fade |
+| The dim | Black at 18 % over the screen behind, in the dark theme too. It comes in 150 ms from the start of opening, evenly, and goes in 150 ms from the start of going back |
+| The back gesture, to the middle of the screen | The screen is wherever the finger is; the one behind has come back a quarter of its 120 dp by the middle |
+| The back gesture, past the middle | The screen goes a fifth as far as the finger; the one behind gains 0.15 of its way for each width |
+| The dim under the finger | Stays at 18 % |
+| The finger's way up or down, and the edge it starts from | Change nothing: the screen stays level and square, and leaves by the end edge |
+| Let go | The curve for going back runs on from where the finger was, and the dim lifts in 250 ms. Given up, the screen is back in about 150 ms |
+
+A page of Settings started from a shell moves another way, with both screens shrunk side by side: open it by a tap
+to see what a user sees.

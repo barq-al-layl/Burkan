@@ -128,9 +128,9 @@ The same frame (`GettingStartedPage.kt`) holds the choice of connection.
   options and Wireless debugging also put their instructions in a quiet notification ("Setup guide" channel) as
   Settings opens, taken away when the app is back; pairing has its own notification.
 - Back, and the bar's arrow, go to the page before, which shows its tick and Next; from the first page, to the screen
-  before setup. The back gesture moves the pages as it moves the app's screens: in the Material style the page in
-  hand goes with the finger and the page before comes out from under it; in One UI, One UI's slide. Let go early, the
-  page is put back.
+  before setup. The back gesture moves the pages as it moves the app's screens: in the Material style both
+  pages shrink and follow the finger, the page before dimmed behind the page in hand; in One UI, One UI's slide, which
+  stays with the finger to the middle of the screen and goes on slower. Let go early, the page is put back.
 - How far the user has got is stored as a count of finished steps, with the phone's own state, which is never
   backed up, and the version of the step list it counts in. A count from version 1, which had Connect and
   Permission as two steps, is translated once: someone who had connected lands on Finishing setup. Redoing setup
