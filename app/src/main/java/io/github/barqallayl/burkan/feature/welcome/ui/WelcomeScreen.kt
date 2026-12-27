@@ -20,8 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -48,12 +46,10 @@ import io.github.barqallayl.burkan.core.navigation.SetupRoute
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.designsystem.burkanMotion
-import io.github.barqallayl.burkan.designsystem.component.ActionHeight
+import io.github.barqallayl.burkan.designsystem.component.BurkanPageAction
 import io.github.barqallayl.burkan.designsystem.component.GroupGap
 import io.github.barqallayl.burkan.designsystem.component.PhoneRedraw
 import io.github.barqallayl.burkan.designsystem.component.ScreenMargin
-import io.github.barqallayl.burkan.designsystem.component.burkanButtonColors
-import io.github.barqallayl.burkan.designsystem.component.burkanButtonShapes
 import io.github.barqallayl.burkan.designsystem.component.readableWidth
 import io.github.barqallayl.burkan.designsystem.emphasis
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
@@ -95,16 +91,7 @@ private fun WelcomeContent(state: WelcomeState, onGetStarted: () -> Unit) {
                     .padding(top = 12.dp, bottom = GroupGap)
                     .readableWidth(),
             ) {
-                Button(
-                    onClick = onGetStarted,
-                    colors = burkanButtonColors(),
-                    shapes = burkanButtonShapes(ActionHeight),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = ActionHeight),
-                ) {
-                    Text(stringResource(R.string.welcome_start), style = ButtonDefaults.textStyleFor(ActionHeight))
-                }
+                BurkanPageAction(stringResource(R.string.welcome_start), onGetStarted)
             }
         },
     ) { innerPadding ->

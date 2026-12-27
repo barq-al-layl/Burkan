@@ -24,7 +24,6 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -61,13 +60,13 @@ import io.github.barqallayl.burkan.R
 import io.github.barqallayl.burkan.designsystem.burkanMotion
 import io.github.barqallayl.burkan.designsystem.component.ActionHeight
 import io.github.barqallayl.burkan.designsystem.component.ActionPair
+import io.github.barqallayl.burkan.designsystem.component.BurkanPageAction
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegment
 import io.github.barqallayl.burkan.designsystem.component.BurkanTextButton
 import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
 import io.github.barqallayl.burkan.designsystem.component.GroupGap
 import io.github.barqallayl.burkan.designsystem.component.ScreenMargin
 import io.github.barqallayl.burkan.designsystem.component.SegmentedColumn
-import io.github.barqallayl.burkan.designsystem.component.burkanButtonColors
 import io.github.barqallayl.burkan.designsystem.component.burkanButtonShapes
 import io.github.barqallayl.burkan.designsystem.component.burkanTonalButtonColors
 import io.github.barqallayl.burkan.designsystem.component.readableWidth
@@ -162,7 +161,7 @@ internal fun GettingStartedPage(
 
 /** A page's mark, its heading and what it asks, set as Material's setup screens set theirs. */
 @Composable
-internal fun PageHeader(icon: @Composable () -> Unit, title: String, text: String) {
+internal fun PageHeader(icon: @Composable () -> Unit, title: String, text: String? = null) {
     Column(modifier = Modifier.padding(horizontal = 8.dp)) {
         icon()
         Text(
@@ -175,12 +174,14 @@ internal fun PageHeader(icon: @Composable () -> Unit, title: String, text: Strin
                 .padding(top = 24.dp)
                 .semantics { heading() },
         )
-        Text(
-            text,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 12.dp),
-        )
+        if (text != null) {
+            Text(
+                text,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 12.dp),
+            )
+        }
     }
 }
 
@@ -188,7 +189,7 @@ internal fun PageHeader(icon: @Composable () -> Unit, title: String, text: Strin
 internal val PageMarkSize = 64.dp
 
 /**
- * A page's actions, docked: the [primary] action filled and as wide as the page, or beside a [secondary]. The
+ * A page's actions, docked. The [primary] action is filled, alone or beside a [secondary]. The
  * secondary is tonal and shares the width when it is a choice as good as the primary; [secondaryQuiet] makes it a text
  * button at the start, as Material's setup sets a Skip, when it is only the way past. A page with nothing to do, as
  * while it works or shows its tick, keeps the room, so that nothing above it moves. A change of what it offers
@@ -219,14 +220,7 @@ internal fun PageDock(
         val size = Modifier.heightIn(min = ActionHeight)
         ActionPair(quietAlternative = secondaryQuiet) {
             if (primaryLabel != null) {
-                Button(
-                    onClick = onPrimary,
-                    colors = burkanButtonColors(),
-                    shapes = burkanButtonShapes(ActionHeight),
-                    modifier = size,
-                ) {
-                    Text(primaryLabel, textAlign = TextAlign.Center, style = style)
-                }
+                BurkanPageAction(primaryLabel, onPrimary, lone = secondaryLabel == null)
             }
             if (secondaryLabel != null && secondaryQuiet) {
                 BurkanTextButton(onClick = onSecondary, modifier = size) {

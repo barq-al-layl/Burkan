@@ -97,11 +97,11 @@ Shizuku's row says that it has to be running before Burkan after every restart. 
 
 ### Setup (`SetupRoute`)
 
-One step to a page, as Material's own setup flows go. A bar with the way back and a menu, one bar of progress under
-it (TalkBack reads "Step 3 of 5"), then the page: the step's mark, its heading and what to do, and its action docked
-at the foot, full width, or beside a second one: a text button at the start where it is only the way past
-(Battery's Skip, "Already on" for the two switches in Settings), a tonal one sharing the width where both are real choices (the
-First apply's Later).
+Each step has its own page with a back arrow, a menu and a progress bar. Below them are the step's mark,
+its heading and what to do. The action stays at the foot. On Welcome, Connection and Setup, a lone button
+fills the row in Material. One UI centres a pill that grows with the label. A second action can be a quiet
+way past the step (Battery's Skip or "Already on" for the two switches in Settings). First apply gives Later
+and Apply now equal room, with the warning about locking the screen above them.
 The same frame (`GettingStartedPage.kt`) holds the choice of connection.
 
 | Step | Action | Its check passes when |
@@ -109,15 +109,15 @@ The same frame (`GettingStartedPage.kt`) holds the choice of connection.
 | Notifications | Request `POST_NOTIFICATIONS`. Once Android stops asking, after two refusals, open the app's notification settings instead | Granted |
 | Developer options | Open About phone and explain how to unlock Developer options there (the Developer options screen cannot open while they are locked) | `development_settings_enabled` is 1, or `adb_wifi_enabled` is, since the one needs the other. It can also be passed with "Already on": some Android 17 builds tell an app that both are 0 when they are 1 (device notes, section 15) |
 | Wireless debugging | Open Developer options; ask the user to switch Wireless debugging on and tick "Always allow on this network" | `adb_wifi_enabled` is 1. It can also be passed with "Already on", for the same reason, while the phone is on Wi-Fi |
-| Pair | On Android 17, ask for the nearby devices permission first if it is not held. Then start the pairing service and open Developer options. One instruction: tap "Pair device with pairing code", then type the code into Burkan's notification; the page then says it is waiting for the code, then pairing | Pairing succeeded |
+| Pair | On Android 17, ask for the nearby devices permission first if it is not held. Start the pairing service and open Developer options. The page explains where to enter the code in Burkan's notification and why the pairing dialog must stay open. The rows show the path to "Pair device with pairing code" | Pairing succeeded |
 | Finishing setup | Automatic: a shell command, then the app grants itself `WRITE_SECURE_SETTINGS` over the connection if it does not hold it. It has no page of its own: pairing's page (or Shizuku's) goes on to say it is connecting, and offers Try again if that fails | The command returned and the permission is held |
 | Battery | Ask to be exempt from battery optimisation, with one sentence saying why | Exempt. It can also be skipped |
 
 - A step is looked at only once it is the current one. Nothing further down is checked, or done, ahead of time:
   Finishing setup connects and grants when the user reaches it.
 - What passes the check is detected, never self-declared, but for the "Already on" of the two switches in Settings.
-  Once it passes, the page's mark turns into a tick with a line saying what was found, and after a moment the next
-  page slides in by itself: there is no Done to press.
+  Once it passes, a tick replaces the mark and the heading says what was found. The instructions disappear.
+  After a moment the next page slides in by itself.
   The tick waits for the check: while the app works, as Finishing does, the mark stays the step's own, and a
   failure turns it to the error colours. Waiting on the user, as for the pairing code, shows a still icon; the
   loading indicator is kept for the app's own work.
@@ -127,8 +127,9 @@ The same frame (`GettingStartedPage.kt`) holds the choice of connection.
   rows go once Settings is behind the user, pairing's as soon as the code is in. Developer
   options and Wireless debugging also put their instructions in a quiet notification ("Setup guide" channel) as
   Settings opens, taken away when the app is back; pairing has its own notification.
-- Back, and the bar's arrow, go to the page before, which shows its tick and Next; from the first page, to the screen
-  before setup. The back gesture moves the pages as it moves the app's screens: in the Material style both
+- Back and the bar's arrow go to the previous page, which shows its tick, result and Next. Going back keeps the
+  progress already earned. From the first page, Back goes to the screen before setup.
+  The back gesture moves the pages as it moves the app's screens. In the Material style both
   pages shrink and follow the finger, the page before dimmed behind the page in hand; in One UI, One UI's slide, which
   stays with the finger to the middle of the screen and goes on slower. Let go early, the page is put back.
 - How far the user has got is stored as a count of finished steps, with the phone's own state, which is never
@@ -322,8 +323,9 @@ Four groups: Applying, Connection, Appearance and About.
     pairing; with Shizuku there is none, and the row and the confirmation say so.
 - **Appearance**: style (Material or One UI), dark theme, and in Material the colour and palette style. The
   Material style starts in Burkan's blue, in Material's tonal spot palette; One UI is drawn in that blue whatever is
-  chosen, as Samsung's own apps are. The style is chosen in a bottom sheet. In the
-  Material style the dark theme is one row of buttons in the group itself, at any text size, followed by Pure
+  chosen, as Samsung's own apps are. The style is chosen in a bottom sheet. Tapping the handle dismisses
+  any sheet without choosing an action. The first tap that starts closing a sheet wins, even if Back
+  finishes the slide. In Material the dark theme is one row of buttons at any text size, followed by Pure
   black, a switch on by default that draws the dark theme on black for the S23's OLED screen; it can be used only
   while the app is dark, and says so while it is not. Color opens a sheet of swatches, each a disc of the primary,
   secondary and tertiary colours it makes in the chosen palette style, the chosen one a cookie with a tick and its

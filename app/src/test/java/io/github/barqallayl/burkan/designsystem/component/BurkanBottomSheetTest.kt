@@ -6,14 +6,25 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.unit.dp
 import io.github.barqallayl.burkan.RoborazziTestApplication
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewTheme
 import org.junit.Rule
@@ -33,6 +44,8 @@ class BurkanBottomSheetTest {
     val rule = createComposeRule()
 
     private var open by mutableStateOf(true)
+    private var extraRow by mutableStateOf(false)
+    private lateinit var inputMode: InputModeManager
     private val done = mutableListOf<String>()
 
     private fun end(how: String) {
@@ -43,10 +56,13 @@ class BurkanBottomSheetTest {
     private fun showSheet() {
         rule.setContent {
             BurkanPreviewTheme {
+                inputMode = LocalInputModeManager.current
+                TextButton(onClick = { open = true }) { Text("Open") }
                 if (open) {
                     BurkanBottomSheet(onDismiss = { end("dismissed") }) { hide ->
                         Column {
                             Text("What to do")
+                            if (extraRow) TextButton(onClick = {}) { Text("Extra row") }
                             TextButton(onClick = { hide { end("restarted") } }) { Text("Restart") }
                             TextButton(onClick = { hide { end("cancelled") } }) { Text("Cancel") }
                         }
@@ -55,7 +71,7 @@ class BurkanBottomSheetTest {
             }
         }
         rule.waitForIdle()
-        rule.onNodeWithText("Restart").assertIsDisplayed()
+        if (open) rule.onNodeWithText("Restart").assertIsDisplayed()
     }
 
     private fun tapAndHoldTheClock(button: String) {
@@ -75,6 +91,83 @@ class BurkanBottomSheetTest {
     private fun letItFinish() {
         rule.mainClock.autoAdvance = true
         rule.waitForIdle()
+    }
+
+    @Test
+    fun `tapping the handle dismisses without choosing an action`() {
+        showSheet()
+        val handle = rule.onNodeWithContentDescription("Dismiss sheet")
+        handle.assertHeightIsEqualTo(48.dp).assertWidthIsEqualTo(48.dp)
+        rule.mainClock.autoAdvance = false
+        handle.performTouchInput { click() }
+        nothingIsDoneYet()
+        handle.assertIsNotEnabled()
+        letItFinish()
+        assertEquals(listOf("dismissed"), done)
+    }
+
+    @Test
+    fun `the handle cannot replace a choice already made`() {
+        showSheet()
+        tapAndHoldTheClock("Restart")
+        rule.onNodeWithContentDescription("Dismiss sheet").assertIsNotEnabled().performTouchInput { click() }
+        letItFinish()
+        assertEquals(listOf("restarted"), done)
+    }
+
+    @Test
+    fun `the opener keeps keyboard focus when a sheet is dismissed while opening`() {
+        open = false
+        showSheet()
+        val opener = rule.onNodeWithText("Open")
+        rule.runOnIdle { inputMode.requestInputMode(InputMode.Keyboard) }
+        opener.performSemanticsAction(SemanticsActions.RequestFocus)
+        opener.assertIsFocused()
+        rule.mainClock.autoAdvance = false
+        opener.performSemanticsAction(SemanticsActions.OnClick)
+        repeat(6) {
+            rule.mainClock.advanceTimeByFrame()
+            rule.waitForIdle()
+        }
+        rule.onNodeWithContentDescription("Dismiss sheet").performSemanticsAction(SemanticsActions.OnClick)
+        letItFinish()
+        assertEquals(listOf("dismissed"), done)
+        opener.assertIsFocused()
+    }
+
+    @Test
+    fun `a sheet resized during a drag still takes the next choice`() {
+        resizeDuringDrag()
+        rule.onNodeWithContentDescription("Dismiss sheet").performTouchInput {
+            moveBy(Offset(0f, -55f), delayMillis = 150)
+            up()
+        }
+        rule.waitForIdle()
+        rule.onNodeWithText("Cancel").performTouchInput { click() }
+        letItFinish()
+        assertEquals(listOf("cancelled"), done)
+    }
+
+    @Test
+    fun `a sheet resized during a drag can still be swiped away`() {
+        resizeDuringDrag()
+        rule.onNodeWithContentDescription("Dismiss sheet").performTouchInput {
+            moveBy(Offset(0f, 450f))
+            up()
+        }
+        letItFinish()
+        assertEquals(listOf("dismissed"), done)
+    }
+
+    private fun resizeDuringDrag() {
+        showSheet()
+        val handle = rule.onNodeWithContentDescription("Dismiss sheet")
+        handle.performTouchInput {
+            down(center)
+            moveBy(Offset(0f, 60f))
+        }
+        rule.runOnIdle { extraRow = true }
+        rule.onNodeWithText("Extra row").assertIsDisplayed()
     }
 
     @Test

@@ -36,8 +36,12 @@ When you check one, tick it here and record what you saw in the device notes.
       the same emulator: a new start of the app wrote the switch, took it for its own and switched it off again.)
 - [ ] After Cancel, Home reads the status again without "Cannot connect". (Seen on the Android 17 emulator, 22 Dec 2026,
       four times in a row; once Android went on answering with the old port for 8 seconds, and Home waited.)
-- [ ] Back and the bar's arrow go to the page before, which shows its tick and Next; Next comes back to the step
-      being done. (Seen on the Android 17 emulator, 22 Dec 2026.)
+- [ ] Back and the bar's arrow go to the page before. Its tick, result and Next fit without scrolling, with no
+      instructions to repeat the step. Next comes back to the step being done. (Seen on the Pixel 8 emulator,
+      Android 14, 27 Dec 2026, from Pair back to Developer options at 320 × 640 dp and 200% text.)
+- [ ] Pair says where to type the code and why to keep the dialog open. The Settings path and extra help are
+      reachable at 200% text. (Scrolled to both and opened help on the same emulator. Returning from Settings
+      showed the wait for the code. No code entered.)
 - [x] Open About phone and Open Settings (Open Developer options until 22 Dec 2026) put the step's instructions in a notification while Settings is
       open; coming back to Burkan takes it away. (Seen on an S23 with Open Developer options, 5 Dec 2026: tapping
       the notification opened Burkan, and the notification was gone.)
@@ -514,6 +518,11 @@ checks.
 - [ ] In the Material style: a bottom sheet is as wide as the screen and docked to its bottom edge, its content
       clear of the navigation bar, and it still changes in the same circle as the screen. (Seen on the
       Android 17 emulator, 22 Dec 2026.)
+- [ ] Tap the handle on Style, Restart all apps and Still on OpenGL. The sheet closes without making a
+      choice. Back during closing cannot change a choice already made. After the sheet changes height during
+      a drag, the next tap still works. (Pixel 8 emulator, Android 14, 27 Dec 2026, with sample data. Tried
+      the handle on Style and Still on OpenGL, checked that Undo stayed visible, and tried Back after
+      Not now on Restart all apps. An automated test covers resizing during a drag.)
 
 - [ ] Settings shows four groups (Applying, Connection, Appearance, About); at the largest text size, Connection's
       value and the Appearance values sit under their names, uncut.

@@ -3,6 +3,10 @@ package io.github.barqallayl.burkan.designsystem.component
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
@@ -11,10 +15,13 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconButtonShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 import io.github.barqallayl.burkan.designsystem.OneUiButtonBlue
@@ -42,6 +49,25 @@ fun burkanIconButtonShapes(): IconButtonShapes =
 
 /** The height of a screen's main actions: Material's medium button. */
 val ActionHeight: Dp = ButtonDefaults.MediumContainerHeight
+
+/** One UI centres a lone action. A long label can use the whole row and wrap. */
+@Composable
+internal fun BurkanPageAction(text: String, onClick: () -> Unit, lone: Boolean = true) {
+    val compact = lone && LocalAppStyle.current == AppStyle.OneUi
+    val width = if (compact) {
+        Modifier.fillMaxWidth().wrapContentWidth().widthIn(min = 180.dp)
+    } else {
+        Modifier.fillMaxWidth()
+    }
+    Button(
+        onClick = onClick,
+        colors = burkanButtonColors(),
+        shapes = burkanButtonShapes(ActionHeight),
+        modifier = width.heightIn(min = if (compact) 52.dp else ActionHeight),
+    ) {
+        Text(text, style = ButtonDefaults.textStyleFor(ActionHeight), textAlign = TextAlign.Center)
+    }
+}
 
 /**
  * The colours of a quieter button. Material's own in the Material style, from the scheme's secondary container.

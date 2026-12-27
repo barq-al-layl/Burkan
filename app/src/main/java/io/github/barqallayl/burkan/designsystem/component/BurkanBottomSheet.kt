@@ -1,10 +1,16 @@
 package io.github.barqallayl.burkan.designsystem.component
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -19,26 +25,42 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.github.barqallayl.burkan.R
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 import io.github.barqallayl.burkan.designsystem.RevealParticipant
+import io.github.barqallayl.burkan.designsystem.burkanMotion
 import io.github.barqallayl.burkan.designsystem.emphasis
 import io.github.barqallayl.burkan.designsystem.heldUntilRevealed
 import io.github.barqallayl.burkan.designsystem.recordsRevealOrigin
+import kotlinx.coroutines.flow.first
 
 /**
  * The app's bottom sheet. In the Material style it is Material's: as wide as the screen, docked to its bottom edge,
@@ -65,6 +87,7 @@ fun BurkanBottomSheet(
     val exit = rememberSheetExit(sheetState, onDismiss)
     // The sheet Material draws is invisible and edge to edge; the card inside it is what is seen.
     ModalBottomSheet(
+        modifier = Modifier.recoverAfterResize(sheetState),
         onDismissRequest = exit::onDismissRequest,
         sheetState = sheetState,
         sheetGesturesEnabled = !exit.isClosing,
@@ -77,16 +100,50 @@ fun BurkanBottomSheet(
         GlassBehindWindow()
         NoNavigationButtonsStrip()
         RevealParticipant {
-            SheetSurface(modifier = Modifier.recordsRevealOrigin()) {
+            SheetSurface(
+                modifier = Modifier.recordsRevealOrigin(),
+                enabled = !exit.isClosing,
+                onDismiss = { exit.close(onDismiss) },
+            ) {
                 content(exit::close)
             }
         }
     }
 }
 
+/**
+ * A height change during a drag can leave AnchoredDraggableState with a drag target after it settles.
+ * It then takes every tap for the start of another drag. Once the sheet is back at its expanded position,
+ * expanding it in place clears that target. A sheet on the way out must be left to close.
+ */
+@Composable
+private fun Modifier.recoverAfterResize(state: SheetState): Modifier {
+    var expandedOffset by remember { mutableIntStateOf(-1) }
+    LaunchedEffect(expandedOffset) {
+        if (expandedOffset < 0 || state.currentValue != SheetValue.Expanded || !state.isAnimationRunning) {
+            return@LaunchedEffect
+        }
+        val top = expandedOffset.toFloat()
+        snapshotFlow { !state.isAnimationRunning || state.requireOffset() == top }.first { it }
+        withFrameNanos { }
+        if (state.isAnimationRunning && state.targetValue == SheetValue.Expanded && state.requireOffset() == top) {
+            state.expand()
+        }
+    }
+    return onPlaced { sheet ->
+        val parent = sheet.parentLayoutCoordinates ?: return@onPlaced
+        expandedOffset = parent.size.height - sheet.size.height
+    }
+}
+
 /** What is seen of a sheet: its container, its handle, and [content] under it. */
 @Composable
-private fun SheetSurface(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+private fun SheetSurface(
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    onDismiss: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val oneUi = LocalAppStyle.current == AppStyle.OneUi
     Surface(
         // One UI's stands clear of every edge. Material's runs to the bottom of the screen, under the navigation
@@ -109,17 +166,45 @@ private fun SheetSurface(modifier: Modifier = Modifier, content: @Composable Col
             Column(
                 modifier = (if (oneUi) Modifier else Modifier.navigationBarsPadding()).padding(bottom = 8.dp),
             ) {
-                BottomSheetDefaults.DragHandle(modifier = Modifier.align(Alignment.CenterHorizontally))
+                SheetHandle(enabled, onDismiss, Modifier.align(Alignment.CenterHorizontally))
                 content()
             }
         }
     }
 }
 
+/** The grip can grow under a finger without moving its target or the content below it. */
+@Composable
+private fun SheetHandle(enabled: Boolean, onDismiss: () -> Unit, modifier: Modifier) {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val width by animateDpAsState(
+        if (pressed && LocalAppStyle.current == AppStyle.Material) 44.dp else 32.dp,
+        burkanMotion.move(),
+        label = "sheet handle width",
+    )
+    val label = stringResource(R.string.dismiss_sheet)
+    Box(
+        modifier = modifier
+            .size(48.dp)
+            .semantics { contentDescription = label }
+            .clickable(
+                interactionSource = source,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onDismiss,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        BottomSheetDefaults.DragHandle(modifier = Modifier.clearAndSetSemantics {}, width = width)
+    }
+}
+
 /** A sheet's content on the sheet's own container, without the window: how a preview draws a sheet. */
 @Composable
 fun BurkanSheetPreview(content: @Composable ColumnScope.() -> Unit) {
-    SheetSurface(content = content)
+    SheetSurface(onDismiss = {}, content = content)
 }
 
 private val OneUiSheetShape = RoundedCornerShape(34.dp)

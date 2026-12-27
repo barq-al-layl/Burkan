@@ -1,5 +1,6 @@
 <resources>
     <string name="app_name">Burkan</string>
+    <string name="dismiss_sheet">Dismiss sheet</string>
 
     <string name="setup_other_model">Tested on the Galaxy S23 series. If something does not work here, report it and name the phone.</string>
     <string name="setup_report_problem">Report a problem</string>
@@ -30,7 +31,7 @@
     <string name="setup_notifications_text">The pairing code goes into a notification, and runs report there.</string>
     <string name="setup_notifications_shizuku_text">Runs report in a notification. If Shizuku starts late, apply from there.</string>
     <string name="setup_notifications_action">Allow</string>
-    <string name="setup_notifications_met">Notifications are allowed.</string>
+    <string name="setup_notifications_met">Notifications are allowed</string>
     <string name="setup_developer_options_title">Turn on Developer options</string>
     <string name="setup_developer_options_text">In Settings, open About phone › Software information and tap Build number 7 times.</string>
     <!-- The page's own text: the rows under it show the way, which the notification, with no rows, spells out. -->
@@ -38,20 +39,20 @@
     <string name="setup_developer_options_help">If Settings asks for your PIN, enter it: Developer options turn on once it is accepted. On some phones Build number is right under About phone.</string>
     <string name="setup_developer_options_action">Open About phone</string>
     <string name="setup_already_on">Already on</string>
-    <string name="setup_developer_options_met">Developer options are on.</string>
+    <string name="setup_developer_options_met">Developer options are on</string>
     <string name="setup_wireless_debugging_title">Turn on Wireless debugging</string>
     <string name="setup_wireless_debugging_text">In Developer options, turn on Wireless debugging and tick “Always allow on this network”.</string>
     <string name="setup_wireless_debugging_short">Turn on Wireless debugging and tick “Always allow on this network”.</string>
     <string name="setup_wireless_debugging_help">Wireless debugging is near the end of Developer options, under Debugging. Its switch stays grey until the phone is on Wi-Fi.</string>
     <string name="setup_wireless_debugging_action">Open Settings</string>
-    <string name="setup_wireless_debugging_met">Wireless debugging is on.</string>
+    <string name="setup_wireless_debugging_met">Wireless debugging is on</string>
     <string name="setup_pair_title">Pair Burkan with this phone</string>
-    <string name="setup_pair_text">In Wireless debugging, tap “Pair device with pairing code”. Then pull down the notifications and type the 6-digit code into Burkan’s notification.</string>
-    <string name="setup_pair_help">The code is in the dialog that “Pair device with pairing code” opens. Leave the dialog open while you type the code: closing it ends the pairing.</string>
+    <string name="setup_pair_text">Pull down notifications and enter the 6-digit code from the dialog in Burkan’s notification. Closing the dialog ends pairing.</string>
+    <string name="setup_pair_help">In Wireless debugging, tap “Pair device with pairing code”. The code appears in the dialog. If you closed it, tap the same row again for a new code.</string>
     <string name="setup_pair_open_action">Open Wireless debugging</string>
     <string name="setup_pair_waiting">Waiting for the code in Burkan’s notification…</string>
     <string name="setup_pair_in_progress">Pairing…</string>
-    <string name="setup_pair_met">Burkan is paired.</string>
+    <string name="setup_pair_met">Burkan is paired</string>
     <string name="setup_use_shizuku_instead">Use Shizuku instead</string>
     <string name="setup_use_wireless_debugging_instead">Use Wireless debugging instead</string>
     <string name="setup_shizuku_title">Allow Shizuku</string>
@@ -59,14 +60,15 @@
     <string name="setup_shizuku_open_action">Open Shizuku</string>
     <string name="setup_shizuku_get_action">Get Shizuku</string>
     <string name="setup_shizuku_allow_action">Allow</string>
-    <string name="setup_shizuku_met">Shizuku is running and Burkan may use it.</string>
+    <string name="setup_shizuku_met">Burkan can use Shizuku</string>
+    <string name="setup_finishing_title">Finishing setup</string>
     <string name="setup_finishing_in_progress">Connecting, and giving Burkan the permission it needs…</string>
-    <string name="setup_finishing_met">Burkan is connected and has its permission.</string>
+    <string name="setup_finishing_met">Burkan is connected</string>
     <string name="setup_battery_title">Let Burkan run after a restart</string>
     <string name="setup_battery_text">Otherwise battery optimisation may stop Burkan applying Vulkan at startup.</string>
     <string name="setup_battery_action">Allow</string>
     <string name="setup_battery_skip">Skip</string>
-    <string name="setup_battery_met">Burkan is allowed to run after a restart.</string>
+    <string name="setup_battery_met">Burkan can run after a restart</string>
     <string name="setup_complete_title">Burkan is set up</string>
     <string name="setup_first_apply_text">Burkan will apply Vulkan after every restart. Applying now locks the screen once; unlock to finish.</string>
     <string name="setup_first_apply_action">Apply now</string>

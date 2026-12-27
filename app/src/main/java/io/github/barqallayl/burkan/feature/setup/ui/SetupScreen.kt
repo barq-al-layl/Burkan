@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -81,7 +82,6 @@ import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.designsystem.burkanMotion
-import io.github.barqallayl.burkan.designsystem.burkanStatusColors
 import io.github.barqallayl.burkan.designsystem.component.BurkanIconBadge
 import io.github.barqallayl.burkan.designsystem.component.BurkanIconButton
 import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
@@ -180,7 +180,7 @@ private const val SHIZUKU_DOWNLOAD_URL = "https://shizuku.rikka.app/download/"
  * it is the end of pairing's, or Shizuku's. Once every step is done, the last page offers the First apply.
  */
 @Composable
-private fun SetupContent(
+internal fun SetupContent(
     state: SetupState,
     onAction: (SetupStep) -> Unit,
     onPass: (SetupStep) -> Unit,
@@ -223,7 +223,6 @@ private fun SetupContent(
                     index >= pages.size -> CompletePage(onApplyFirst, onSkipFirstApply)
                     index < currentIndex -> DonePage(
                         step = pages[index],
-                        backend = state.backend,
                         isUntestedModel = state.isUntestedModel,
                         // Only a page being gone back to offers the way on, already while the back gesture draws it in: one
                         // just finished slides away by itself.
@@ -298,7 +297,9 @@ private fun StepPage(
     val showsGuide = !finishing && !state.isCurrentMet &&
         !(step == SetupStep.Pair && (state.pairing == PairingStatus.Pairing || state.pairing == PairingStatus.Paired))
     val (primary, secondary) = state.dock(step, finishing)
-    val act = { onAction(if (finishing) SetupStep.Finishing else step) }
+    val active = if (finishing) SetupStep.Finishing else step
+    val title = if (state.isCurrentMet) active.met else active.title
+    val act = { onAction(active) }
     GettingStartedPage(
         dock = {
             PageDock(
@@ -313,8 +314,8 @@ private fun StepPage(
     ) {
         PageHeader(
             icon = { StepMark(step, mark) },
-            title = stringResource(step.title),
-            text = stringResource(step.text(state.backend)),
+            title = stringResource(title),
+            text = if (showsGuide) stringResource(step.text(state.backend)) else null,
         )
         val motion = burkanMotion
         // Said before the user goes to Settings and finds the switch greyed out.
@@ -466,7 +467,6 @@ private fun StepMark(step: SetupStep, state: MarkState) {
 /** What a step's page says under its text, as the step goes. */
 private sealed interface Note {
     data object None : Note
-    data class Met(@param:StringRes val text: Int) : Note
 
     /** The app at work: connecting, pairing. */
     data class Working(@param:StringRes val text: Int) : Note
@@ -477,13 +477,12 @@ private sealed interface Note {
 }
 
 private fun SetupState.note(step: SetupStep, finishing: Boolean): Note = when {
+    isCurrentMet -> Note.None
     finishing -> when {
         failure != null -> Note.Failed(failure)
-        isCurrentMet -> Note.Met(R.string.setup_finishing_met)
         else -> Note.Working(R.string.setup_finishing_in_progress)
     }
 
-    isCurrentMet -> Note.Met(step.met)
     step == SetupStep.Pair -> when (val status = pairing) {
         is PairingStatus.Failed -> Note.Failed(status.error)
         PairingStatus.WaitingForCode -> Note.Waiting(R.string.setup_pair_waiting)
@@ -519,11 +518,6 @@ private fun SetupState.dock(step: SetupStep, finishing: Boolean): Pair<Int?, Int
 private fun StepNote(note: Note) {
     when (note) {
         Note.None -> Unit
-        // In the tick's own colour: one colour says done on the page.
-        is Note.Met -> PageNote(
-            icon = { NoteIcon(MaterialSymbols.Outlined.Check, burkanStatusColors.good) },
-            text = stringResource(note.text),
-        )
 
         is Note.Waiting -> PageNote(
             icon = { NoteIcon(MaterialSymbols.Outlined.Notifications_active) },
@@ -543,12 +537,9 @@ private fun StepNote(note: Note) {
     }
 }
 
-/**
- * A finished step's page, gone back to: the step as it was asked, its tick and what was found. [onNext] goes on to
- * the page after it; null on a page that is only passing by on its way out, which then leaves as it was when ticked.
- */
+/** A completed page shows its result. Only a page reached with Back offers [onNext]. */
 @Composable
-private fun DonePage(step: SetupStep, backend: ShellBackend, isUntestedModel: Boolean, onNext: (() -> Unit)?) {
+private fun DonePage(step: SetupStep, isUntestedModel: Boolean, onNext: (() -> Unit)?) {
     GettingStartedPage(
         dock = {
             PageDock(
@@ -559,12 +550,8 @@ private fun DonePage(step: SetupStep, backend: ShellBackend, isUntestedModel: Bo
     ) {
         PageHeader(
             icon = { StepMark(step, MarkState.Done) },
-            title = stringResource(step.title),
-            text = stringResource(step.text(backend)),
+            title = stringResource(step.met),
         )
-        // Pairing's and Shizuku's page ended on Finishing, and keeps the words it ended on.
-        val endsOnFinishing = step == SetupStep.Pair || step == SetupStep.Shizuku
-        StepNote(Note.Met(if (endsOnFinishing) R.string.setup_finishing_met else step.met))
         if (step == SetupStep.Notifications && isUntestedModel) OtherModelNotice()
     }
 }
@@ -677,7 +664,8 @@ private val SetupStep.title: Int
         SetupStep.Notifications -> R.string.setup_notifications_title
         SetupStep.DeveloperOptions -> R.string.setup_developer_options_title
         SetupStep.WirelessDebugging -> R.string.setup_wireless_debugging_title
-        SetupStep.Pair, SetupStep.Finishing -> R.string.setup_pair_title
+        SetupStep.Pair -> R.string.setup_pair_title
+        SetupStep.Finishing -> R.string.setup_finishing_title
         SetupStep.Battery -> R.string.setup_battery_title
         SetupStep.Shizuku -> R.string.setup_shizuku_title
     }
@@ -794,6 +782,14 @@ private fun SetupDeveloperOptionsPreview() = SetupPreviewContent(sample(SetupSte
 @Composable
 private fun SetupDeveloperOptionsReviewPreview() =
     SetupPreviewContent(sample(SetupStep.Pair), reviewing = SetupStep.DeveloperOptions.ordinal)
+
+@Preview(showBackground = true, widthDp = 320, heightDp = 640)
+@Composable
+private fun SetupReviewOneUiLargeTextPreview() {
+    BurkanPreviewTheme(appStyle = AppStyle.OneUi, fontScale = 2f) {
+        SetupPreviewContent(sample(SetupStep.Pair), reviewing = SetupStep.DeveloperOptions.ordinal)
+    }
+}
 
 @PreviewWrapper(BurkanPreviewWrapper::class)
 @BurkanPreview
