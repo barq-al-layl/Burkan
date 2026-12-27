@@ -225,23 +225,25 @@ The status, and the two actions. The two styles lay it out differently; what it 
   happened. The phone sits on a shape in the colour of the state, with the answer in words under it.
   The four surfaces fit in one strip, two rows or four rows according to the width of their names and values.
   Tap or hold a badge to see which part of the phone it stands for. Open apps has its own full row, with
-  its value below the label if space is tight. Last run and Apply after restart follow. Actions are docked in
-  Material's split button: the main action, and beside it a menu holding Restart all apps, which opens its
+  its value below the label if space is tight. If only open apps remain on OpenGL, the answer above says
+  how many and the main action offers to restart those apps. Last run and Apply after restart follow.
+  At rest the split button holds the main action beside a menu with Restart all apps, which opens its
   confirmation, and Back to OpenGL. When the status cannot be read the main action is Try again (or Allow). While a
   run is in progress the picture carries it: the shape is a circle, drawn in to make room for a wavy ring that fills
   with the run (`HomeHero`), over the same steps as its notification with connecting and reading counted too; the
   phone is swept by its line, and the words say what the run is doing. The screen goes to its top as the run starts.
-  The strip gives way to the run's steps folded under a heading, "Step 4 of 7", with the count of apps under it while
-  they are closed or reopened. A tap opens the steps as a checklist in the same segment, each ticked as it ends (the
+  The count appears beside the operation, as in "Closing apps · 125 of 612". The strip, Last run and Apply
+  after restart give way to the run's steps folded under a heading, "Step 4 of 7".
+  A tap opens the steps as a checklist in the same segment, each ticked as it ends (the
   one a cancelled run was stopped at is marked so) and the one under way kept in view above the buttons until the
-  user scrolls. The notices wait until the run is put away. The main action becomes Cancel, and the menu is
-  unavailable. When the run has gone as it should, the ring closes and the circle grows out into the shape of what the
+  user scrolls. The notices wait until the run is put away. A quiet Cancel takes the whole width of the dock.
+  When the run has gone as it should, the ring closes and the circle grows out into the shape of what the
   phone is now. A failed, cancelled or postponed run loses its ring without filling it in. A clock marks work
   left for the next lock. A cancellation names the step if known. A failure opens the checklist and keeps the
   step, operation and reason in the heading even when folded. A reason already given by the current status
   appears only once. Resizing the window keeps the user's choice to show or hide the steps. The main action
-  is Done, filled, and the steps stay until it is pressed, which
-  puts the strip back; when the run could not put the keyboard back it is Choose keyboard instead, and when it could
+  is a full-width Done. Pressing it restores the strip, history, automatic setting and split button.
+  When the run could not put the keyboard back it is Choose keyboard instead, and when it could
   not put back the accessibility services or the Edge panels it is Open settings, at Accessibility or Display.
   Auto-rotate has no page to open: its message says to set it in the quick panel. The run's message names the
   setting, and a failure notification after a restart offers the same Open settings beside Try again.
@@ -251,10 +253,16 @@ The status, and the two actions. The two styles lay it out differently; what it 
   column. The answer sits in the middle of its pane, with the actions docked at the pane's foot.
 - **In the One UI style** nothing is docked: a summary card at the top carries the state in large words, the main
   action and Restart all apps side by side where they fit, otherwise one above the other. The main action is
-  blue when there is something to do and grey otherwise. When the status cannot be read, the card's one button
-  is Try again. During a run the button is Cancel and a checklist replaces the surfaces. A failed step is
+  blue when there is something to do and grey otherwise. Apply after restart shows its value under its name
+  and opens Settings. It sits below the card at rest and below the checklist during a run. Matching readings
+  share one expandable row. Readings that differ from the renderer for new apps come first. Open apps stays
+  separate while being checked or when it needs attention. When the phone cannot be read the card gives the
+  reason and the retry action, and there is no list of unknown readings.
+  During a run the button is Cancel and a checklist replaces the surfaces. A failed step is
   marked. The card explains a failure, a cancellation or a wait for the next lock above Done or the recovery
   action. Done brings the surfaces back.
+- In both styles, a second tap within Android's double-tap interval cannot trigger the action that replaced
+  the first one. A confirmation also protects the button that appears when it closes.
 - While apps are being closed or reopened, their row in the checklist shows a bar filled to the share done, wavy in
   Material and flat in One UI, with the count under it ("125 of 612") in place of the spinner.
 - The run's notification carries Cancel too, and says what the run is doing and how far a step over many apps has

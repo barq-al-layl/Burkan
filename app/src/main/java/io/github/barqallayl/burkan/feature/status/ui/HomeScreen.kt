@@ -1,6 +1,7 @@
 package io.github.barqallayl.burkan.feature.status.ui
 
 import android.content.Intent
+import android.os.SystemClock
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
@@ -52,6 +53,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
@@ -88,6 +90,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -110,6 +113,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -221,6 +225,7 @@ import io.github.barqallayl.burkan.designsystem.component.SegmentedColumn
 import io.github.barqallayl.burkan.designsystem.component.Tone
 import io.github.barqallayl.burkan.designsystem.component.accentTextColor
 import io.github.barqallayl.burkan.designsystem.component.burkanButtonColors
+import io.github.barqallayl.burkan.designsystem.component.burkanButtonShapes
 import io.github.barqallayl.burkan.designsystem.component.burkanTonalButtonColors
 import io.github.barqallayl.burkan.designsystem.component.footFade
 import io.github.barqallayl.burkan.designsystem.component.glassSource
@@ -259,6 +264,7 @@ import io.github.barqallayl.burkan.feature.log.ui.failureMessage
 import io.github.barqallayl.burkan.feature.log.ui.runningLabel
 import io.github.barqallayl.burkan.feature.status.model.BehindApp
 import io.github.barqallayl.burkan.feature.status.model.Headline
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.orbitmvi.orbit.compose.collectAsState
@@ -297,46 +303,48 @@ fun HomeScreen() {
         }
     }
     RunOutcomeHaptics(state)
+    val timeout = LocalViewConfiguration.current.doubleTapTimeoutMillis
+    val taps = remember(timeout) { HomeActionGuard(timeout, SystemClock::elapsedRealtime) }
     HomeContent(
         state = state,
         zone = ZoneId.systemDefault(),
         icon = remember(viewModel) { IconLoader(viewModel::cachedIcon, viewModel::icon) },
         actions = HomeActions(
             // A phone set up before Android 17 has never been asked for the permission it now needs.
-            onRetry = {
+            onRetry = taps.guard {
                 val failed = state.status as? StatusState.Failed
                 if (failed?.error?.type() == AppErrorType.LocalNetworkDenied) requestLocalNetwork() else viewModel.refresh()
             },
-            onApplyNow = viewModel::applyNow,
-            onConfirmApply = viewModel::confirmApply,
+            onApplyNow = taps.guard(viewModel::applyNow),
+            onConfirmApply = { taps.confirmed(viewModel::confirmApply) },
             onDismissApply = viewModel::dismissApply,
-            onRestartAll = viewModel::requestRestartAll,
+            onRestartAll = taps.guard(viewModel::requestRestartAll),
             onRestartScope = viewModel::chooseRestartScope,
-            onConfirmRestartAll = viewModel::confirmRestartAll,
+            onConfirmRestartAll = { taps.confirmed(viewModel::confirmRestartAll) },
             onDismissRestartAll = viewModel::dismissRestartAll,
-            onShowBehind = viewModel::showBehind,
-            onConfirmRestartBehind = viewModel::confirmRestartBehind,
+            onShowBehind = taps.guard(viewModel::showBehind),
+            onConfirmRestartBehind = { apps -> taps.confirmed { viewModel.confirmRestartBehind(apps) } },
             onDismissBehind = viewModel::dismissBehind,
             onOpenExclusions = viewModel::openExclusions,
             onKeep = { viewModel.keep(it) },
             onUndoKeep = viewModel::undoKeep,
             onSettleKeep = viewModel::settleKeep,
             onRevert = viewModel::requestRevert,
-            onConfirmRevert = viewModel::confirmRevert,
+            onConfirmRevert = { taps.confirmed(viewModel::confirmRevert) },
             onDismissRevert = viewModel::dismissRevert,
-            onCancelRun = viewModel::cancelRun,
-            onDismissRun = viewModel::dismissRun,
+            onCancelRun = taps.guard(viewModel::cancelRun),
+            onDismissRun = taps.guard(viewModel::dismissRun),
             onOpenLog = viewModel::openLog,
             onOpenSettings = viewModel::openSettings,
             onApplyOnBoot = viewModel::setApplyOnBoot,
             onOpenDeveloperOptions = viewModel::openDeveloperOptions,
-            onChooseKeyboard = viewModel::chooseKeyboard,
-            onOpenSetting = viewModel::openSetting,
+            onChooseKeyboard = taps.guard(viewModel::chooseKeyboard),
+            onOpenSetting = { setting -> taps.perform { viewModel.openSetting(setting) } },
         ),
     )
 }
 
-private class HomeActions(
+internal class HomeActions(
     val onRetry: () -> Unit = {},
     val onApplyNow: () -> Unit = {},
     val onConfirmApply: () -> Unit = {},
@@ -391,7 +399,7 @@ private fun RunOutcomeHaptics(state: HomeState) {
 }
 
 @Composable
-private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, icon: IconLoader = IconLoader.None) {
+internal fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, icon: IconLoader = IconLoader.None) {
     val oneUi = LocalAppStyle.current == AppStyle.OneUi
     val appBar = rememberBurkanAppBar(BarSize.Medium)
     val scrollState = rememberScrollState()
@@ -404,6 +412,15 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
     val newApps = (state.status as? StatusState.Loaded)?.status?.newApps
     val showingBehind = state.isShowingBehind && !behind.isNullOrEmpty() && newApps != null
     val follow = followsRun(state, scrollState, fromTheTop = !oneUi)
+    // In Material the current step is the last row on the screen. The row is measured before the
+    // checklist has opened, so follow the growing scroll range until the user takes over.
+    if (!oneUi && follow && state.run is ApplyRunState.Running && expansion.value == true) {
+        LaunchedEffect(scrollState) {
+            snapshotFlow { scrollState.maxValue }.collectLatest { end ->
+                if (end != Int.MAX_VALUE) scrollState.animateScrollTo(end)
+            }
+        }
+    }
     val snackbars = remember { SnackbarHostState() }
     KeptSnackbar(state.justKept, snackbars, actions)
     Scaffold(
@@ -495,7 +512,9 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
                 // run is under way, and until the user has seen how it went, its steps take the surfaces' place.
                 OneUiSummary(state, actions, follow, covered)
                 Notices(state, actions.onOpenDeveloperOptions)
+                if (!state.showsRun) OneUiBootSetting(state.applyOnBoot, actions.onOpenSettings)
                 OneUiProgress(state, follow, covered, actions.onShowBehind)
+                if (state.showsRun) OneUiBootSetting(state.applyOnBoot, actions.onOpenSettings)
                 SectionLabel(R.string.home_section_runs)
                 Details(state, zone, actions, showError)
             } else {
@@ -508,8 +527,7 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
                 Notices(state, actions.onOpenDeveloperOptions)
                 Spacer(Modifier.height(GroupGap))
                 MaterialProgress(state, follow, covered, actions.onShowBehind, expansion)
-                Spacer(Modifier.height(GroupGap))
-                Details(state, zone, actions, showError)
+                MaterialDetails(state, zone, actions, showError)
             }
             Spacer(Modifier.height(GroupGap))
         }
@@ -863,9 +881,24 @@ private fun statusNote(state: HomeState): String {
     val failed = state.status as? StatusState.Failed
     val headline = state.headline
     return when {
-        run != null -> run.phase.label().text()
+        run != null -> {
+            val step = run.phase as? RunPhase.Step
+            val progress = step?.progress
+            if (progress != null && LocalAppStyle.current == AppStyle.Material) {
+                val text =
+                    if (step.kind is StepKind.StopApps) R.string.home_closing_apps else R.string.home_reopening_apps
+                stringResource(text, progress.done, progress.total)
+            } else {
+                run.phase.label().text()
+            }
+        }
+        failed?.error?.type() == AppErrorType.WirelessDebuggingRefused &&
+            state.waitingFor == WaitReason.TrustedNetwork && !state.showsRun ->
+            stringResource(R.string.home_network_refused)
         failed != null -> stringResource(failed.error.messageRes())
         headline == null -> ""
+        headline == Headline.VulkanActive && !state.behind.isNullOrEmpty() ->
+            pluralStringResource(R.plurals.home_apps_still_open, state.behind.size, state.behind.size)
         headline == Headline.VulkanActive && state.lastRun.isManualLightApply() && state.mayHaveAppsBehind ->
             stringResource(R.string.home_open_apps_note)
         else -> stringResource(headline.text)
@@ -960,8 +993,7 @@ private fun SideBySideHome(
             Notices(state, actions.onOpenDeveloperOptions)
             Spacer(Modifier.height(GroupGap))
             MaterialProgress(state, follow, covered = 0.dp, actions.onShowBehind, expansion)
-            Spacer(Modifier.height(GroupGap))
-            Details(state, zone, actions, showError)
+            MaterialDetails(state, zone, actions, showError)
         }
     }
 }
@@ -979,135 +1011,134 @@ private val SIDE_BY_SIDE_HEIGHT = 480.dp
 /** Two readable widths, side by side. */
 private val SIDE_BY_SIDE_MAX_WIDTH = 1280.dp
 
-/**
- * Material's docked actions: Material's split button, the main action as wide as the screen allows, and beside it a
- * menu of the rarer ones, Restart all apps and Back to OpenGL. The main action follows what there is to do
- * ([MainAction]): filled where there is something to do, tonal where there is not or to stop a run, and Try again
- * (or Allow) when the phone cannot be read, which says it is at it while it is. When a run ends it becomes Done,
- * filled, as One UI's card has it: the run's steps stay until the user has seen how it went and says so (or Choose
- * keyboard, when the run could not put theirs back). Each keeps the same place and size, so the bar does not change
- * shape. The menu opens while nothing is under way or waiting for Done. It lists both its actions always, as
- * Material's menus do, and holds back what cannot be taken now with the reason under it ([restartAllBlock],
- * [revertBlock]).
- */
+/** At rest the menu shares the dock. While following a run the only action takes its whole width. */
 @Composable
 private fun HomeActionButton(state: HomeState, actions: HomeActions) {
     val main = state.mainAction
     val motion = burkanMotion
-    // Material's medium button: its height, the label that goes with it, and its shape when pressed.
-    val actionStyle = ButtonDefaults.textStyleFor(ActionHeight)
-    val quiet = main == MainAction.ApplyQuietly || main == MainAction.Cancel
-    val colors = if (quiet) burkanTonalButtonColors() else ButtonDefaults.buttonColors()
-    val opens = state.menuOpens
-    var menuOpen by remember { mutableStateOf(false) }
-    SplitButtonLayout(
+    AnimatedContent(
+        targetState = main,
         modifier = Modifier.fillMaxWidth(),
-        leadingButton = {
-            AnimatedContent(
-                targetState = main,
-                modifier = Modifier.fillMaxWidth(),
-                transitionSpec = { fadeIn(motion.appear()) togetherWith fadeOut(motion.vanish()) },
-                label = "home action",
-            ) { shown ->
-                // A button on its way out no longer does anything: a second tap meant for "Apply now" must not land
-                // on the "Cancel" replacing it.
-                val live = shown == main
-                val failed = state.status as? StatusState.Failed
-                val leadingEnabled = !(shown == MainAction.Retry && state.isRefreshing)
-                val leadingShapes = SplitButtonDefaults.leadingButtonShapesFor(ActionHeight)
-                SplitButtonDefaults.LeadingButton(
-                    onClick = {
-                        if (live) {
-                            when (shown) {
-                                MainAction.Apply, MainAction.ApplyQuietly -> actions.onApplyNow()
-                                is MainAction.RestartBehind -> actions.onShowBehind()
-                                MainAction.Retry -> actions.onRetry()
-                                MainAction.Cancel -> actions.onCancelRun()
-                                MainAction.Done -> actions.onDismissRun()
-                                MainAction.ChooseKeyboard -> actions.onChooseKeyboard()
-                                is MainAction.OpenSetting -> actions.onOpenSetting(shown.setting)
-                            }
-                        }
+        transitionSpec = { fadeIn(motion.appear()) togetherWith fadeOut(motion.vanish()) },
+        label = "home action",
+    ) { shown ->
+        // Outgoing buttons can still be on screen when a second tap arrives.
+        val live = shown == main
+        val onClick: () -> Unit = {
+            if (live) {
+                when (shown) {
+                    MainAction.Apply, MainAction.ApplyQuietly -> actions.onApplyNow()
+                    is MainAction.RestartBehind -> actions.onShowBehind()
+                    MainAction.Retry -> actions.onRetry()
+                    MainAction.Cancel -> actions.onCancelRun()
+                    MainAction.Done -> actions.onDismissRun()
+                    MainAction.ChooseKeyboard -> actions.onChooseKeyboard()
+                    is MainAction.OpenSetting -> actions.onOpenSetting(shown.setting)
+                }
+            }
+        }
+        val quiet = shown == MainAction.ApplyQuietly || shown == MainAction.Cancel
+        val colors = if (quiet) burkanTonalButtonColors() else ButtonDefaults.buttonColors()
+        val size = Modifier.fillMaxWidth().heightIn(min = ActionHeight)
+        val refreshing = shown == MainAction.Retry && state.isRefreshing
+        val label: @Composable () -> Unit = {
+            if (refreshing) {
+                BurkanLoadingIndicator(modifier = Modifier.size(24.dp), tinted = true)
+            } else {
+                Text(
+                    text = when (shown) {
+                        MainAction.Apply, MainAction.ApplyQuietly -> stringResource(R.string.home_apply_now)
+                        is MainAction.RestartBehind ->
+                            pluralStringResource(R.plurals.home_restart_behind, shown.count, shown.count)
+                        MainAction.Retry -> stringResource(
+                            (state.status as? StatusState.Failed)?.error?.retryLabel() ?: R.string.home_retry,
+                        )
+                        MainAction.Cancel -> stringResource(R.string.home_cancel_run)
+                        MainAction.Done -> stringResource(R.string.home_done)
+                        MainAction.ChooseKeyboard -> stringResource(R.string.home_choose_keyboard)
+                        is MainAction.OpenSetting -> stringResource(R.string.home_open_setting)
                     },
-                    enabled = leadingEnabled,
-                    shapes = leadingShapes,
-                    colors = colors,
-                    contentPadding = SplitButtonDefaults.leadingButtonContentPaddingFor(ActionHeight),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = ActionHeight)
-                        .opaqueWhileDisabled(leadingEnabled, leadingShapes.shape),
-                ) {
-                    when {
-                        shown == MainAction.Retry && state.isRefreshing ->
-                            BurkanLoadingIndicator(modifier = Modifier.size(24.dp), tinted = true)
-
-                        else -> Text(
-                            when (shown) {
-                                MainAction.Apply, MainAction.ApplyQuietly -> stringResource(R.string.home_apply_now)
-                                is MainAction.RestartBehind ->
-                                    pluralStringResource(R.plurals.home_restart_behind, shown.count, shown.count)
-
-                                MainAction.Retry ->
-                                    stringResource(failed?.error?.retryLabel() ?: R.string.home_apply_now)
-
-                                MainAction.Cancel -> stringResource(R.string.home_cancel_run)
-                                MainAction.Done -> stringResource(R.string.home_done)
-                                MainAction.ChooseKeyboard -> stringResource(R.string.home_choose_keyboard)
-                                is MainAction.OpenSetting -> stringResource(R.string.home_open_setting)
-                            },
-                            style = actionStyle,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(vertical = 6.dp),
-                        )
-                    }
-                }
+                    style = ButtonDefaults.textStyleFor(ActionHeight),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(vertical = 6.dp),
+                )
             }
-        },
-        trailingButton = {
-            val label = stringResource(R.string.home_more_actions)
-            val trailingShapes = SplitButtonDefaults.trailingButtonShapesFor(ActionHeight)
-            Box(propagateMinConstraints = true) {
-                BurkanTooltip(label) {
-                    SplitButtonDefaults.TrailingButton(
-                        checked = menuOpen,
-                        onCheckedChange = { menuOpen = it },
-                        enabled = opens,
-                        shapes = trailingShapes,
+        }
+        if (shown == MainAction.Cancel || shown == MainAction.Done ||
+            shown == MainAction.ChooseKeyboard || shown is MainAction.OpenSetting
+        ) {
+            Button(
+                onClick = onClick,
+                modifier = size,
+                shapes = burkanButtonShapes(ActionHeight),
+                // Keep the same vertical padding as the split button so the tap target stays put.
+                contentPadding = PaddingValues(horizontal = 24.dp),
+                colors = colors,
+            ) { label() }
+        } else {
+            val leadingShapes = SplitButtonDefaults.leadingButtonShapesFor(ActionHeight)
+            SplitButtonLayout(
+                modifier = Modifier.fillMaxWidth(),
+                leadingButton = {
+                    SplitButtonDefaults.LeadingButton(
+                        onClick = onClick,
+                        enabled = !refreshing,
+                        shapes = leadingShapes,
                         colors = colors,
-                        contentPadding = SplitButtonDefaults.trailingButtonContentPaddingFor(ActionHeight),
-                        modifier = Modifier
-                            // The split layout measures the taller half. Carry its height through the tooltip.
-                            .fillMaxHeight()
-                            .opaqueWhileDisabled(opens, trailingShapes.shape)
-                            .semantics { contentDescription = label },
-                    ) {
-                        val turn by animateFloatAsState(if (menuOpen) HALF_TURN else 0f, motion.move(), label = "menu")
-                        Icon(
-                            MaterialSymbols.Outlined.Keyboard_arrow_down,
-                            contentDescription = null,
-                            modifier = Modifier
-                                .size(SplitButtonDefaults.MediumTrailingButtonIconSize)
-                                .graphicsLayer { rotationZ = turn },
-                        )
-                    }
+                        contentPadding = SplitButtonDefaults.leadingButtonContentPaddingFor(ActionHeight),
+                        modifier = size.opaqueWhileDisabled(!refreshing, leadingShapes.shape),
+                    ) { label() }
+                },
+                trailingButton = { HomeActionMenu(state, actions, colors, live && state.menuOpens) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeActionMenu(state: HomeState, actions: HomeActions, colors: ButtonColors, live: Boolean) {
+    val motion = burkanMotion
+    var menuOpen by remember { mutableStateOf(false) }
+    val label = stringResource(R.string.home_more_actions)
+    val trailingShapes = SplitButtonDefaults.trailingButtonShapesFor(ActionHeight)
+    Box(propagateMinConstraints = true) {
+        BurkanTooltip(label) {
+            SplitButtonDefaults.TrailingButton(
+                checked = menuOpen,
+                onCheckedChange = { menuOpen = it },
+                enabled = live,
+                shapes = trailingShapes,
+                colors = colors,
+                contentPadding = SplitButtonDefaults.trailingButtonContentPaddingFor(ActionHeight),
+                modifier = Modifier
+                    // The split layout measures the taller half. Carry its height through the tooltip.
+                    .fillMaxHeight()
+                    .semantics { contentDescription = label },
+            ) {
+                val turn by animateFloatAsState(if (menuOpen) HALF_TURN else 0f, motion.move(), label = "menu")
+                Icon(
+                    MaterialSymbols.Outlined.Keyboard_arrow_down,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(SplitButtonDefaults.MediumTrailingButtonIconSize)
+                        .graphicsLayer { rotationZ = turn },
+                )
+            }
+        }
+        DropdownMenuPopup(expanded = menuOpen && live, onDismissRequest = { menuOpen = false }) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
+                val restartIcon = MaterialSymbols.Outlined.Refresh
+                HomeMenuItem(0, R.string.home_restart_all, restartIcon, state.restartAllBlock) {
+                    menuOpen = false
+                    actions.onRestartAll()
                 }
-                DropdownMenuPopup(expanded = menuOpen && opens, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
-                        val restartIcon = MaterialSymbols.Outlined.Refresh
-                        HomeMenuItem(0, R.string.home_restart_all, restartIcon, state.restartAllBlock) {
-                            menuOpen = false
-                            actions.onRestartAll()
-                        }
-                        HomeMenuItem(1, R.string.home_revert, BurkanIcons.Undo, state.revertBlock) {
-                            menuOpen = false
-                            actions.onRevert()
-                        }
-                    }
+                HomeMenuItem(1, R.string.home_revert, BurkanIcons.Undo, state.revertBlock) {
+                    menuOpen = false
+                    actions.onRevert()
                 }
             }
-        },
-    )
+        }
+    }
 }
 
 /** One of the split button's menu actions, held back with the reason under it while [block] says it cannot be taken. */
@@ -1177,6 +1208,7 @@ private fun OneUiSummary(state: HomeState, actions: HomeActions, follow: Boolean
     val tone = if (run != null) Tone.Neutral else headline?.tone ?: Tone.Neutral
     val accent = MaterialTheme.colorScheme.primary
     // The glow keeps its last colour while it fades out, so it dims away and does not turn grey on the way.
+    val idle = !state.showsRun
     val glowTarget = when {
         run != null -> accent
         tone == Tone.Good -> StatusGreen
@@ -1217,15 +1249,15 @@ private fun OneUiSummary(state: HomeState, actions: HomeActions, follow: Boolean
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
-                    .padding(top = 28.dp, bottom = 24.dp),
+                    .padding(vertical = if (idle) 20.dp else 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 HomePhone(
                     state,
                     Modifier
-                        .padding(bottom = 16.dp)
+                        .padding(bottom = if (idle) 10.dp else 16.dp)
                         .fillMaxWidth()
-                        .height(PHONE_HEIGHT),
+                        .height(if (idle) 80.dp else PHONE_HEIGHT),
                 )
                 // The headline and its note are one thing to TalkBack, read out once when either changes.
                 Column(
@@ -1246,13 +1278,12 @@ private fun OneUiSummary(state: HomeState, actions: HomeActions, follow: Boolean
                             else -> MaterialTheme.colorScheme.onSurface
                         },
                     )
-                    // Always two lines' room, used or not, so a longer or shorter sentence does not move what follows.
                     Text(
                         statusNote(state),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
-                        minLines = 2,
+                        minLines = if (idle) 1 else 2,
                         modifier = Modifier.padding(top = 6.dp),
                     )
                 }
@@ -1396,7 +1427,7 @@ private fun SummaryAction(
                 }
                 val apply = if (behind != null) actions.onShowBehind else actions.onApplyNow
                 val size = Modifier.heightIn(min = SUMMARY_ACTION_HEIGHT)
-                val padding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                val padding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
                 ActionPair(gap = 8.dp, primaryAtStart = true) {
                     Button(
                         onClick = { if (live) apply() },
@@ -1478,14 +1509,6 @@ private fun FoldedRun(state: HomeState, follow: Boolean, covered: Dp, expansion:
             Column(modifier = Modifier.weight(1f)) {
                 Text(line.text(state), style = MaterialTheme.typography.titleMedium)
                 if (line is RunLine.FailedAt) RunFailureReason(state)
-                (phase as? RunPhase.Step)?.progress?.takeIf { line is RunLine.At }?.let { progress ->
-                    Text(
-                        stringResource(R.string.home_step_progress, progress.done, progress.total),
-                        // Figures of one width, so the count does not shift as it runs.
-                        style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
             }
             val turn by animateFloatAsState(if (open) HALF_TURN else 0f, motion.move(), label = "chevron")
             Icon(
@@ -1495,7 +1518,7 @@ private fun FoldedRun(state: HomeState, follow: Boolean, covered: Dp, expansion:
             )
         }
         AnimatedVisibility(visible = open, enter = motion.expandInPlace(), exit = motion.shrinkInPlace()) {
-            ChecklistRows(state, follow && open, covered)
+            ChecklistRows(state, follow = false, covered = covered)
         }
     }
 }
@@ -1553,7 +1576,7 @@ private fun RunLine?.mark(phase: RunPhase?): Pair<ImageVector, Tone> = when (thi
 @Composable
 private fun OneUiProgress(state: HomeState, follow: Boolean, covered: Dp, onShowBehind: () -> Unit) {
     AnimatedContent(
-        targetState = state.runSteps.isNotEmpty(),
+        targetState = state.showsRun,
         transitionSpec = {
             fadeIn(tween(SWAP_IN_MILLIS, delayMillis = SWAP_OUT_MILLIS)) togetherWith
                 fadeOut(tween(SWAP_OUT_MILLIS)) using SizeTransform(clip = false)
@@ -1561,8 +1584,13 @@ private fun OneUiProgress(state: HomeState, follow: Boolean, covered: Dp, onShow
         label = "surfaces or steps",
     ) { steps ->
         Column {
-            SectionLabel(if (steps) R.string.home_section_steps else R.string.home_section_surfaces)
-            if (steps) RunChecklist(state, follow, covered) else Surfaces(state, onShowBehind)
+            if (steps) {
+                SectionLabel(R.string.home_section_steps)
+                RunChecklist(state, follow, covered)
+            } else if (state.status is StatusState.Loaded && state.headline != Headline.Unknown) {
+                SectionLabel(R.string.home_section_surfaces)
+                OneUiSurfaces(state, state.status.status, onShowBehind)
+            }
         }
     }
 }
@@ -1840,65 +1868,85 @@ private fun StatusMark(icon: ImageVector, tone: Tone, size: Dp) {
 private const val MARK_GLYPH_SHARE = 0.6f
 private val MarkGlyph = Color(0xFF10131A)
 
-/**
- * The four surfaces and the open apps as a list, each with its renderer and a mark. The rows keep their room while
- * the status is read ("Checking") and during a run, which is changing them ("Changing"). When the phone cannot be
- * asked, One UI's rows each say "Unknown"; Material says it once, in one line in the group's place, as five unknowns
- * say no more than one. The reason, and the way to try again, are in the status card.
- */
+/** Material's renderer grid and Open apps, replaced by a single explanation when the read fails. */
 @Composable
 private fun Surfaces(state: HomeState, onShowBehind: () -> Unit) {
-    val failed = state.status is StatusState.Failed
-    val renderers = (state.status as? StatusState.Loaded)?.status
-    val running = state.run is ApplyRunState.Running
-    // What every row shows in place of a renderer it has not got: being read, being changed, or not to be known.
-    val pending = when {
-        running -> Pending.Changing
-        failed -> Pending.Unknown
-        else -> Pending.Checking
-    }
-    if (LocalAppStyle.current != AppStyle.OneUi && pending == Pending.Unknown) {
-        SegmentedColumn {
-            BurkanSegmentItem(
-                index = 0,
-                count = 1,
-                headline = stringResource(R.string.home_surfaces_unknown),
-                headlineStyle = MaterialTheme.typography.bodyLarge,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                leading = { Icon(materialMark(SurfaceMark.Unknown).first, contentDescription = null) },
-            )
-        }
-        return
-    }
-    if (LocalAppStyle.current != AppStyle.OneUi) {
-        SegmentedColumn(modifier = Modifier.alpha(if (running) STALE_ALPHA else 1f)) {
-            SurfaceGrid(renderers.takeUnless { running }, pending)
-            OpenAppsRow(
-                1,
-                2,
-                renderers?.newApps.takeUnless { running },
-                state.behind.takeUnless { running },
-                state.isCheckingBehind,
-                pending,
-                onShowBehind.takeUnless { running },
-            )
-        }
-        return
-    }
-    SegmentedColumn(modifier = Modifier.alpha(if (running) STALE_ALPHA else 1f)) {
-        SurfaceRow(0, MaterialSymbols.Outlined.Apps, R.string.home_row_new_apps, renderers?.newApps, pending)
-        SurfaceRow(1, MaterialSymbols.Outlined.Layers, R.string.home_row_system_ui, renderers?.systemUi, pending)
-        SurfaceRow(2, MaterialSymbols.Outlined.Home, R.string.home_row_launcher, renderers?.launcher, pending)
-        SurfaceRow(3, MaterialSymbols.Outlined.Keyboard, R.string.home_row_keyboard, renderers?.keyboard, pending)
-        OpenAppsRow(
-            4,
-            SURFACE_COUNT,
-            renderers?.newApps.takeUnless { running },
-            state.behind.takeUnless { running },
-            state.isCheckingBehind,
-            pending,
-            onShowBehind.takeUnless { running },
+    if (state.status is StatusState.Failed || state.headline == Headline.Unknown) {
+        BurkanSegmentItem(
+            index = 0,
+            count = 1,
+            headline = stringResource(R.string.home_surfaces_unknown),
+            headlineStyle = MaterialTheme.typography.bodyLarge,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            leading = { Icon(materialMark(SurfaceMark.Unknown).first, contentDescription = null) },
         )
+        return
+    }
+    val running = state.run is ApplyRunState.Running
+    val renderers = (state.status as? StatusState.Loaded)?.status.takeUnless { running }
+    val pending = if (running) Pending.Changing else Pending.Checking
+    SegmentedColumn(modifier = Modifier.alpha(if (running) STALE_ALPHA else 1f)) {
+        SurfaceGrid(renderers, pending)
+        OpenAppsRow(
+            1, 2, renderers?.newApps, state.behind.takeUnless { running }, state.isCheckingBehind,
+            pending, onShowBehind.takeUnless { running },
+        )
+    }
+}
+
+/** Only a real, unanimous reading can stand in for all four rows. Open apps are read separately. */
+@Composable
+private fun OneUiSurfaces(state: HomeState, status: RendererStatus, onShowBehind: () -> Unit) {
+    val readings = surfaceReadings(status)
+    val common = status.newApps.takeIf { renderer ->
+        (renderer == Renderer.OpenGL || renderer == Renderer.Vulkan) && readings.all { it.renderer == renderer }
+    }
+    var expanded by rememberSaveable(common) { mutableStateOf(false) }
+    val appsFirst = !state.behind.isNullOrEmpty()
+    val appsAgree = state.behind?.isEmpty() == true
+    // Rows that differ from the renderer for new apps come first. Unknown is a separate reading too.
+    val visible = if (common != null && !expanded) emptyList() else readings.sortedBy { it.renderer == status.newApps }
+    val showApps = !appsAgree || visible.isNotEmpty()
+    val count = visible.size + (if (common == null) 0 else 1) + (if (showApps) 1 else 0)
+
+    @Composable
+    fun Apps(index: Int) {
+        OpenAppsRow(index, count, status.newApps, state.behind, state.isCheckingBehind, Pending.Checking, onShowBehind)
+    }
+
+    SegmentedColumn(modifier = Modifier.animateContentSize(burkanMotion.settle())) {
+        if (appsFirst) Apps(0)
+        val start = if (appsFirst) 1 else 0
+        if (common != null) {
+            BurkanSegmentItem(
+                index = start,
+                count = count,
+                headline = stringResource(if (appsAgree) R.string.home_all_surfaces else R.string.home_system_surfaces),
+                supporting = stringResource(R.string.home_open_apps_all, stringResource(common.nameRes)),
+                supportingColor = accentTextColor,
+                leading = { Icon(MaterialSymbols.Outlined.Layers, contentDescription = null) },
+                onClick = { expanded = !expanded },
+                trailing = {
+                    val turn by animateFloatAsState(
+                        if (expanded) HALF_TURN else 0f,
+                        burkanMotion.move(),
+                        label = "readings"
+                    )
+                    Icon(
+                        MaterialSymbols.Outlined.Expand_more,
+                        contentDescription = stringResource(
+                            if (expanded) R.string.home_hide_surfaces else R.string.home_show_surfaces,
+                        ),
+                        modifier = Modifier.rotate(turn),
+                    )
+                },
+            )
+        }
+        val first = if (common == null) start else start + 1
+        visible.forEachIndexed { index, reading ->
+            SurfaceRow(first + index, count, reading)
+        }
+        if (showApps && !appsFirst) Apps(count - 1)
     }
 }
 
@@ -1909,27 +1957,22 @@ private fun Surfaces(state: HomeState, onShowBehind: () -> Unit) {
 private enum class Pending(val value: Int, val mark: SurfaceMark) {
     Checking(R.string.home_value_checking, SurfaceMark.Checking),
     Changing(R.string.home_value_changing, SurfaceMark.Checking),
-    Unknown(R.string.renderer_unknown, SurfaceMark.Unknown),
 }
 
-/**
- * A surface and what it runs on. One UI writes the renderer under the surface's name, with its solid mark at the
- * end. Material keeps the row to one line: the renderer is the row's trailing text, then a mark so that the three
- * states differ at a glance. With no [renderer] to show, the row says what [pending] says.
- */
+/** A single reading in One UI's expanded or mixed group. */
 @Composable
-private fun SurfaceRow(index: Int, icon: ImageVector, label: Int, renderer: Renderer?, pending: Pending) {
-    val shown = renderer.takeUnless { pending == Pending.Changing }
-    val value = stringResource(shown?.nameRes ?: pending.value)
-    SurfaceLine(index, SURFACE_COUNT, icon, stringResource(label), value, surfaceMark(shown, pending))
+private fun SurfaceRow(index: Int, count: Int, reading: SurfaceReading) {
+    val renderer = requireNotNull(reading.renderer)
+    SurfaceLine(
+        index, count, reading.icon, stringResource(reading.name), stringResource(renderer.nameRes),
+        surfaceMark(renderer),
+    )
 }
 
-/** The mark for a surface on [shown], or, with none to show, for what [pending] says. */
-private fun surfaceMark(shown: Renderer?, pending: Pending): SurfaceMark = when (shown) {
+private fun surfaceMark(shown: Renderer): SurfaceMark = when (shown) {
     Renderer.Vulkan -> SurfaceMark.Good
     Renderer.OpenGL -> SurfaceMark.Behind
     Renderer.NotDrawn, Renderer.Unknown -> SurfaceMark.Unknown
-    null -> pending.mark
 }
 
 private data class SurfaceReading(val icon: ImageVector, val name: Int, val hint: Int, val renderer: Renderer?)
@@ -1940,27 +1983,29 @@ internal fun surfaceColumns(width: Int, gap: Int, cell: Int): Int = when {
     else -> 1
 }
 
+private fun surfaceReadings(renderers: RendererStatus?) = listOf(
+    SurfaceReading(
+        MaterialSymbols.Outlined.Apps, R.string.home_row_new_apps,
+        R.string.home_row_new_apps_hint, renderers?.newApps,
+    ),
+    SurfaceReading(
+        MaterialSymbols.Outlined.Layers, R.string.home_row_system_ui,
+        R.string.home_row_system_ui_hint, renderers?.systemUi,
+    ),
+    SurfaceReading(
+        MaterialSymbols.Outlined.Home, R.string.home_row_launcher,
+        R.string.home_row_launcher_hint, renderers?.launcher,
+    ),
+    SurfaceReading(
+        MaterialSymbols.Outlined.Keyboard, R.string.home_row_keyboard,
+        R.string.home_row_keyboard_hint, renderers?.keyboard,
+    ),
+)
+
 /** Keep each name and value together, at the size requested, above the full-width Open apps row. */
 @Composable
 private fun SurfaceGrid(renderers: RendererStatus?, pending: Pending) {
-    val readings = listOf(
-        SurfaceReading(
-            MaterialSymbols.Outlined.Apps, R.string.home_row_new_apps,
-            R.string.home_row_new_apps_hint, renderers?.newApps,
-        ),
-        SurfaceReading(
-            MaterialSymbols.Outlined.Layers, R.string.home_row_system_ui,
-            R.string.home_row_system_ui_hint, renderers?.systemUi,
-        ),
-        SurfaceReading(
-            MaterialSymbols.Outlined.Home, R.string.home_row_launcher,
-            R.string.home_row_launcher_hint, renderers?.launcher,
-        ),
-        SurfaceReading(
-            MaterialSymbols.Outlined.Keyboard, R.string.home_row_keyboard,
-            R.string.home_row_keyboard_hint, renderers?.keyboard,
-        ),
-    )
+    val readings = surfaceReadings(renderers)
     val measurer = rememberTextMeasurer()
     val type = MaterialTheme.typography
     val gap = SegmentGap
@@ -2225,8 +2270,6 @@ private fun TrailingText(text: String) {
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
-private const val SURFACE_COUNT = 5
-
 /** The strip's cells, side by side at the top of their group. */
 private const val STRIP_CELLS = 4
 
@@ -2434,15 +2477,39 @@ private fun PairingLapseNotice(onOpenDeveloperOptions: () -> Unit) {
     }
 }
 
-/**
- * What stands behind the status, as one group: the newest run, which opens the log, and whether Vulkan is applied
- * by itself after a restart, which Material switches here and One UI opens Settings for.
- */
+/** Keep the run in focus until the user dismisses it, in either Material layout. */
+@Composable
+private fun MaterialDetails(state: HomeState, zone: ZoneId, actions: HomeActions, showError: Boolean) {
+    val motion = burkanMotion
+    AnimatedVisibility(visible = !state.showsRun, enter = motion.expandInPlace(), exit = motion.shrinkInPlace()) {
+        Column {
+            Spacer(Modifier.height(GroupGap))
+            Details(state, zone, actions, showError)
+        }
+    }
+}
+
+/** A shortcut to Settings. Tapping the value never changes the preference behind the user's back. */
+@Composable
+private fun OneUiBootSetting(enabled: Boolean?, onOpenSettings: () -> Unit) {
+    if (enabled == null) return
+    Spacer(Modifier.height(GroupGap))
+    BurkanSegmentItem(
+        index = 0,
+        count = 1,
+        headline = stringResource(R.string.settings_apply_on_boot),
+        supporting = stringResource(if (enabled) R.string.value_on else R.string.value_off),
+        supportingColor = accentTextColor,
+        onClick = onOpenSettings,
+        leading = { BurkanIconBadge(MaterialSymbols.Outlined.Power_settings_new) },
+    )
+}
+
 @Composable
 private fun Details(state: HomeState, zone: ZoneId, actions: HomeActions, showError: Boolean) {
     val motion = burkanMotion
-    val applyOnBoot = state.applyOnBoot
     val oneUi = LocalAppStyle.current == AppStyle.OneUi
+    val applyOnBoot = state.applyOnBoot.takeUnless { oneUi }
     // Nothing to start while a run is under way, nor while the phone cannot be asked.
     val idle = state.run == ApplyRunState.Idle && state.status !is StatusState.Failed
     // The way back is offered once there is something to go back from: anything at all on Vulkan.
@@ -2455,18 +2522,7 @@ private fun Details(state: HomeState, zone: ZoneId, actions: HomeActions, showEr
     // A failed run's reason adds a line to its row: the group grows to take it instead of jumping.
     SegmentedColumn(modifier = Modifier.animateContentSize(motion.settle())) {
         LastRun(state.lastRun, zone, count, actions.onOpenLog, showError)
-        if (applyOnBoot != null && oneUi) {
-            // One UI writes a setting's value under its name, in the accent.
-            BurkanSegmentItem(
-                index = 1,
-                count = count,
-                headline = stringResource(R.string.settings_apply_on_boot),
-                supporting = stringResource(if (applyOnBoot) R.string.value_on else R.string.value_off),
-                supportingColor = accentTextColor,
-                onClick = actions.onOpenSettings,
-                leading = { BurkanIconBadge(MaterialSymbols.Outlined.Power_settings_new) },
-            )
-        } else if (applyOnBoot != null) {
+        if (applyOnBoot != null) {
             ApplyOnBootSwitch(applyOnBoot, count, actions.onApplyOnBoot)
         }
         if (revertRow) {
@@ -2607,7 +2663,7 @@ private fun sample(
     behind = behind,
     lastRun = lastRun,
     run = run,
-    runSteps = runSteps,
+    runSteps = runSteps.ifEmpty { listOfNotNull((run as? ApplyRunState.Running)?.phase) },
     finishedRun = finishedRun,
     isConfirmingFullApply = confirming,
     waitingFor = waitingFor,
@@ -2917,7 +2973,16 @@ private fun HomeRunFinishedOneUiDarkPreview() {
     }
 }
 
-/** A run that failed: its steps open by themselves, the one it failed at marked, and the ring is gone. */
+@BurkanPreview
+@Composable
+private fun HomeCancelledPreview() {
+    val stopped = sampleLightRun.copy(result = RunResult.Cancelled)
+    BurkanPreviewTheme {
+        HomePreviewContent(sample(lastRun = stopped, runSteps = sampleSteps, finishedRun = stopped))
+    }
+}
+
+/** A failed run opens its steps with the failed step marked and the ring gone. */
 @BurkanPreview
 @Composable
 private fun HomeRunFailedPreview() {
@@ -3138,6 +3203,23 @@ private fun HomeRunningLargeTextPreview() {
                 waitingFor = WaitReason.Wifi,
             ),
         )
+    }
+}
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 780)
+@Composable
+private fun HomeCompactOneUiPreview() {
+    BurkanPreviewTheme(appStyle = AppStyle.OneUi) {
+        HomePreviewContent(sample(status = vulkanEverywhere, lastRun = sampleLightRun))
+    }
+}
+
+@BurkanPreview
+@Composable
+private fun HomeMixedOneUiPreview() {
+    BurkanPreviewTheme(appStyle = AppStyle.OneUi) {
+        val mixed = RendererStatus(Renderer.Vulkan, Renderer.Vulkan, Renderer.OpenGL, Renderer.NotDrawn)
+        HomePreviewContent(sample(status = StatusState.Loaded(mixed), behind = sampleBehind))
     }
 }
 

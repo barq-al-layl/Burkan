@@ -298,27 +298,34 @@ checks.
 - [ ] Opening Home with wireless debugging off refreshes the status, and wireless debugging is off again after.
 - [x] In One UI, a run shows as a list of steps in place of the surfaces, each ticked as it ends, and Done puts
       the surfaces back.
-- [ ] In Material, a run's steps stay after it ends, the docked button reads Done and the menu beside it is
-      unavailable; Done puts the strip back. (Seen on the Android 17 emulator, 22 Dec 2026.)
-- [ ] In Material, a run is carried by the picture: a wavy ring fills round the phone, the line under it reads "Step 4
-      of 7" with the count of apps while they are closed, and the notices are gone until Done. A tap on the line opens
-      the steps. When the run ends as it should the ring closes and the circle grows into the shape of the result, also
-      when the screen was locked or another app was in front at the time; a cancelled run says at which step. (Seen on
-      the Android 14 emulator, 27 Dec 2026: Apply now in light and in dark, and Restart all apps cancelled part way,
-      upright, and held sideways. A failed run seen only as a screenshot. Not tried on an S23.)
+- [ ] In One UI, Apply after restart is visible under the summary and opens Settings. When the four readings
+      agree, a tap on the summary row shows them all. When they differ, the exceptions come first. Open apps
+      stays within reach when apps need restarting. (Tried the expandable row on a Pixel 8 emulator at
+      360 × 780 dp, Android 14, 27 Dec 2026.)
+- [ ] In Material, Cancel, Done and the recovery actions each take the full width in place of the split button.
+      Done restores the split button, the strip, Last run and Apply after restart. A double tap on Apply now
+      or Done cannot cancel a run or start another. (Tried double taps, a quick success, a long run, failure
+      and cancellation with sample runs on the same emulator, with animations on and off.)
+- [ ] In Material, a wavy ring fills round the phone. The count of apps sits beside the operation. A tap on
+      "Step 4 of 7" opens the checklist. It keeps the current step above Cancel until you scroll by hand.
+      Turning the phone sideways keeps the checklist open. (Tried with a sample run on the same emulator.)
+- [ ] When a Material run succeeds the ring closes and the circle grows into the shape of the result, even
+      when the screen was locked or another app was in front. Reopening Home does not replay the animation.
+      A cancelled run says at which step. (Seen in the foreground on the Android 14 emulator, 27 Dec 2026,
+      with Apply now in light and dark and Restart all apps cancelled part way.)
 - [ ] A run that fails marks the step that failed. (Seen only on an emulator.)
 
 - [ ] With Vulkan active and apps left behind, the docked button (and One UI's first button) reads "Restart N
       apps" and opens the sheet of those apps; with nothing left behind, Apply now is tonal (grey in One UI).
-- [ ] With wireless debugging off, or no Wi-Fi, the status card says why and has Try again; the rows say Unknown
-      (in Material, one line says what is not known), Apply now and Restart all apps are unavailable (in Material,
-      the menu opens with both its actions disabled and the reason under each), and no other card repeats the
-      reason. (Seen on the Android 17 emulator, 22 Dec 2026, without Wi-Fi, in Material, from a cold start.)
+- [ ] With wireless debugging off, or no Wi-Fi, the status card says why and has Try again. One UI hides the
+      readings and Material gives one line about what is unknown. Apply now and Restart all apps are unavailable.
+      In Material the menu opens with both its actions disabled and the reason under each. No other card repeats
+      the reason. (Seen on the Android 17 emulator, 22 Dec 2026, without Wi-Fi, in Material, from a cold start.)
 - [ ] After a restart that left System UI for the next lock, the headline reads "Waiting for the lock" with a lock
       symbol, the notice about the next lock is not shown, and locking then unlocking turns it into "Vulkan is
       active".
-- [ ] During Restart all apps, the status card says "Closing N apps" and "Opening N apps again", the notification
-      says the same, and the Material rows say "Changing".
+- [ ] During Restart all apps, One UI and the notification name the number of apps being closed or reopened.
+      Material shows the count as it changes, for example "Closing apps · 125 of 612".
 - [ ] TalkBack reads a change of status once, headline and note together.
 
 ## After a restart
@@ -672,6 +679,7 @@ These are not checks to tick but things the last pass turned up and left as they
   is the system's own, raised for every new wireless debugging connection, so the app cannot withhold it; it can
   only connect less often. It no longer connects on the way back from Log or Settings (see the check above); it
   still does when the app is opened.
-- In One UI, Apply after restart is below the fold on Home: it is reached by scrolling.
+- In One UI, Apply after restart needed a scroll on Home. On the revised Home it was visible under the
+  summary at 360 × 780 dp on the Pixel 8 emulator. Recheck on the S23.
 - Not covered at all in this pass, because each needs a system setting changed or the phone unlocked by hand:
   Wi-Fi off, a network not marked "Always allow", a reboot, and anything that restarts System UI.

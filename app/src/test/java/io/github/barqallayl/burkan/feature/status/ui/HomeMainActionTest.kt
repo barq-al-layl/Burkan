@@ -1,6 +1,7 @@
 package io.github.barqallayl.burkan.feature.status.ui
 
 import io.github.barqallayl.burkan.core.model.AppErrorType
+import io.github.barqallayl.burkan.core.model.Renderer
 import io.github.barqallayl.burkan.core.model.Renderer.OpenGL
 import io.github.barqallayl.burkan.core.model.Renderer.Vulkan
 import io.github.barqallayl.burkan.core.model.RendererStatus
@@ -26,6 +27,46 @@ import kotlin.time.Instant
 
 /** Home's main action follows what there is to do. */
 class HomeMainActionTest {
+
+    @Test
+    fun `a second tap cannot turn Apply into Cancel or Done into another apply`() {
+        var now = 0L
+        val taps = HomeActionGuard(300) { now }
+        val events = mutableListOf<String>()
+        val apply = taps.guard { events += "apply" }
+        val cancel = taps.guard { events += "cancel" }
+        apply()
+        now = 100
+        cancel()
+        now = 350
+        taps.perform { events += "done" }
+        now = 500
+        apply()
+        now = 800
+        apply()
+        assertEquals(listOf("apply", "done", "apply"), events)
+    }
+
+    @Test
+    fun `a confirmation protects the action that appears underneath it`() {
+        var now = 0L
+        val taps = HomeActionGuard(300) { now }
+        val events = mutableListOf<String>()
+        taps.perform { events += "ask" }
+        now = 250
+        taps.confirmed { events += "confirm" }
+        now = 400
+        taps.perform { events += "cancel" }
+        assertEquals(listOf("ask", "confirm"), events)
+    }
+
+    @Test
+    fun `a read with no known renderer offers another read`() {
+        val unknown = Renderer.Unknown
+        val state = HomeState(status = StatusState.Loaded(RendererStatus(unknown, unknown, unknown, unknown)))
+        assertEquals(Headline.Unknown, state.headline)
+        assertEquals(MainAction.Retry, state.mainAction)
+    }
 
     private val active = StatusState.Loaded(RendererStatus(Vulkan, Vulkan, Vulkan, Vulkan))
     private val notApplied = StatusState.Loaded(RendererStatus(OpenGL, OpenGL, OpenGL, OpenGL))

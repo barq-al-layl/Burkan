@@ -288,6 +288,8 @@
     <string name="step_restart_keyboard">Restart the keyboard</string>
     <!-- How far a step over many apps has got: 120 of 612. -->
     <string name="home_step_progress">%1$d of %2$d</string>
+    <string name="home_closing_apps">Closing apps · %1$d of %2$d</string>
+    <string name="home_reopening_apps">Reopening apps · %1$d of %2$d</string>
     <!-- A run's steps in one line, before it is known how many there will be. -->
     <string name="home_run_step">Step %1$d</string>
     <string name="home_run_done">All steps done</string>
@@ -395,7 +397,8 @@
     <string name="home_waiting_wifi_title">Waiting for Wi-Fi</string>
     <string name="home_waiting_wifi_text">Vulkan is applied when the phone connects to Wi-Fi.</string>
     <string name="home_waiting_network_title">Wi-Fi network not allowed</string>
-    <string name="home_waiting_network_text">Turn on Wireless debugging and tick “Always allow on this network”, then tap Apply now.</string>
+    <string name="home_network_refused">The phone turned Wireless debugging back off on this network.</string>
+    <string name="home_waiting_network_text">Turn on Wireless debugging and tick “Always allow on this network”.</string>
     <string name="home_waiting_open_developer_options">Open Developer options</string>
     <string name="home_next_lock_title">System UI switches at the next lock</string>
     <string name="home_next_lock_text">System UI restarts the next time you lock the phone, so the screen does not lock on you now.</string>
@@ -422,6 +425,10 @@
     <string name="home_surfaces_unknown">What runs on Vulkan is not known until Burkan can reach the phone</string>
     <string name="home_value_changing">Changing</string>
     <string name="home_open_apps_note">Apps that were already open stay on OpenGL until they restart.</string>
+    <plurals name="home_apps_still_open">
+        <item quantity="one">%d open app is still on OpenGL.</item>
+        <item quantity="other">%d open apps are still on OpenGL.</item>
+    </plurals>
     <string name="home_row_new_apps">New apps</string>
     <string name="home_row_system_ui">System UI</string>
     <string name="home_row_launcher">Launcher</string>
@@ -433,6 +440,10 @@
     <string name="home_row_explain">show what this is</string>
     <string name="home_last_run">Last run</string>
     <string name="home_section_surfaces">Surfaces</string>
+    <string name="home_all_surfaces">System and apps</string>
+    <string name="home_system_surfaces">System and new apps</string>
+    <string name="home_show_surfaces">Show renderer details</string>
+    <string name="home_hide_surfaces">Hide renderer details</string>
     <string name="home_section_runs">Runs</string>
     <string name="home_no_runs">No runs yet.</string>
     <string name="home_after_restart_on_text">Burkan applies Vulkan by itself.</string>

@@ -12,7 +12,13 @@ import io.github.barqallayl.burkan.feature.status.model.headline
 
 /** The answer the status card gives, once the status is read: null while it is read, and when it could not be. */
 val HomeState.headline: Headline?
-    get() = (status as? StatusState.Loaded)?.status?.headline(systemUiAtNextLock)
+    get() {
+        val read = (status as? StatusState.Loaded)?.status ?: return null
+        if (read.newApps == Renderer.Unknown && read.systemUi == Renderer.Unknown &&
+            read.launcher == Renderer.Unknown && read.keyboard == Renderer.Unknown
+        ) return Headline.Unknown
+        return read.headline(systemUiAtNextLock)
+    }
 
 /**
  * Whether Home says that System UI waits for the next lock, beside a status that has more than System UI left. When
@@ -78,9 +84,34 @@ val HomeState.mainAction: MainAction
                 ?: MainAction.ApplyQuietly
             // System UI switches at the next lock by itself; applying now would lock the phone in front of its owner.
             Headline.WaitingForLock -> MainAction.ApplyQuietly
-            Headline.NotApplied, Headline.PartlyApplied, Headline.Unknown, null -> MainAction.Apply
+            Headline.Unknown -> MainAction.Retry
+            Headline.NotApplied, Headline.PartlyApplied, null -> MainAction.Apply
         }
     }
+
+/**
+ * The same spot on Home can turn from Apply into Cancel, or from Done back into Apply, between two taps.
+ * Remember the first tap across those changes, including when the system skips animations.
+ */
+internal class HomeActionGuard(private val timeoutMillis: Long, private val now: () -> Long) {
+    private var lastTap: Long? = null
+
+    fun guard(action: () -> Unit): () -> Unit = { perform(action) }
+
+    fun perform(action: () -> Unit) {
+        val time = now()
+        val previous = lastTap
+        if (previous != null && time - previous <= timeoutMillis) return
+        lastTap = time
+        action()
+    }
+
+    // A confirmation is a separate decision. Guard the control revealed underneath it, not the confirmation.
+    fun confirmed(action: () -> Unit) {
+        lastTap = now()
+        action()
+    }
+}
 
 /** Why one of the rarer actions in Material's split button menu cannot be taken now. */
 enum class MenuBlock {

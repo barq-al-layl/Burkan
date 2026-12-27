@@ -1,6 +1,7 @@
 package io.github.barqallayl.burkan.designsystem.component
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
@@ -16,27 +17,32 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.IntState
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
@@ -90,22 +96,30 @@ val SegmentGap: Dp
  * from the card's sides. Nothing in the Material style, and nothing on a group's first row.
  */
 @Composable
-fun Modifier.segmentDivider(index: Int): Modifier {
+fun Modifier.segmentDivider(index: Int): Modifier = segmentDivider(index, null)
+
+@Composable
+private fun Modifier.segmentDivider(index: Int, leadingWidth: IntState?): Modifier {
     if (LocalAppStyle.current != AppStyle.OneUi || index == 0) return this
     val color = MaterialTheme.colorScheme.outlineVariant
     return drawWithContent {
         drawContent()
         val inset = DividerInset.toPx()
+        val start = inset + (leadingWidth?.let { it.intValue + LeadingGap.toPx() } ?: 0f)
+        val rtl = layoutDirection == LayoutDirection.Rtl
         drawLine(
             color,
-            Offset(inset, 0f),
-            Offset(size.width - inset, 0f),
+            Offset(if (rtl) inset else start, 0f),
+            Offset(size.width - if (rtl) start else inset, 0f),
             strokeWidth = 1.dp.toPx(),
         )
     }
 }
 
 private val DividerInset = 16.dp
+
+/** The gap between a segmented list item's leading content and its text. */
+private val LeadingGap = 12.dp
 
 /** The space between one group and the next. */
 val GroupGap: Dp
@@ -307,9 +321,16 @@ fun BurkanSegmentItem(
     // them at the top, beside the text they belong to.
     val verticalAlignment = if (content == null) Alignment.CenterVertically else Alignment.Top
     val shapes = segmentItemShapes(index, count, pressMorph)
+    // A plain icon, a badge and an app icon have different widths. Only the divider needs the measurement.
+    val iconWidth = if (oneUi && index > 0 && leading != null) remember { mutableIntStateOf(0) } else null
+    val leadingContent: (@Composable () -> Unit)? = if (iconWidth != null && leading != null) {
+        { Box(Modifier.onSizeChanged { iconWidth.intValue = it.width }) { leading() } }
+    } else {
+        leading
+    }
     val fill = modifier
         .fillMaxWidth()
-        .segmentDivider(index)
+        .segmentDivider(index, iconWidth)
     val supportingContent: (@Composable () -> Unit)? = if (supporting == null && content == null) {
         null
     } else {
@@ -348,7 +369,7 @@ fun BurkanSegmentItem(
             onCheckedChange = onCheckedChange,
             shapes = shapes,
             modifier = fill,
-            leadingContent = leading,
+            leadingContent = leadingContent,
             trailingContent = trailing,
             supportingContent = supportingContent,
             verticalAlignment = verticalAlignment,
@@ -361,7 +382,7 @@ fun BurkanSegmentItem(
             onClick = onClick,
             shapes = shapes,
             modifier = fill,
-            leadingContent = leading,
+            leadingContent = leadingContent,
             trailingContent = trailing,
             supportingContent = supportingContent,
             verticalAlignment = verticalAlignment,
@@ -373,7 +394,7 @@ fun BurkanSegmentItem(
             onClick = onClick,
             shapes = shapes,
             modifier = fill,
-            leadingContent = leading,
+            leadingContent = leadingContent,
             trailingContent = trailing,
             supportingContent = supportingContent,
             verticalAlignment = verticalAlignment,
@@ -384,7 +405,7 @@ fun BurkanSegmentItem(
         else -> SegmentedListItem(
             shapes = shapes,
             modifier = fill,
-            leadingContent = leading,
+            leadingContent = leadingContent,
             trailingContent = trailing,
             supportingContent = supportingContent,
             verticalAlignment = verticalAlignment,
