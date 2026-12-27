@@ -616,6 +616,13 @@ checks.
       mostly the screen behind fading in. Light and One UI not tried.) (The pull-away seen on the Android 17
       emulator, 22 Dec 2026, from a library's screen in light: early it slid back, late it went, with no dark
       frame.)
+- [ ] With Android's three navigation buttons: in the Material style a strip of glass is behind them on Home, Settings,
+      Log, Never restart these apps, the licences and the crash screen; in One UI the list is gone above them; a sheet
+      runs down behind them in its own colour, with no white band. With gestures nothing has changed. (Seen on the
+      Android 14 emulator, 27 Dec 2026, in both styles, light and dark: Home, Settings and the Style sheet, and in
+      Material the list of apps, with the keyboard up too. The Log, the licences and the crash screen not tried.)
+- [ ] In the One UI style, nothing of a scrolled list or of the title is read through the status bar's clock. (The list
+      seen on the Android 14 emulator, 27 Dec 2026, in Settings.)
 - [ ] On Android 13 to 15, the back gesture previews the screen it goes back to, now that the app opts in; on
       Android 16 and later nothing changes.
 

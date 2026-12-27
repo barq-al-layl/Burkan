@@ -1,11 +1,20 @@
 package io.github.barqallayl.burkan.designsystem.component
 
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.exclude
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.tappableElement
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -20,8 +29,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogWindowProvider
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
@@ -67,6 +79,8 @@ fun Modifier.glass(bar: BurkanAppBar): Modifier {
  * edge, so the content passing under the gesture handle dims away rather than meeting it at a line. Nothing is laid
  * behind the buttons themselves: they float over the content on their own fill, as Material's floating actions do.
  *
+ * With Android's three navigation buttons there is no fade: [NavigationButtonsGlass] is behind them.
+ *
  * Not glass: a blur reads across a whole bar, but in the sliver around a button it only smears the text passing
  * under it. Material blurs nothing behind its own floating and docked actions; a scrim, as this is, is its way of
  * keeping content from fighting what is drawn over it. In One UI, which docks nothing, it does nothing.
@@ -76,7 +90,9 @@ fun Modifier.footFade(above: Dp = FootFadeAbove): Modifier {
     if (LocalAppStyle.current == AppStyle.OneUi) return this
     val surface = MaterialTheme.colorScheme.surface
     val navigationBar = WindowInsets.navigationBars
+    val buttons = WindowInsets.navigationButtons
     return drawBehind {
+        if (buttons.getBottom(this) > 0) return@drawBehind
         val height = (navigationBar.getBottom(this) + above.toPx()).coerceAtMost(size.height)
         val top = size.height - height
         drawRect(
@@ -85,6 +101,41 @@ fun Modifier.footFade(above: Dp = FootFadeAbove): Modifier {
             size = Size(size.width, height),
         )
     }
+}
+
+/**
+ * Android's three navigation buttons. Nothing with gesture navigation, and nothing while the keyboard is up, which
+ * draws behind the buttons itself.
+ */
+internal val WindowInsets.Companion.navigationButtons: WindowInsets
+    @Composable get() = tappableElement.only(WindowInsetsSides.Bottom).exclude(ime)
+
+/**
+ * The strip behind Android's three navigation buttons in the Material style. It goes in the scaffold's bottom bar slot
+ * of every screen whose content scrolls to the foot, under whatever else is docked there.
+ */
+@Composable
+fun NavigationButtonsGlass(bar: BurkanAppBar, modifier: Modifier = Modifier) {
+    if (LocalAppStyle.current == AppStyle.OneUi) return
+    val buttons = WindowInsets.navigationButtons
+    // Left out rather than laid out with no height, which the scaffold would take for a bar and keep no room under.
+    if (buttons.getBottom(LocalDensity.current) == 0) return
+    Spacer(
+        modifier
+            .fillMaxWidth()
+            .glass(bar)
+            .windowInsetsBottomHeight(buttons),
+    )
+}
+
+/**
+ * Stops Android laying its own strip behind the three navigation buttons. `MainActivity` does so for the app's window,
+ * but a sheet is a window of its own, and the strip would show in it as a white band.
+ */
+@Composable
+fun NoNavigationButtonsStrip() {
+    val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+    SideEffect { window?.isNavigationBarContrastEnforced = false }
 }
 
 /** How far above the navigation bar the foot's fade begins. */

@@ -388,7 +388,13 @@ Metro, one graph:
   page's own, under its mark, with its action docked at its foot. A medium or large title shrinks into the bar as
   the content scrolls, and wraps to a second line rather than be cut; a count or a state of what the screen holds is the bar's `subtitle`. In a window
   less than 480 dp tall every bar is small, so the content keeps the window. One UI's bars are not glass:
-  its content fades out under them.
+  its content fades out under them, and is gone altogether under the status bar and the navigation buttons.
+  With Android's three navigation buttons in place of gestures, a Material screen whose content scrolls to the foot
+  has a strip of the same glass behind them: `bottomBar = { NavigationButtonsGlass(appBar) }`, or under what is
+  docked there. Android's own strip is off in the app's window, and `BurkanBottomSheet` turns it off in its own, which
+  is a separate one. Look at a new screen with the buttons too:
+  `adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton`, and the same
+  with `gestural` to go back.
   Previews draw the glass without its blur, as an all but solid wash: the screenshot tests' renderer cannot
   compile the blur's shader. The phone gets the same wash in battery saver and while One UI's "Reduce transparency
   and blur" is on (`designsystem/GlassPreference.kt`; device notes, section 14).

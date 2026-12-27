@@ -99,6 +99,7 @@ import io.github.barqallayl.burkan.designsystem.component.BurkanFilterRow
 import io.github.barqallayl.burkan.designsystem.component.FilterFit
 import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
 import io.github.barqallayl.burkan.designsystem.component.GroupGap
+import io.github.barqallayl.burkan.designsystem.component.NavigationButtonsGlass
 import io.github.barqallayl.burkan.designsystem.component.OneUiSwitch
 import io.github.barqallayl.burkan.designsystem.component.ScreenMargin
 import io.github.barqallayl.burkan.designsystem.component.SegmentedColumn
@@ -200,6 +201,7 @@ private fun SettingsContent(state: SettingsState, actions: SettingsActions) {
                 contentScroll = { scrollState.value },
             )
         },
+        bottomBar = { NavigationButtonsGlass(appBar) },
     ) { innerPadding ->
         val values = state.values
         // The settings are read from the phone in a frame or two: an indicator shows only if it takes longer.

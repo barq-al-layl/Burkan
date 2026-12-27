@@ -75,6 +75,7 @@ import io.github.barqallayl.burkan.designsystem.component.BurkanTonalButton
 import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
 import io.github.barqallayl.burkan.designsystem.component.FloatingSearchRoom
 import io.github.barqallayl.burkan.designsystem.component.GroupGap
+import io.github.barqallayl.burkan.designsystem.component.NavigationButtonsGlass
 import io.github.barqallayl.burkan.designsystem.component.ScreenMargin
 import io.github.barqallayl.burkan.designsystem.component.SegmentGap
 import io.github.barqallayl.burkan.designsystem.component.SkeletonAppIcon
@@ -189,6 +190,7 @@ private fun ExclusionsContent(
                 )
             }
         },
+        bottomBar = { NavigationButtonsGlass(appBar) },
     ) { innerPadding ->
         val found = remember(state.apps, query, filter, state.excluded) {
             (state.apps as? AppList.Loaded)?.apps?.matching(query, filter, state.excluded).orEmpty()

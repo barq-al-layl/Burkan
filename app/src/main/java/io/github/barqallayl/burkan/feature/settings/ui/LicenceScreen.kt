@@ -49,6 +49,7 @@ import io.github.barqallayl.burkan.designsystem.component.BurkanSegment
 import io.github.barqallayl.burkan.designsystem.component.BurkanTonalButton
 import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
 import io.github.barqallayl.burkan.designsystem.component.GroupGap
+import io.github.barqallayl.burkan.designsystem.component.NavigationButtonsGlass
 import io.github.barqallayl.burkan.designsystem.component.ScreenMargin
 import io.github.barqallayl.burkan.designsystem.component.Tone
 import io.github.barqallayl.burkan.designsystem.component.glassSource
@@ -106,6 +107,7 @@ private fun LicenceContent(library: Library?, error: AppError?, onBack: () -> Un
                 contentScroll = { scrollState.value },
             )
         },
+        bottomBar = { NavigationButtonsGlass(appBar) },
     ) { innerPadding ->
         // The list is in memory when a library is opened from it; it is read again only after the app was gone.
         val slow = waitedLongEnough(library == null && error == null)

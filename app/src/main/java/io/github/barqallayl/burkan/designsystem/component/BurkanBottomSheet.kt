@@ -75,6 +75,7 @@ fun BurkanBottomSheet(
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
         GlassBehindWindow()
+        NoNavigationButtonsStrip()
         RevealParticipant {
             SheetSurface(modifier = Modifier.recordsRevealOrigin()) {
                 content { then ->

@@ -60,6 +60,7 @@ import io.github.barqallayl.burkan.designsystem.component.BurkanSkeletonItem
 import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
 import io.github.barqallayl.burkan.designsystem.component.FloatingSearchRoom
 import io.github.barqallayl.burkan.designsystem.component.GroupGap
+import io.github.barqallayl.burkan.designsystem.component.NavigationButtonsGlass
 import io.github.barqallayl.burkan.designsystem.component.ScreenMargin
 import io.github.barqallayl.burkan.designsystem.component.SegmentGap
 import io.github.barqallayl.burkan.designsystem.component.glassSource
@@ -138,6 +139,7 @@ private fun LicencesContent(state: LicencesState, onBack: () -> Unit, onOpen: (S
                 )
             }
         },
+        bottomBar = { NavigationButtonsGlass(appBar) },
     ) { innerPadding ->
         val libraries = state.libraries
         val error = state.error

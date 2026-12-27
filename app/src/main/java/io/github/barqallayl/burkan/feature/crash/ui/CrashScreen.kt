@@ -2,6 +2,7 @@ package io.github.barqallayl.burkan.feature.crash.ui
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -42,6 +43,7 @@ import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
 import io.github.barqallayl.burkan.designsystem.component.ContentMargin
 import io.github.barqallayl.burkan.designsystem.component.FadeRise
 import io.github.barqallayl.burkan.designsystem.component.GroupGap
+import io.github.barqallayl.burkan.designsystem.component.NavigationButtonsGlass
 import io.github.barqallayl.burkan.designsystem.component.ScreenMargin
 import io.github.barqallayl.burkan.designsystem.component.burkanButtonShapes
 import io.github.barqallayl.burkan.designsystem.component.burkanTonalButtonColors
@@ -84,47 +86,50 @@ fun CrashScreen(
             )
         },
         bottomBar = {
-            // In the Material style the report scrolls on under the buttons, and fades away above them.
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .footFade()
-                    .navigationBarsPadding()
-                    .padding(horizontal = ContentMargin)
-                    .padding(top = FadeRise, bottom = GroupGap)
-                    .readableWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                val label = ButtonDefaults.textStyleFor(ActionHeight)
-                Button(
-                    onClick = onShare,
-                    shapes = burkanButtonShapes(ActionHeight),
+            Box {
+                NavigationButtonsGlass(appBar, Modifier.align(Alignment.BottomCenter))
+                // In the Material style the report scrolls on under the buttons, and fades away above them.
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = ActionHeight),
-                    enabled = report != null,
+                        .footFade()
+                        .navigationBarsPadding()
+                        .padding(horizontal = ContentMargin)
+                        .padding(top = FadeRise, bottom = GroupGap)
+                        .readableWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Icon(
-                        MaterialSymbols.Outlined.Share,
-                        contentDescription = null,
-                        modifier = Modifier.size(ButtonDefaults.iconSizeFor(ActionHeight)),
-                    )
-                    Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(ActionHeight)))
-                    Text(stringResource(R.string.crash_share), style = label)
-                }
-                FilledTonalButton(
-                    onClick = onReport,
-                    shapes = burkanButtonShapes(ActionHeight),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = ActionHeight),
-                    colors = burkanTonalButtonColors(),
-                ) {
-                    Text(stringResource(R.string.settings_report_problem), style = label)
-                }
-                // What most people want next, and quieter than the two that help get the fault fixed.
-                BurkanTextButton(onClick = onOpenApp, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    Text(stringResource(R.string.crash_open_app))
+                    val label = ButtonDefaults.textStyleFor(ActionHeight)
+                    Button(
+                        onClick = onShare,
+                        shapes = burkanButtonShapes(ActionHeight),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = ActionHeight),
+                        enabled = report != null,
+                    ) {
+                        Icon(
+                            MaterialSymbols.Outlined.Share,
+                            contentDescription = null,
+                            modifier = Modifier.size(ButtonDefaults.iconSizeFor(ActionHeight)),
+                        )
+                        Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(ActionHeight)))
+                        Text(stringResource(R.string.crash_share), style = label)
+                    }
+                    FilledTonalButton(
+                        onClick = onReport,
+                        shapes = burkanButtonShapes(ActionHeight),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = ActionHeight),
+                        colors = burkanTonalButtonColors(),
+                    ) {
+                        Text(stringResource(R.string.settings_report_problem), style = label)
+                    }
+                    // What most people want next, and quieter than the two that help get the fault fixed.
+                    BurkanTextButton(onClick = onOpenApp, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                        Text(stringResource(R.string.crash_open_app))
+                    }
                 }
             }
         },

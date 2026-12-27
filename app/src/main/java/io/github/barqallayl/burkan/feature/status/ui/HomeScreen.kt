@@ -212,6 +212,7 @@ import io.github.barqallayl.burkan.designsystem.component.ContentMargin
 import io.github.barqallayl.burkan.designsystem.component.FadeRise
 import io.github.barqallayl.burkan.designsystem.component.GroupGap
 import io.github.barqallayl.burkan.designsystem.component.MorphingShape
+import io.github.barqallayl.burkan.designsystem.component.NavigationButtonsGlass
 import io.github.barqallayl.burkan.designsystem.component.ScreenMargin
 import io.github.barqallayl.burkan.designsystem.component.SegmentGap
 import io.github.barqallayl.burkan.designsystem.component.SegmentedColumn
@@ -428,18 +429,25 @@ private fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, ic
         // above is: the main one, which follows what there is to do (see MainAction), and beside it a menu of the
         // rarer ones. One UI docks nothing: its actions are in the summary card, as Samsung's own apps have them.
         bottomBar = {
-            // The screen's colour behind the button, fading in above it: what scrolls under it dims away rather than
-            // being cut off at a line.
-            if (!oneUi && !sideBySide) Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .footFade()
-                    .navigationBarsPadding()
-                    .padding(horizontal = ContentMargin)
-                    .padding(top = FadeRise, bottom = GroupGap)
-                    .readableWidth(),
-            ) {
-                HomeActionButton(state, actions)
+            if (oneUi || sideBySide) {
+                NavigationButtonsGlass(appBar)
+            } else {
+                Box {
+                    NavigationButtonsGlass(appBar, Modifier.align(Alignment.BottomCenter))
+                    // The screen's colour under the button, fading in: what scrolls under it dims away rather than
+                    // being cut off at a line.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .footFade()
+                            .navigationBarsPadding()
+                            .padding(horizontal = ContentMargin)
+                            .padding(top = FadeRise, bottom = GroupGap)
+                            .readableWidth(),
+                    ) {
+                        HomeActionButton(state, actions)
+                    }
+                }
             }
         },
     ) { innerPadding ->

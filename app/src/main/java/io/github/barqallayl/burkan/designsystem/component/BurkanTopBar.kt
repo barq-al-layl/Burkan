@@ -289,8 +289,10 @@ private fun OneUiTopBar(
                 .weight(1f)
                 .padding(start = if (onBack != null) 2.dp else 12.dp, end = 8.dp)
                 .graphicsLayer {
-                    translationY = -contentScroll().toFloat().coerceAtMost(barPx * 2)
-                    alpha = 1f - scrolled()
+                    val moved = contentScroll().toFloat()
+                    translationY = -moved.coerceAtMost(barPx * 2)
+                    // Gone as its middle reaches the status bar, so that it is never read through the clock.
+                    alpha = 1f - (moved / (barPx / 2)).coerceIn(0f, 1f)
                 },
         ) {
             // A first screen's title is the size of any other's, as in most of Samsung's own apps.
