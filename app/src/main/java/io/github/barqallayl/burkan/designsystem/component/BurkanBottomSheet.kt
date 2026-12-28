@@ -59,6 +59,7 @@ import io.github.barqallayl.burkan.designsystem.RevealParticipant
 import io.github.barqallayl.burkan.designsystem.burkanMotion
 import io.github.barqallayl.burkan.designsystem.emphasis
 import io.github.barqallayl.burkan.designsystem.heldUntilRevealed
+import io.github.barqallayl.burkan.designsystem.raisedQuietText
 import io.github.barqallayl.burkan.designsystem.recordsRevealOrigin
 import kotlinx.coroutines.flow.first
 
@@ -162,12 +163,15 @@ private fun SheetSurface(
         contentColor = MaterialTheme.colorScheme.onSurface,
         shadowElevation = if (oneUi) 6.dp else 0.dp,
     ) {
-        CompositionLocalProvider(LocalOnSheet provides true) {
-            Column(
-                modifier = (if (oneUi) Modifier else Modifier.navigationBarsPadding()).padding(bottom = 8.dp),
-            ) {
-                SheetHandle(enabled, onDismiss, Modifier.align(Alignment.CenterHorizontally))
-                content()
+        // Everything quiet on a sheet is quiet text on a raised surface.
+        MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(onSurfaceVariant = raisedQuietText)) {
+            CompositionLocalProvider(LocalOnSheet provides true) {
+                Column(
+                    modifier = (if (oneUi) Modifier else Modifier.navigationBarsPadding()).padding(bottom = 8.dp),
+                ) {
+                    SheetHandle(enabled, onDismiss, Modifier.align(Alignment.CenterHorizontally))
+                    content()
+                }
             }
         }
     }

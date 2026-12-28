@@ -8,6 +8,7 @@ import io.github.barqallayl.burkan.core.model.RendererStatus
 import io.github.barqallayl.burkan.core.ui.durationText
 import io.github.barqallayl.burkan.feature.apply.model.ApplyKind
 import io.github.barqallayl.burkan.feature.apply.model.RunTrigger
+import io.github.barqallayl.burkan.feature.apply.model.StepKind
 import io.github.barqallayl.burkan.feature.log.model.RunLogEntry
 import io.github.barqallayl.burkan.feature.log.model.RunResult
 
@@ -88,7 +89,11 @@ internal fun Resources.rendererSummary(run: RunLogEntry): List<String> {
         Reading(R.string.home_row_launcher, before.launcher, after.launcher),
         Reading(R.string.home_row_keyboard, before.keyboard, after.keyboard),
     )
-    if (readings.all { it.comparable && !it.changed }) return listOf(getString(R.string.log_unchanged))
+    if (readings.all { it.comparable && !it.changed }) {
+        // Restarting an app moves it to the renderer new apps get, which these four readings do not show.
+        val restartedApps = run.steps.any { it.kind is StepKind.StopApps }
+        return if (restartedApps) emptyList() else listOf(getString(R.string.log_unchanged))
+    }
 
     // Lead with changes. Keep exceptions to the new-app setting, even if they stayed as they were.
     val known = readings.filter { it.comparable }

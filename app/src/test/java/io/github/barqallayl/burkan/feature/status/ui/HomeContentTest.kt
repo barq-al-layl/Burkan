@@ -3,7 +3,11 @@ package io.github.barqallayl.burkan.feature.status.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -105,6 +109,97 @@ class HomeContentTest {
     }
 
     @Test
+    fun `the menu beside a tapped action is not disabled as it goes, which would show the rows under it`() {
+        val running = idle.copy(
+            run = ApplyRunState.Running(ApplyKind.Light, RunTrigger.Manual, RunPhase.Connecting),
+            runSteps = listOf(RunPhase.Connecting),
+        )
+        show(AppStyle.Material, HomeActions(onApplyNow = { state = running }))
+        val menu = rule.onNodeWithContentDescription("More actions")
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithText("Apply now").performClick()
+        repeat(2) { rule.mainClock.advanceTimeByFrame() }
+        rule.onNodeWithText("Cancel").assertExists()
+        menu.assertIsEnabled().performClick()
+        rule.mainClock.autoAdvance = true
+        rule.onNodeWithText("Restart all apps").assertDoesNotExist()
+        menu.assertDoesNotExist()
+    }
+
+    private fun top(text: String) = rule.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.top
+
+    @Test
+    fun `nothing moves in One UI when the phone has been read, nor when the open apps have`() {
+        state = idle.copy(status = StatusState.Loading, behind = null, isCheckingBehind = true)
+        show(AppStyle.OneUi)
+        val watched = listOf("Restart all apps", "Apply after restart", "Open apps", "System and new apps", "Runs")
+        val places = watched.map(::top)
+        state = state.copy(status = StatusState.Loaded(all))
+        assertEquals(places, watched.map(::top))
+        rule.onNodeWithText("Vulkan is active").assertIsDisplayed()
+        state = state.copy(behind = listOf(chat), isCheckingBehind = false)
+        assertEquals(places, watched.map(::top))
+        state = state.copy(behind = emptyList())
+        assertEquals(places, watched.map(::top))
+    }
+
+    @Test
+    fun `One UI's card grows for a run a little at a time, over a setting that stays`() {
+        show(AppStyle.OneUi)
+        val setting = "Apply after restart"
+        val rest = top(setting)
+        rule.mainClock.autoAdvance = false
+        state = idle.copy(
+            run = ApplyRunState.Running(ApplyKind.Light, RunTrigger.Manual, RunPhase.Connecting),
+            runSteps = listOf(RunPhase.Connecting),
+        )
+        val path = List(40) {
+            rule.mainClock.advanceTimeByFrame()
+            top(setting)
+        }
+        val steps = (listOf(rest) + path).zipWithNext { before, after -> after - before }
+        assertTrue(path.last() > rest)
+        assertTrue(steps.all { it >= 0f })
+        // The whole way was one frame's before. No frame now takes a third of it.
+        assertTrue(steps.max() < (path.last() - rest) / 3)
+        assertTrue(top(setting) < top("Steps"))
+    }
+
+    @Test
+    fun `One UI comes back to the answer when the screen was rebuilt as the run ended`() {
+        // Android rebuilds it when System UI restarts, behind the lock, and the run ends before it is seen again.
+        val steps = listOf(RunPhase.Connecting, RunPhase.Reading) + listOf(
+            StepKind.SetRenderer,
+            StepKind.RestartLauncher,
+            StepKind.RestartKeyboard,
+            StepKind.RestartSystemUi,
+        ).map { RunPhase.Step(it) } + RunPhase.Checking
+        var shown = idle.copy(
+            run = ApplyRunState.Running(ApplyKind.Light, RunTrigger.Manual, steps.last()),
+            runSteps = steps,
+        )
+        val restoration = StateRestorationTester(rule)
+        restoration.setContent {
+            BurkanPreviewTheme(appStyle = AppStyle.OneUi) { HomeContent(shown, ZoneOffset.UTC, HomeActions()) }
+        }
+        fun scrolled() = rule.onNode(hasScrollAction()).fetchSemanticsNode()
+            .config[SemanticsProperties.VerticalScrollAxisRange].value()
+        assertTrue(scrolled() > 0f, "the last step is in view without scrolling, so this tests nothing")
+        val succeeded = RunLogEntry(
+            startedAt = Instant.parse("2026-12-27T10:00:00Z"),
+            trigger = RunTrigger.Manual,
+            kind = ApplyKind.Light,
+            result = RunResult.Succeeded,
+            duration = 6.seconds,
+            steps = emptyList(),
+        )
+        shown = shown.copy(run = ApplyRunState.Idle, finishedRun = succeeded)
+        restoration.emulateSavedInstanceStateRestore()
+        rule.onNodeWithText("Vulkan is active").assertIsDisplayed()
+        assertEquals(0f, scrolled())
+    }
+
+    @Test
     fun `One UI places the setting first and expands matching readings on request`() {
         var opened = false
         show(AppStyle.OneUi, HomeActions(onOpenSettings = { opened = true }))
@@ -141,7 +236,6 @@ class HomeContentTest {
             )
         }
         rule.onNodeWithContentDescription("Show renderer details").assertDoesNotExist()
-        fun top(label: String) = rule.onNodeWithText(label).fetchSemanticsNode().positionInRoot.y
         assertTrue(top("Open apps") < top("Launcher"))
         assertTrue(top("Launcher") < top("New apps"))
         assertTrue(top("Keyboard") < top("New apps"))

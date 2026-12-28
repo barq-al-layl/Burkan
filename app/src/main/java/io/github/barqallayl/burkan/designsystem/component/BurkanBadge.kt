@@ -27,6 +27,7 @@ import androidx.graphics.shapes.RoundedPolygon
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 import io.github.barqallayl.burkan.designsystem.burkanStatusColors
+import io.github.barqallayl.burkan.designsystem.raisedQuietText
 
 /**
  * What a badge or a pill says about the thing it marks. Each has a fill and a text colour of its own, and whatever
@@ -44,7 +45,7 @@ val Tone.colors: ToneColors
     get() = when (this) {
         Tone.Neutral -> ToneColors(
             MaterialTheme.colorScheme.surfaceContainerHighest,
-            MaterialTheme.colorScheme.onSurfaceVariant,
+            raisedQuietText,
         )
 
         Tone.Accent -> ToneColors(

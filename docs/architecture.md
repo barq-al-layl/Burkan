@@ -109,7 +109,7 @@ The same frame (`GettingStartedPage.kt`) holds the choice of connection.
 | Notifications | Request `POST_NOTIFICATIONS`. Once Android stops asking, after two refusals, open the app's notification settings instead | Granted |
 | Developer options | Open About phone and explain how to unlock Developer options there (the Developer options screen cannot open while they are locked) | `development_settings_enabled` is 1, or `adb_wifi_enabled` is, since the one needs the other. It can also be passed with "Already on": some Android 17 builds tell an app that both are 0 when they are 1 (device notes, section 15) |
 | Wireless debugging | Open Developer options; ask the user to switch Wireless debugging on and tick "Always allow on this network" | `adb_wifi_enabled` is 1. It can also be passed with "Already on", for the same reason, while the phone is on Wi-Fi |
-| Pair | On Android 17, ask for the nearby devices permission first if it is not held. Start the pairing service and open Developer options. The page explains where to enter the code in Burkan's notification and why the pairing dialog must stay open. The rows show the path to "Pair device with pairing code" | Pairing succeeded |
+| Pair | On Android 17, ask for the nearby devices permission first if it is not held. Start the pairing service and open Developer options. The page says to tap that row, to type the code into Burkan's notification, and to keep the pairing dialog open until then. The rows show the path to "Pair device with pairing code" | Pairing succeeded |
 | Finishing setup | Automatic: a shell command, then the app grants itself `WRITE_SECURE_SETTINGS` over the connection if it does not hold it. It has no page of its own: pairing's page (or Shizuku's) goes on to say it is connecting, and offers Try again if that fails | The command returned and the permission is held |
 | Battery | Ask to be exempt from battery optimisation, with one sentence saying why | Exempt. It can also be skipped |
 
@@ -257,11 +257,12 @@ The status, and the two actions. The two styles lay it out differently; what it 
 - **In the One UI style** nothing is docked: a summary card at the top carries the state in large words, the main
   action and Restart all apps side by side where they fit, otherwise one above the other. The main action is
   blue when there is something to do and grey otherwise. Apply after restart shows its value under its name
-  and opens Settings. It sits below the card at rest and below the checklist during a run. Matching readings
-  share one expandable row. Readings that differ from the renderer for new apps come first. Open apps stays
-  separate while being checked or when it needs attention. When the phone cannot be read the card gives the
-  reason and the retry action, and there is no list of unknown readings.
-  During a run the button is Cancel and a checklist replaces the surfaces. A failed step is
+  and opens Settings. It stays right below the card, during a run too. Open apps leads the surfaces. Under it,
+  matching readings share one expandable row with a mark of its own, and readings that differ have a row each,
+  those that differ from the renderer for new apps first. Both rows are there from the start and say "Checking"
+  while the phone is read, so nothing moves when the readings arrive. When the phone cannot be read the card gives
+  the reason and the retry action, and there is no list of unknown readings.
+  During a run the card's picture grows, the button is Cancel and a checklist replaces the surfaces. A failed step is
   marked. The card explains a failure, a cancellation or a wait for the next lock above Done or the recovery
   action. Done brings the surfaces back.
 - In both styles, a second tap within Android's double-tap interval cannot trigger the action that replaced
@@ -368,7 +369,8 @@ Four groups: Applying, Connection, Appearance and About.
 - Filters by result appear when the log holds more than two kinds: All, Failed, Succeeded and Not finished
   (cancelled, or left for the next lock). With one on, the count under the title reads "2 of 5 runs".
 - Opening a run puts the failure and any renderer changes above the steps. A comparison needs a known renderer
-  both before and after. An undrawn keyboard says nothing about whether it switched. **Details** shows the
+  both before and after. An undrawn keyboard says nothing about whether it switched. "No renderer changed" is not
+  said of a run that restarted apps, since they may have moved while the four readings stayed. **Details** shows the
   exact readings, even if only one was recorded.
 - Each step shows how long it took, with the durations lined up and any error beside its step. Under the steps
   are the time taken to connect and read the phone and the count of open apps left on the old renderer.

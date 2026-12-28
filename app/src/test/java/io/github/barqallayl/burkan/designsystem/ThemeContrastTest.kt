@@ -26,14 +26,19 @@ class ThemeContrastTest {
                 ).withOneUiSurfaces(dark)
                 with(scheme) {
                     assertEquals(BurkanBlue, primary)
+                    // A run's title is in the accent itself, large enough to need no more than 3:1.
+                    reads(primary, surfaceContainer, atLeast = 3f)
                     reads(onPrimary, OneUiButtonBlue)
                     reads(onPrimaryContainer, primaryContainer)
                     val sheetGroup = onSurface.copy(alpha = SHEET_GROUP_ALPHA).compositeOver(surfaceContainerHigh)
                     for (background in listOf(surface, surfaceContainer, surfaceContainerHigh, sheetGroup)) {
                         reads(onPrimaryContainer, background)
-                        reads(onSurfaceVariant, background)
                         reads(onSurface.copy(alpha = SUPPORTING_ALPHA), background)
                         reads(onSurface, background)
+                    }
+                    for (background in listOf(surface, surfaceContainer)) reads(onSurfaceVariant, background)
+                    for (background in listOf(surfaceContainerHigh, sheetGroup)) {
+                        reads(oneUiRaisedQuietText(dark), background)
                     }
                 }
             }
@@ -66,10 +71,10 @@ class ThemeContrastTest {
         }
     }
 
-    private fun reads(text: Color, background: Color) {
+    private fun reads(text: Color, background: Color, atLeast: Float = 4.5f) {
         val a = text.compositeOver(background).luminance()
         val b = background.luminance()
         val contrast = (maxOf(a, b) + 0.05f) / (minOf(a, b) + 0.05f)
-        assertTrue(contrast >= 4.5f, "$text on $background measured $contrast")
+        assertTrue(contrast >= atLeast, "$text on $background measured $contrast")
     }
 }

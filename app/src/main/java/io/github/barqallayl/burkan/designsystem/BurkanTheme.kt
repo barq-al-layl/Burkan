@@ -2,18 +2,21 @@ package io.github.barqallayl.burkan.designsystem
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -125,19 +128,48 @@ private fun rememberPhoneColorScheme(isDark: Boolean, pureBlack: Boolean): Color
     }
 }
 
-/** A separate fill for controls with white labels. Marks and switches keep the brighter blue. */
+/**
+ * The fill of One UI's buttons: its accent, a shade darker. White on the accent itself measures 3.7:1, and a label
+ * needs 4.5. Marks, switches and large words keep the accent.
+ */
 internal val OneUiButtonBlue = Color(0xFF126EBE)
 
+/** One UI's quiet text on what it raises off its cards. See [raisedQuietText]. */
+internal fun oneUiRaisedQuietText(isDark: Boolean): Color = if (isDark) Color(0xFFB0B0B8) else Color(0xFF595962)
+
+/**
+ * Quiet text on a raised surface: a sheet, a neutral pill, the floating search. One UI's own grey is made for its
+ * screens and cards, and measures under 4.5:1 on these, so it is a shade stronger here. Material's quiet colour reads
+ * on all of its surfaces.
+ */
+val raisedQuietText: Color
+    @Composable
+    @ReadOnlyComposable
+    get() {
+        val scheme = MaterialTheme.colorScheme
+        if (LocalAppStyle.current != AppStyle.OneUi) return scheme.onSurfaceVariant
+        return oneUiRaisedQuietText(isDark = scheme.surface.luminance() < DARK_SURFACE_LUMINANCE)
+    }
+
+private const val DARK_SURFACE_LUMINANCE = 0.5f
+
+/**
+ * One UI's surfaces and its single accent laid over a generated scheme, as of One UI 8.5: a light grey screen with
+ * white cards, or a black screen with near-black cards, a lighter grey for what floats over them, and a hairline
+ * between rows.
+ */
 internal fun ColorScheme.withOneUiSurfaces(isDark: Boolean): ColorScheme {
     val accent = BurkanBlue
     val screen = if (isDark) Color(0xFF000000) else Color(0xFFF2F2F6)
     val card = if (isDark) Color(0xFF1A1A1C) else Color(0xFFFCFCFF)
     val raised = if (isDark) Color(0xFF2C2C2F) else Color(0xFFE8E8EE)
     val text = if (isDark) Color(0xFFFAFAFF) else Color(0xFF1B1B1F)
-    // These also sit on tinted chips and on the raised sheet, including its inset groups.
-    val quietText = if (isDark) Color(0xFFB0B0B8) else Color(0xFF595962)
+    val quietText = if (isDark) Color(0xFF9C9CA3) else Color(0xFF6E6E76)
     val blueText = if (isDark) Color(0xFF85C3FF) else Color(0xFF07579B)
     return copy(
+        // One accent, the same in both themes, as Samsung's is: what is marked or switched on is this colour, and what
+        // is only tinted with it is a tint of it. The generated scheme would give a pale primary in the dark theme and
+        // a deep one for its containers. Only small text and the fill under a label leave it, to be read.
         primary = accent,
         onPrimary = Color.White,
         primaryContainer = accent.copy(alpha = if (isDark) 0.24f else 0.14f).compositeOver(card),

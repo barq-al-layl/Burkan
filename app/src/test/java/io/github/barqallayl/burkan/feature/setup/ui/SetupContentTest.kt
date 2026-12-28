@@ -101,12 +101,39 @@ class SetupContentTest {
         assertEquals(listOf(SetupStep.Finishing), actions)
     }
 
+    // Wide enough for the heading to take one line, and so not to fill the page by itself.
+    @Test
+    @Config(qualifiers = "w411dp-h914dp-xhdpi")
+    fun `the heading stays where it is when a step is done`() {
+        state = SetupState(done = before(SetupStep.Finishing))
+        show()
+        fun left(heading: String) = rule.onNodeWithText(heading).fetchSemanticsNode().boundsInRoot.left
+        val doing = left("Finishing setup")
+        state = state.copy(isCurrentMet = true)
+        assertEquals(doing, left("Burkan is connected"))
+    }
+
+    @Test
+    fun `the pairing page keeps its words while it slides out`() {
+        state = SetupState(done = before(SetupStep.Finishing), isCurrentMet = true)
+        show()
+        rule.onNodeWithText("Burkan is connected").assertIsDisplayed()
+        rule.mainClock.autoAdvance = false
+        state = SetupState(done = before(SetupStep.Battery))
+        rule.waitForIdle()
+        // Far enough for the next page to be on its way in, and the last not yet out.
+        repeat(4) { rule.mainClock.advanceTimeByFrame() }
+        rule.onNodeWithText("Let Burkan run after a restart").assertExists()
+        rule.onNodeWithText("Burkan is connected").assertExists()
+        rule.onNodeWithText("Burkan is paired").assertDoesNotExist()
+    }
+
     @Test
     fun `One UI shows the Shizuku result and a compact Next without pairing instructions`() {
         state = SetupState(backend = ShellBackend.Shizuku, done = before(SetupStep.Battery, ShellBackend.Shizuku))
         show(AppStyle.OneUi)
         rule.onNodeWithContentDescription("Back").performClick()
-        rule.onNodeWithText("Burkan can use Shizuku").assertIsDisplayed()
+        rule.onNodeWithText("Burkan is connected").assertIsDisplayed()
         rule.onNodeWithText("6-digit code", substring = true).assertDoesNotExist()
         rule.onNodeWithText("Next").assertWidthIsEqualTo(180.dp).performClick()
         rule.onNodeWithText("Let Burkan run after a restart").assertIsDisplayed()

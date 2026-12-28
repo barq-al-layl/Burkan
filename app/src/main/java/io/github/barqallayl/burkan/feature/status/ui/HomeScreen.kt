@@ -9,6 +9,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -502,17 +503,17 @@ internal fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, i
                 .readableWidth(),
         ) {
             val covered = innerPadding.calculateBottomPadding()
-            // The status is always first and always the same size, whatever it has to say: checking, a run under
-            // way, an answer, or none. Nothing above it comes and goes, so nothing on the screen jumps. What the
-            // automatic apply is waiting for comes in under it, opening the room it needs.
+            // The status is always first, whatever it has to say: checking, a run under way, an answer, or none.
+            // Nothing above it comes and goes, and where it grows or shrinks with a run what follows glides, so
+            // nothing on the screen jumps. What the automatic apply is waiting for comes in under it, opening the
+            // room it needs.
             if (oneUi) {
                 // One UI's own arrangement: a summary card that carries the action, then labelled lists. While a
                 // run is under way, and until the user has seen how it went, its steps take the surfaces' place.
                 OneUiSummary(state, actions, follow, covered)
                 Notices(state, actions.onOpenDeveloperOptions)
-                if (!state.showsRun) OneUiBootSetting(state.applyOnBoot, actions.onOpenSettings)
+                OneUiBootSetting(state.applyOnBoot, actions.onOpenSettings)
                 OneUiProgress(state, follow, covered, actions.onShowBehind)
-                if (state.showsRun) OneUiBootSetting(state.applyOnBoot, actions.onOpenSettings)
                 SectionLabel(R.string.home_section_runs)
                 Details(state, zone, actions, showError)
             } else {
@@ -1093,6 +1094,10 @@ private fun HomeActionButton(state: HomeState, actions: HomeActions) {
     }
 }
 
+/**
+ * The arrow beside the main action, and its menu. Without [live] it is on its way out and does nothing. It is not
+ * disabled then: a disabled button is see-through, and the rows under the dock would show in it as it goes.
+ */
 @Composable
 private fun HomeActionMenu(state: HomeState, actions: HomeActions, colors: ButtonColors, live: Boolean) {
     val motion = burkanMotion
@@ -1103,8 +1108,7 @@ private fun HomeActionMenu(state: HomeState, actions: HomeActions, colors: Butto
         BurkanTooltip(label) {
             SplitButtonDefaults.TrailingButton(
                 checked = menuOpen,
-                onCheckedChange = { menuOpen = it },
-                enabled = live,
+                onCheckedChange = { if (live) menuOpen = it },
                 shapes = trailingShapes,
                 colors = colors,
                 contentPadding = SplitButtonDefaults.trailingButtonContentPaddingFor(ActionHeight),
@@ -1195,7 +1199,8 @@ private fun SectionLabel(text: Int) {
 
 /**
  * The status as One UI heads a screen with it: the answer in a few large words in its tone's colour, two lines of
- * explanation, and the action as a pill, all centred. It keeps this shape in every state. During a run the words
+ * explanation, and the action as a pill, all centred. It keeps this arrangement in every state; only its picture is
+ * smaller at rest, which brings what follows within reach, and grows for a run. During a run the words
  * are the run and its current step and the pill stops it; when the run has ended the pill says so and puts the
  * screen back. A glow of the state's colour spreads from under the card.
  */
@@ -1206,7 +1211,12 @@ private fun OneUiSummary(state: HomeState, actions: HomeActions, follow: Boolean
     val tone = if (run != null) Tone.Neutral else headline?.tone ?: Tone.Neutral
     val accent = MaterialTheme.colorScheme.primary
     // The glow keeps its last colour while it fades out, so it dims away and does not turn grey on the way.
-    val idle = !state.showsRun
+    val motion = burkanMotion
+    val phoneHeight by animateDpAsState(
+        if (state.showsRun) PHONE_HEIGHT else RESTING_PHONE_HEIGHT,
+        motion.settle(),
+        label = "summary phone",
+    )
     val glowTarget = when {
         run != null -> accent
         tone == Tone.Good -> StatusGreen
@@ -1215,7 +1225,6 @@ private fun OneUiSummary(state: HomeState, actions: HomeActions, follow: Boolean
     }
     var lastGlow by remember { mutableStateOf(glowTarget ?: accent) }
     if (glowTarget != null) lastGlow = glowTarget
-    val motion = burkanMotion
     val glow by animateColorAsState(lastGlow, motion.tint(), label = "summary glow")
     val glowStrength by animateFloatAsState(
         if (glowTarget == null) 0f else 1f,
@@ -1248,15 +1257,15 @@ private fun OneUiSummary(state: HomeState, actions: HomeActions, follow: Boolean
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
-                    .padding(vertical = if (idle) 20.dp else 24.dp),
+                    .padding(vertical = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 HomePhone(
                     state,
                     Modifier
-                        .padding(bottom = if (idle) 10.dp else 16.dp)
+                        .padding(bottom = 12.dp)
                         .fillMaxWidth()
-                        .height(if (idle) 80.dp else PHONE_HEIGHT),
+                        .height(phoneHeight),
                 )
                 // The headline and its note are one thing to TalkBack, read out once when either changes.
                 Column(
@@ -1270,33 +1279,24 @@ private fun OneUiSummary(state: HomeState, actions: HomeActions, follow: Boolean
                         textAlign = TextAlign.Center,
                         // The answer in its tone's colour, as One UI writes the title of a card that reports a state.
                         color = when {
-                            run != null -> accentTextColor
+                            run != null -> accent
                             tone == Tone.Good -> statusGreenText
                             tone == Tone.HeldUp -> burkanStatusColors.heldUp
                             tone == Tone.Bad -> MaterialTheme.colorScheme.error
                             else -> MaterialTheme.colorScheme.onSurface
                         },
                     )
+                    // Always two lines' room, used or not, so a longer or shorter sentence does not move what follows.
                     Text(
                         statusNote(state),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
-                        minLines = if (idle) 1 else 2,
+                        minLines = 2,
                         modifier = Modifier.padding(top = 6.dp),
                     )
                 }
-                when (state.runLine) {
-                    is RunLine.FailedAt -> RunFailureReason(state)
-                    is RunLine.CancelledAt -> Text(
-                        stringResource(R.string.result_cancelled),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    RunLine.Postponed -> if (headline != Headline.WaitingForLock) {
-                        Text(stringResource(R.string.home_run_postponed), textAlign = TextAlign.Center)
-                    }
-                    else -> Unit
-                }
+                RunOutcome(state)
                 SummaryAction(
                     action = when (state.mainAction) {
                         MainAction.Cancel -> SummaryActions.Cancel
@@ -1316,6 +1316,40 @@ private fun OneUiSummary(state: HomeState, actions: HomeActions, follow: Boolean
         }
     }
 }
+
+/**
+ * What the last attempt came to, where the answer over it does not say so: why it failed, that it was cancelled, or
+ * that System UI is left for the next lock. It opens and closes its own room, so the button under it glides.
+ */
+@Composable
+private fun ColumnScope.RunOutcome(state: HomeState) {
+    val failed = state.runLine is RunLine.FailedAt
+    val text = when (state.runLine) {
+        is RunLine.FailedAt -> state.runFailureMessage
+        is RunLine.CancelledAt -> R.string.result_cancelled
+        RunLine.Postponed -> R.string.home_run_postponed.takeIf { state.headline != Headline.WaitingForLock }
+        is RunLine.At, RunLine.Done, null -> null
+    }
+    // Kept while it closes.
+    var last by remember { mutableStateOf(text to failed) }
+    if (text != null) last = text to failed
+    val motion = burkanMotion
+    AnimatedVisibility(visible = text != null, enter = motion.expandInPlace(), exit = motion.shrinkInPlace()) {
+        val (shown, isFailure) = last
+        if (shown != null) {
+            Text(
+                stringResource(shown),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (isFailure) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+    }
+}
+
+/** The summary card's picture at rest. With a run it is as tall as everywhere else, [PHONE_HEIGHT]. */
+private val RESTING_PHONE_HEIGHT = 80.dp
 
 private const val GLOW_ALPHA = 0.3f
 
@@ -1519,6 +1553,7 @@ private fun FoldedRun(state: HomeState, follow: Boolean, covered: Dp, expansion:
     }
 }
 
+/** Why a run failed, under its line in the Material style. */
 @Composable
 private fun RunFailureReason(state: HomeState) {
     state.runFailureMessage?.let {
@@ -1526,7 +1561,6 @@ private fun RunFailureReason(state: HomeState) {
             text = stringResource(it),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.error,
-            textAlign = if (LocalAppStyle.current == AppStyle.OneUi) TextAlign.Center else TextAlign.Start,
             modifier = Modifier.padding(top = 4.dp),
         )
     }
@@ -1565,25 +1599,39 @@ private fun RunLine?.mark(phase: RunPhase?): Pair<ImageVector, Tone> = when (thi
     is RunLine.At, null -> (phase ?: RunPhase.Connecting).icon to Tone.Neutral
 }
 
+/** What stands under One UI's summary. [Nothing] when the phone could not be read: the summary says why. */
+private enum class OneUiSection { Surfaces, Steps, Nothing }
+
 /**
  * Under the summary: the surfaces, or, from the start of a run until the user has seen how it went, the run's steps.
- * One gives way to the other, with its label, and what is below follows the change in height.
+ * One gives way to the other, with its label, and what is below follows the change in height. While the phone is
+ * being read the surfaces have their room already, so nothing jumps when they arrive.
  */
 @Composable
 private fun OneUiProgress(state: HomeState, follow: Boolean, covered: Dp, onShowBehind: () -> Unit) {
     val motion = burkanMotion
     AnimatedContent(
-        targetState = state.showsRun,
+        targetState = when {
+            state.showsRun -> OneUiSection.Steps
+            state.status is StatusState.Failed || state.headline == Headline.Unknown -> OneUiSection.Nothing
+            else -> OneUiSection.Surfaces
+        },
         transitionSpec = { motion.replaceSection() },
         label = "surfaces or steps",
-    ) { steps ->
-        Column {
-            if (steps) {
-                SectionLabel(R.string.home_section_steps)
-                RunChecklist(state, follow, covered)
-            } else if (state.status is StatusState.Loaded && state.headline != Headline.Unknown) {
-                SectionLabel(R.string.home_section_surfaces)
-                OneUiSurfaces(state, state.status.status, onShowBehind)
+    ) { section ->
+        Column(modifier = Modifier.fillMaxWidth()) {
+            when (section) {
+                OneUiSection.Surfaces -> {
+                    SectionLabel(R.string.home_section_surfaces)
+                    OneUiSurfaces(state, onShowBehind)
+                }
+
+                OneUiSection.Steps -> {
+                    SectionLabel(R.string.home_section_steps)
+                    RunChecklist(state, follow, covered)
+                }
+
+                OneUiSection.Nothing -> Unit
             }
         }
     }
@@ -1663,7 +1711,8 @@ private fun Modifier.keptInView(keep: Boolean, covered: Dp): Modifier {
 private fun followsRun(state: HomeState, scroll: ScrollState, fromTheTop: Boolean): Boolean {
     val running = state.run is ApplyRunState.Running
     val failed = state.runLine is RunLine.FailedAt
-    var following by remember { mutableStateOf(false) }
+    // Saved, as the scroll is: when System UI restarts, Android rebuilds this screen, and the run can be over by then.
+    var following by rememberSaveable { mutableStateOf(false) }
     var dragged by rememberSaveable(state.showsRun) { mutableStateOf(false) }
     LaunchedEffect(scroll, state.showsRun) {
         if (state.showsRun) {
@@ -1890,44 +1939,56 @@ private fun Surfaces(state: HomeState, onShowBehind: () -> Unit) {
     }
 }
 
-/** Only a real, unanimous reading can stand in for all four rows. Open apps are read separately. */
+/**
+ * One UI's surfaces: the open apps, then one row for the other four, which opens to show each of them. That row
+ * stands in only while the phone is being read or for a real, unanimous reading; when they differ, the four have
+ * rows of their own. The open apps are read a second or two later, and keep the first place, so that nothing changes
+ * places when they arrive.
+ */
 @Composable
-private fun OneUiSurfaces(state: HomeState, status: RendererStatus, onShowBehind: () -> Unit) {
+private fun OneUiSurfaces(state: HomeState, onShowBehind: () -> Unit) {
+    val status = (state.status as? StatusState.Loaded)?.status
     val readings = surfaceReadings(status)
-    val common = status.newApps.takeIf { renderer ->
+    val common = status?.newApps?.takeIf { renderer ->
         (renderer == Renderer.OpenGL || renderer == Renderer.Vulkan) && readings.all { it.renderer == renderer }
     }
+    val summed = status == null || common != null
     var expanded by rememberSaveable(common) { mutableStateOf(false) }
-    val appsFirst = !state.behind.isNullOrEmpty()
-    val appsAgree = state.behind?.isEmpty() == true
     // Rows that differ from the renderer for new apps come first. Unknown is a separate reading too.
-    val visible = if (common != null && !expanded) emptyList() else readings.sortedBy { it.renderer == status.newApps }
-    val showApps = !appsAgree || visible.isNotEmpty()
-    val count = visible.size + (if (common == null) 0 else 1) + (if (showApps) 1 else 0)
-
-    @Composable
-    fun Apps(index: Int) {
-        OpenAppsRow(index, count, status.newApps, state.behind, state.isCheckingBehind, Pending.Checking, onShowBehind)
-    }
-
+    val visible = if (summed && !expanded) emptyList() else readings.sortedBy { it.renderer == status?.newApps }
+    val first = if (summed) 2 else 1
+    val count = first + visible.size
     SegmentedColumn(modifier = Modifier.animateContentSize(burkanMotion.settle())) {
-        if (appsFirst) Apps(0)
-        val start = if (appsFirst) 1 else 0
-        if (common != null) {
-            BurkanSegmentItem(
-                index = start,
-                count = count,
-                headline = stringResource(if (appsAgree) R.string.home_all_surfaces else R.string.home_system_surfaces),
-                supporting = stringResource(R.string.home_open_apps_all, stringResource(common.nameRes)),
-                supportingColor = accentTextColor,
-                leading = { Icon(MaterialSymbols.Outlined.Layers, contentDescription = null) },
-                onClick = { expanded = !expanded },
-                trailing = {
-                    val turn by animateFloatAsState(
-                        if (expanded) HALF_TURN else 0f,
-                        burkanMotion.move(),
-                        label = "readings"
-                    )
+        OpenAppsRow(
+            0, count, status?.newApps, state.behind, state.isCheckingBehind,
+            Pending.Checking, onShowBehind.takeIf { status != null },
+        )
+        if (summed) SystemRow(count, common, expanded) { expanded = !expanded }
+        visible.forEachIndexed { index, reading -> SurfaceRow(first + index, count, reading) }
+    }
+}
+
+/**
+ * The system and new apps in one row, under the open apps, all on [common]. Its mark says at a glance whether that is
+ * good, as the four rows' own marks do. With [common] null they are still being read, and there is nothing to open.
+ */
+@Composable
+private fun SystemRow(count: Int, common: Renderer?, expanded: Boolean, onToggle: () -> Unit) {
+    val turn by animateFloatAsState(if (expanded) HALF_TURN else 0f, burkanMotion.move(), label = "readings")
+    BurkanSegmentItem(
+        index = 1,
+        count = count,
+        headline = stringResource(R.string.home_system_surfaces),
+        supporting = if (common == null) {
+            stringResource(Pending.Checking.value)
+        } else {
+            stringResource(R.string.home_open_apps_all, stringResource(common.nameRes))
+        },
+        leading = { Icon(MaterialSymbols.Outlined.Layers, contentDescription = null) },
+        onClick = onToggle.takeIf { common != null },
+        trailing = {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (common != null) {
                     Icon(
                         MaterialSymbols.Outlined.Expand_more,
                         contentDescription = stringResource(
@@ -1935,15 +1996,12 @@ private fun OneUiSurfaces(state: HomeState, status: RendererStatus, onShowBehind
                         ),
                         modifier = Modifier.rotate(turn),
                     )
-                },
-            )
-        }
-        val first = if (common == null) start else start + 1
-        visible.forEachIndexed { index, reading ->
-            SurfaceRow(first + index, count, reading)
-        }
-        if (showApps && !appsFirst) Apps(count - 1)
-    }
+                }
+                // At the very end, in line with the marks of the rows above and below.
+                OneUiMark(if (common == null) Pending.Checking.mark else surfaceMark(common))
+            }
+        },
+    )
 }
 
 /**
@@ -2208,14 +2266,6 @@ private fun SurfaceLine(
     onClick: (() -> Unit)? = null,
 ) {
     if (LocalAppStyle.current == AppStyle.OneUi) {
-        val (mark, tone) = when (surfaceMark) {
-            SurfaceMark.Good -> MaterialSymbols.Outlined.Check to Tone.Good
-            // Not a fault: it is how every restart leaves things. It is what wants attention, so it is orange.
-            SurfaceMark.Behind -> MaterialSymbols.Outlined.Priority_high to Tone.HeldUp
-            SurfaceMark.Even -> MaterialSymbols.Outlined.Remove to Tone.Neutral
-            SurfaceMark.Unknown -> MaterialSymbols.Outlined.Question_mark to Tone.Neutral
-            SurfaceMark.Checking -> MaterialSymbols.Outlined.Hourglass to Tone.Neutral
-        }
         BurkanSegmentItem(
             index = index,
             count = count,
@@ -2225,7 +2275,7 @@ private fun SurfaceLine(
             supportingColor = if (onClick != null) accentTextColor else null,
             onClick = onClick,
             leading = { Icon(icon, contentDescription = null) },
-            trailing = { StatusMark(mark, tone, 24.dp) },
+            trailing = { OneUiMark(surfaceMark) },
         )
         return
     }
@@ -2258,6 +2308,20 @@ private fun SurfaceLine(
             },
         )
     }
+}
+
+/** A surface's mark in One UI: a solid disc at the end of its row. */
+@Composable
+private fun OneUiMark(mark: SurfaceMark) {
+    val (icon, tone) = when (mark) {
+        SurfaceMark.Good -> MaterialSymbols.Outlined.Check to Tone.Good
+        // Not a fault: it is how every restart leaves things. It is what wants attention, so it is orange.
+        SurfaceMark.Behind -> MaterialSymbols.Outlined.Priority_high to Tone.HeldUp
+        SurfaceMark.Even -> MaterialSymbols.Outlined.Remove to Tone.Neutral
+        SurfaceMark.Unknown -> MaterialSymbols.Outlined.Question_mark to Tone.Neutral
+        SurfaceMark.Checking -> MaterialSymbols.Outlined.Hourglass to Tone.Neutral
+    }
+    StatusMark(icon, tone, 24.dp)
 }
 
 /** What a row says at its end, in Material: a value that only informs. */
@@ -2809,6 +2873,15 @@ private fun HomePartlyAppliedPreview() = HomePreviewContent(
 @Composable
 private fun HomeLoadingPreview() = HomePreviewContent(sample(status = StatusState.Loading))
 
+/** The surfaces have their room while they are read, so what is under them stays where it is. */
+@BurkanPreview
+@Composable
+private fun HomeLoadingOneUiPreview() {
+    BurkanPreviewTheme(appStyle = AppStyle.OneUi) {
+        HomePreviewContent(sample(status = StatusState.Loading, lastRun = sampleLightRun))
+    }
+}
+
 @PreviewWrapper(BurkanPreviewWrapper::class)
 @BurkanPreview
 @Composable
@@ -2974,6 +3047,15 @@ private fun HomeRunFinishedOneUiDarkPreview() {
 private fun HomeCancelledPreview() {
     val stopped = sampleLightRun.copy(result = RunResult.Cancelled)
     BurkanPreviewTheme {
+        HomePreviewContent(sample(lastRun = stopped, runSteps = sampleSteps, finishedRun = stopped))
+    }
+}
+
+@BurkanPreview
+@Composable
+private fun HomeCancelledOneUiPreview() {
+    val stopped = sampleLightRun.copy(result = RunResult.Cancelled)
+    BurkanPreviewTheme(appStyle = AppStyle.OneUi) {
         HomePreviewContent(sample(lastRun = stopped, runSteps = sampleSteps, finishedRun = stopped))
     }
 }

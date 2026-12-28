@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import io.github.barqallayl.burkan.RoborazziTestApplication
@@ -55,13 +56,23 @@ class ThemeRevealTest {
     private fun pass(millis: Long) {
         var left = millis
         do {
-            shadowOf(Looper.getMainLooper()).idle()
+            settleMainThread()
             val step = minOf(left, FRAME_MILLIS)
             rule.mainClock.advanceTimeBy(step, ignoreFrameDuration = true)
             left -= step
         } while (left > 0)
-        shadowOf(Looper.getMainLooper()).idle()
+        settleMainThread()
         rule.mainClock.advanceTimeByFrame()
+    }
+
+    /**
+     * The changes are announced from here, and not left to Compose. It announces them through one message to the main
+     * thread, and sends no other until that one has arrived. A message still on its way when an earlier test ended is
+     * thrown away with that test's main thread, and Compose then announces nothing more to any test after it.
+     */
+    private fun settleMainThread() {
+        Snapshot.sendApplyNotifications()
+        shadowOf(Looper.getMainLooper()).idle()
     }
 
     private fun reveals(): List<Reveal> = checkNotNull(scene).reveals.toList()

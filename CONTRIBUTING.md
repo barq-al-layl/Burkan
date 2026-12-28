@@ -352,7 +352,9 @@ Metro, one graph:
   the label `ButtonDefaults.textStyleFor(ActionHeight)`. The height is a least height, never a fixed one: at a
   large text size the label has to be able to grow. One filled button to a screen where that can be had.
   Use `burkanButtonColors()` for a filled action and `accentTextColor` for accent text. In One UI the fill
-  is dark enough for white labels, and the text colour depends on the surface. Marks keep the original blue.
+  is dark enough for white labels, and the text colour depends on the surface. Marks and large words keep the
+  original blue. Quiet text is `onSurfaceVariant`; on what One UI raises off its cards, a neutral pill or the
+  floating search, it is `raisedQuietText`, a shade stronger. A sheet sets that for everything on it.
   In `ActionPair`, put the main button first. When both labels do not fit side by side at their requested
   size, the main action goes above the alternative. Sheet actions lose their optional icons first.
 - **A tooltip names what an icon alone does not, and says what a word of Android's means** (`BurkanTooltip`):
@@ -364,8 +366,9 @@ Metro, one graph:
   they mean in words.
   A quieter button takes `burkanTonalButtonColors()`: Material's secondary container in the Material style, grey
   in One UI. Neither is set at a call site.
-  Home docks all of its actions in Material's split button (`SplitButtonLayout`): the main action, and a menu of
-  the rarer ones beside it, so there is one place to act and the content holds no action rows.
+  At rest Home docks its actions in Material's split button (`SplitButtonLayout`): the main action, and a menu of
+  the rarer ones beside it, so there is one place to act and the content holds no action rows. From the start of a
+  run until Done there is one thing to do, and its button takes the whole width.
 - **Text that stands out takes `emphasis(base, emphasized)`** (`designsystem/Emphasis.kt`): Material's emphasized
   twin of the style in the Material style, a heavier weight of the same style in One UI. No `fontWeight` is set
   on a Material screen.

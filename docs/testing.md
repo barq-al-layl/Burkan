@@ -39,7 +39,7 @@ When you check one, tick it here and record what you saw in the device notes.
 - [ ] Back and the bar's arrow go to the page before. Its tick, result and Next fit without scrolling, with no
       instructions to repeat the step. Next comes back to the step being done. (Seen on the Pixel 8 emulator,
       Android 14, 27 Dec 2026, from Pair back to Developer options at 320 × 640 dp and 200% text.)
-- [ ] Pair says where to type the code and why to keep the dialog open. The Settings path and extra help are
+- [ ] Pair says where to type the code and to keep the dialog open. The Settings path and extra help are
       reachable at 200% text. (Scrolled to both and opened help on the same emulator. Returning from Settings
       showed the wait for the code. No code entered.)
 - [x] Open About phone and Open Settings (Open Developer options until 22 Dec 2026) put the step's instructions in a notification while Settings is
@@ -302,10 +302,15 @@ checks.
 - [ ] Opening Home with wireless debugging off refreshes the status, and wireless debugging is off again after.
 - [x] In One UI, a run shows as a list of steps in place of the surfaces, each ticked as it ends, and Done puts
       the surfaces back.
-- [ ] In One UI, Apply after restart is visible under the summary and opens Settings. When the four readings
-      agree, a tap on the summary row shows them all. When they differ, the exceptions come first. Open apps
-      stays within reach when apps need restarting. (Tried the expandable row on a Pixel 8 emulator at
+- [ ] In One UI, Apply after restart is visible under the summary, stays there during a run, and opens Settings.
+      When the four readings agree, a tap on their row shows them all, and its mark is green for Vulkan and orange
+      for OpenGL. When they differ, the exceptions come first. Open apps leads the list. From a cold start nothing
+      moves as the readings arrive, and the card grows and shrinks smoothly with a run. (Seen on the Pixel 8 emulator,
+      Android 14, 28 Dec 2026, in dark.) (Tried the expandable row on a Pixel 8 emulator at
       360 × 780 dp, Android 14, 27 Dec 2026.)
+- [ ] After a run that locked the screen, Home is back at its top, on the answer. Android can rebuild the screen
+      as System UI restarts. (Seen on the same emulator, 28 Dec 2026, in One UI, with the theme changed behind the
+      lock to force it.)
 - [ ] In Material, Cancel, Done and the recovery actions each take the full width in place of the split button.
       Done restores the split button, the strip, Last run and Apply after restart. A double tap on Apply now
       or Done cannot cancel a run or start another. (Tried double taps, a quick success, a long run, failure

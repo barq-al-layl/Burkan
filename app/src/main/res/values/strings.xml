@@ -47,7 +47,7 @@
     <string name="setup_wireless_debugging_action">Open Settings</string>
     <string name="setup_wireless_debugging_met">Wireless debugging is on</string>
     <string name="setup_pair_title">Pair Burkan with this phone</string>
-    <string name="setup_pair_text">Pull down notifications and enter the 6-digit code from the dialog in Burkan’s notification. Closing the dialog ends pairing.</string>
+    <string name="setup_pair_text">Tap “Pair device with pairing code”, then type the 6-digit code into Burkan’s notification. Keep the dialog open until then.</string>
     <string name="setup_pair_help">In Wireless debugging, tap “Pair device with pairing code”. The code appears in the dialog. If you closed it, tap the same row again for a new code.</string>
     <string name="setup_pair_open_action">Open Wireless debugging</string>
     <string name="setup_pair_waiting">Waiting for the code in Burkan’s notification…</string>
@@ -443,7 +443,6 @@
     <string name="home_row_explain">show what this is</string>
     <string name="home_last_run">Last run</string>
     <string name="home_section_surfaces">Surfaces</string>
-    <string name="home_all_surfaces">System and apps</string>
     <string name="home_system_surfaces">System and new apps</string>
     <string name="home_show_surfaces">Show renderer details</string>
     <string name="home_hide_surfaces">Hide renderer details</string>

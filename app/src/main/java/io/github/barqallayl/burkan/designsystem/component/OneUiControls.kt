@@ -47,6 +47,7 @@ import com.composables.icons.materialsymbols.outlined.Search
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 import io.github.barqallayl.burkan.designsystem.burkanMotion
+import io.github.barqallayl.burkan.designsystem.raisedQuietText
 
 /**
  * One UI's switch: a small pill that fills with the accent, and a white thumb that slides across it. It only shows
@@ -128,7 +129,7 @@ fun BurkanFloatingSearch(
                 Icon(
                     MaterialSymbols.Outlined.Search,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = raisedQuietText,
                 )
                 BasicTextField(
                     value = query,
@@ -149,7 +150,7 @@ fun BurkanFloatingSearch(
                                 placeholder,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = raisedQuietText,
                                 maxLines = 1,
                             )
                         }

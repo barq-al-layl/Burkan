@@ -162,7 +162,8 @@ internal fun GettingStartedPage(
 /** A page's mark, its heading and what it asks, set as Material's setup screens set theirs. */
 @Composable
 internal fun PageHeader(icon: @Composable () -> Unit, title: String, text: String? = null) {
-    Column(modifier = Modifier.padding(horizontal = 8.dp)) {
+    // As wide as the page, whatever it holds: a short heading alone would otherwise be centred with its mark.
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
         icon()
         Text(
             title,

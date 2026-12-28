@@ -537,7 +537,10 @@ private fun StepNote(note: Note) {
     }
 }
 
-/** A completed page shows its result. Only a page reached with Back offers [onNext]. */
+/**
+ * A completed page shows its result. Only a page reached with Back offers [onNext]: it is null on a page that is only
+ * passing by on its way out, which then leaves as it was when ticked.
+ */
 @Composable
 private fun DonePage(step: SetupStep, isUntestedModel: Boolean, onNext: (() -> Unit)?) {
     GettingStartedPage(
@@ -548,9 +551,11 @@ private fun DonePage(step: SetupStep, isUntestedModel: Boolean, onNext: (() -> U
             )
         },
     ) {
+        // Pairing's and Shizuku's page ended on Finishing, and keeps the words it ended on.
+        val ended = if (step == SetupStep.Pair || step == SetupStep.Shizuku) SetupStep.Finishing else step
         PageHeader(
             icon = { StepMark(step, MarkState.Done) },
-            title = stringResource(step.met),
+            title = stringResource(ended.met),
         )
         if (step == SetupStep.Notifications && isUntestedModel) OtherModelNotice()
     }

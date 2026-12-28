@@ -93,6 +93,18 @@ class LogChangesTest {
     }
 
     @Test
+    fun `a run that restarted apps never says that nothing changed`() {
+        val restarted = run.copy(
+            kind = ApplyKind.OpenApps,
+            steps = listOf(LoggedStep(StepKind.StopApps(4)), LoggedStep(StepKind.RelaunchApps(4))),
+            after = before,
+        )
+        assertEquals(emptyList(), resources.rendererSummary(restarted))
+        // Stopped before it closed any, it did change nothing.
+        assertEquals(listOf("No renderer changed."), resources.rendererSummary(restarted.copy(steps = emptyList())))
+    }
+
+    @Test
     fun `cancelled and postponed runs report only what was observed`() {
         for (result in listOf(RunResult.Cancelled, RunResult.Postponed)) {
             val partial = run.copy(result = result, after = before.copy(launcher = Renderer.Vulkan, keyboard = Renderer.Vulkan))
