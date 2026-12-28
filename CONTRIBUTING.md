@@ -559,10 +559,14 @@ Metro, one graph:
 - **Marks are round, and Material's expressive shapes lead** (`designsystem/component/BurkanBadge.kt`): an icon
   badge (`BurkanIconBadge`) and an outcome, a run's result or a step done (`BurkanStatusMark`), sit in a circle of
   their tone's container on rows, cards and sheets. The shape library is kept for the few marks that lead a screen:
-  the drawn phone on its shape, on Welcome, at the end of setup and on Home (`PhoneHero`), a setup page's mark in a
+  the drawn phone on its shape on Welcome and Home (`PhoneHero`), a setup page's working mark in a
   nine-sided cookie and its step done in a soft burst, and the chosen colour's swatch. Material asks for those shapes
   sparingly; on every row they would compete with Home's. The shape follows what the mark stands for, never its state,
   which the tone and the glyph say. One UI's marks are all round.
+- **Illustrations** live in `designsystem/illustration`. Draw each piece on a 160-unit square, with its pivot
+  in the same coordinates. Material puts a shape behind the drawing. One UI leaves the background clear.
+  The words beside it must make sense on their own. An empty list or an error moves once, a prompt plays
+  three times, and finishing setup gets one celebration. Previews and reduced motion show the last frame.
 - **A state has colours of its own, never the accent.** Good and held up are generated as roles with containers
   (`designsystem/StatusColors.kt`, read through `burkanStatusColors`) from fixed seeds, One UI's own green and
   orange, at the tones of Material's error role, so they stay apart from the app's blue.
@@ -616,7 +620,7 @@ Metro, one graph:
 - **A state worth looking at deserves a preview**: loading, failed, not set up, dark, large text. They are the
   states awkward to reach on a real phone.
 - **Every screen that loads has a loading, an empty and a failed preview**, where the screen has such a state. A
-  list that is empty or could not be read shows `BurkanMessage` (`designsystem/component/`): an icon, a title,
+  list that is empty or could not be read shows `BurkanMessage` (`designsystem/component/`): a picture, a title,
   a sentence saying what will appear or what went wrong, and a way on where there is one. Loading keeps the layout
   of what is loading where it can, so nothing jumps when it arrives: a list's is its skeleton.
 

@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -43,10 +42,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
@@ -79,7 +76,6 @@ import io.github.barqallayl.burkan.core.ui.openSettings
 import io.github.barqallayl.burkan.core.ui.rememberPermissionRequest
 import io.github.barqallayl.burkan.core.ui.wirelessDebuggingIntent
 import io.github.barqallayl.burkan.designsystem.AppStyle
-import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.designsystem.burkanMotion
 import io.github.barqallayl.burkan.designsystem.component.BurkanIconBadge
@@ -87,10 +83,10 @@ import io.github.barqallayl.burkan.designsystem.component.BurkanIconButton
 import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
 import io.github.barqallayl.burkan.designsystem.component.BurkanStatusMark
 import io.github.barqallayl.burkan.designsystem.component.BurkanTextButton
-import io.github.barqallayl.burkan.designsystem.component.PartLook
-import io.github.barqallayl.burkan.designsystem.component.PhoneLooks
-import io.github.barqallayl.burkan.designsystem.component.PhoneRedraw
 import io.github.barqallayl.burkan.designsystem.component.Tone
+import io.github.barqallayl.burkan.designsystem.illustration.BurkanIllustration
+import io.github.barqallayl.burkan.designsystem.illustration.Illustration
+import io.github.barqallayl.burkan.designsystem.illustration.illustrationSize
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewTheme
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewWrapper
@@ -288,14 +284,15 @@ private fun StepPage(
 ) {
     val finishing = state.current == SetupStep.Finishing
     val note = state.note(step, finishing)
-    val mark = when {
-        state.isCurrentMet -> MarkState.Done
-        note is Note.Failed -> MarkState.Failed
-        else -> MarkState.Doing
-    }
     // Settings is behind the user once the step is met, once Finishing has it, and once the code is in.
     val showsGuide = !finishing && !state.isCurrentMet &&
         !(step == SetupStep.Pair && (state.pairing == PairingStatus.Pairing || state.pairing == PairingStatus.Paired))
+    val mark = when {
+        state.isCurrentMet -> MarkState.Done
+        note is Note.Failed -> MarkState.Failed
+        showsGuide && step.picture != null -> MarkState.Prompt
+        else -> MarkState.Doing
+    }
     val (primary, secondary) = state.dock(step, finishing)
     val active = if (finishing) SetupStep.Finishing else step
     val title = if (state.isCurrentMet) active.met else active.title
@@ -429,37 +426,51 @@ private fun GuideHint() {
 }
 
 /** Where a step stands, as its mark shows it. */
-private enum class MarkState { Doing, Done, Failed }
+private enum class MarkState { Prompt, Doing, Done, Failed }
 
-/**
- * A step's mark: what the step is about, in the accent, while it is to do or under way; in the error colours, the
- * same shape, when it has failed; a tick in its place only once it is done.
- */
+private val SetupStep.picture: Illustration?
+    get() = when (this) {
+        SetupStep.Notifications -> Illustration.Notifications
+        SetupStep.DeveloperOptions -> Illustration.DeveloperOptions
+        SetupStep.WirelessDebugging -> Illustration.Wireless
+        SetupStep.Pair -> Illustration.Pair
+        SetupStep.Battery -> Illustration.Restart
+        SetupStep.Shizuku, SetupStep.Finishing -> null
+    }
+
+/** Keep the heading in place as the prompt gives way to a working mark, a failure or the tick. */
 @Composable
 private fun StepMark(step: SetupStep, state: MarkState) {
     val motion = burkanMotion
     val doneLabel = stringResource(R.string.setup_step_done)
-    // The tick is another mark, so it swaps in; a failure is the same mark in other colours, so it only recolours.
+    val picture = step.picture
+    val room = when (picture) {
+        null -> PageMarkSize
+        Illustration.Notifications, Illustration.Restart -> illustrationSize(140.dp, 84.dp)
+        else -> illustrationSize(96.dp, PageMarkSize)
+    }
     AnimatedContent(
-        targetState = state == MarkState.Done,
+        targetState = state,
         transitionSpec = { motion.swapInPlace() },
         label = "step mark",
-    ) { done ->
-        if (done) {
-            BurkanStatusMark(
-                MaterialSymbols.Outlined.Check,
-                tone = Tone.Good,
-                size = PageMarkSize,
-                contentDescription = doneLabel,
-                shape = MaterialShapes.SoftBurst,
-            )
-        } else {
-            BurkanIconBadge(
-                step.icon,
-                tone = if (state == MarkState.Failed) Tone.Bad else Tone.Accent,
-                size = PageMarkSize,
-                shape = MaterialShapes.Cookie9Sided,
-            )
+    ) { mark ->
+        Box(Modifier.size(room), contentAlignment = Alignment.CenterStart) {
+            when {
+                mark == MarkState.Done -> BurkanStatusMark(
+                    MaterialSymbols.Outlined.Check,
+                    tone = Tone.Good,
+                    size = PageMarkSize,
+                    contentDescription = doneLabel,
+                    shape = MaterialShapes.SoftBurst,
+                )
+                mark == MarkState.Prompt && picture != null -> BurkanIllustration(picture, room)
+                else -> BurkanIconBadge(
+                    step.icon,
+                    tone = if (mark == MarkState.Failed) Tone.Bad else Tone.Accent,
+                    size = PageMarkSize,
+                    shape = MaterialShapes.Cookie9Sided,
+                )
+            }
         }
     }
 }
@@ -577,48 +588,13 @@ private fun CompletePage(onApply: () -> Unit, onLater: () -> Unit) {
             )
         },
     ) {
-        val title = stringResource(R.string.setup_complete_title)
-        val text = stringResource(R.string.setup_first_apply_text)
-        if (LocalAppStyle.current == AppStyle.OneUi) {
-            PageHeader(
-                icon = { BurkanStatusMark(MaterialSymbols.Outlined.Check, tone = Tone.Good, size = PageMarkSize) },
-                title = title,
-                text = text,
-            )
-        } else {
-            FinishHeader(title, text)
-        }
-    }
-}
-
-/** The phone stays grey on a shape in the good colour: setup is done, but nothing has been applied yet. */
-@Composable
-private fun FinishHeader(title: String, text: String) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        PhoneRedraw(Modifier.size(FinishHeroSize), to = PhoneLooks.all(PartLook.OpenGL))
-        Text(
-            title,
-            style = MaterialTheme.typography.headlineMediumEmphasized,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .padding(top = 20.dp)
-                .semantics { heading() },
-        )
-        Text(
-            text,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 16.dp),
+        PageHeader(
+            icon = { BurkanIllustration(Illustration.Ready, illustrationSize(140.dp, 96.dp)) },
+            title = stringResource(R.string.setup_complete_title),
+            text = stringResource(R.string.setup_first_apply_text),
         )
     }
 }
-
-private val FinishHeroSize = 256.dp
 
 /**
  * For a phone outside the S23 family: an invitation to try it and say how it went, in the page's own quiet colours,

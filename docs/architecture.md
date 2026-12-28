@@ -83,7 +83,7 @@ is chosen, so backing out of the choice and closing the app opens on Welcome aga
 in the style's own colours, whose status bar, home-screen icons and keyboard redraw one after another in about a
 second and a half, then rest; with Android's animations removed it is drawn redrawn from the start. In the Material
 style it is set on Home's shape for a phone with nothing applied, which turns into the one for all of it as the line
-reaches the keyboard (`PhoneHero`, which the end of setup and Home draw with too). Under it, what
+reaches the keyboard (`PhoneHero`, which Home draws with too). Under it, what
 Burkan does, that setup takes about two minutes and Developer options once. On a phone without Shizuku's app, which
 can only use wireless debugging, a line comes first when the phone is not on Wi-Fi; it informs and does not block, and
 follows Wi-Fi as it comes and goes, also when switched from the notification shade. Get started goes on to the choice
@@ -104,6 +104,10 @@ way past the step (Battery's Skip or "Already on" for the two switches in Settin
 and Apply now equal room, with the warning about locking the screen above them.
 The same frame (`GettingStartedPage.kt`) holds the choice of connection.
 
+On steps that ask for action, a drawing shows what to look for. The pairing notification fills with six
+dots, for example. Shizuku keeps its key. The drawing gives way to a working mark, a failure or a tick
+without moving the heading. Completed steps keep their ticks when the user goes back.
+
 | Step | Action | Its check passes when |
 |---|---|---|
 | Notifications | Request `POST_NOTIFICATIONS`. Once Android stops asking, after two refusals, open the app's notification settings instead | Granted |
@@ -118,9 +122,8 @@ The same frame (`GettingStartedPage.kt`) holds the choice of connection.
 - What passes the check is detected, never self-declared, but for the "Already on" of the two switches in Settings.
   Once it passes, a tick replaces the mark and the heading says what was found. The instructions disappear.
   After a moment the next page slides in by itself.
-  The tick waits for the check: while the app works, as Finishing does, the mark stays the step's own, and a
-  failure turns it to the error colours. Waiting on the user, as for the pairing code, shows a still icon; the
-  loading indicator is kept for the app's own work.
+  While the app works, it shows the step's icon and a loading indicator. A failure turns the mark to the
+  error colours. While the app waits for the user, the drawing plays three times and then rests.
 - The steps done in Settings (Developer options, Wireless debugging, Pair) draw the way there as the rows to go
   through, the last picked out with what to do on it, and keep a "Can't find it?" that opens help in place. The rows
   open Settings as the docked action does, and the page's text says only what to do there; the way is the rows'. The
@@ -151,9 +154,8 @@ The same frame (`GettingStartedPage.kt`) holds the choice of connection.
   after the app is closed and opened again; after "Redo setup" there is none.
 - Once every step is done, setup is complete, and the apply after a restart is on, and the last page says "Burkan is
   set up" and offers the First apply: Apply now, after saying that the screen locks once, or Later. Either one ends getting started and
-  Home opens. It is offered when setup is completed, and not again. In the Material style this page is laid out as Home
-  is, with the same picture large in the middle: the shape turns to the good colour, and the phone on it stays grey,
-  since nothing has been applied yet. One UI's keeps the tick every step has.
+  Home opens. It is offered when setup is completed, and not again. A tick lands on Burkan's volcano in
+  both styles. It marks setup complete. Home shows the actual state of the renderer.
 
 ### Home (`HomeRoute`)
 

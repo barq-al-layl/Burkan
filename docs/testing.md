@@ -554,8 +554,14 @@ checks.
 - [ ] After a restart that left System UI for the lock, the drawn phone's status bar carries the padlock.
 - [ ] Welcome's phone redraws exactly as it did before it moved onto the shared drawing.
 - [ ] In Material, Welcome's phone sits on Home's shape, which turns from grey to green as the line reaches the
-      keyboard; "Burkan is set up" shows the same picture with the phone still grey. (Seen on the Android 14 emulator,
-      27 Dec 2026, in light and dark. From a real setup not tried.)
+      keyboard. (Seen on the Android 14 emulator, 27 Dec 2026, in light and dark.)
+- [ ] In both styles, setup prompts play three times and rest. The tick on the volcano appears once on
+      "Burkan is set up". Turning animations off and on leaves the last frame in place. (Android 14 emulator,
+      28 Dec 2026, Material pairing and One UI setup with sample data. No real pairing.)
+- [ ] Check empty and failed lists, including search with the keyboard open. On a short screen the drawing
+      gives way to the search result message. Retry stays reachable with large text. (Android 14 emulator,
+      28 Dec 2026, empty Material log and One UI licence search at 320 × 640 dp with 150% text. The message
+      fits with the keyboard open. The count under the two-line licences heading is clipped.)
 
 - [ ] On the "Still on OpenGL" sheet, every app starts ticked; unticking one leaves it as it is after "Restart N
       apps", and the menu's "Never restart this app" takes it off the list. A list longer than the sheet scrolls

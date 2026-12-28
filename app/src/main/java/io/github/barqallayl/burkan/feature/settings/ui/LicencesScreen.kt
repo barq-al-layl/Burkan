@@ -34,10 +34,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
-import com.composables.icons.materialsymbols.MaterialSymbols
-import com.composables.icons.materialsymbols.outlined.Error
-import com.composables.icons.materialsymbols.outlined.License
-import com.composables.icons.materialsymbols.outlined.Search
 import com.mikepenz.aboutlibraries.Libs
 import com.mikepenz.aboutlibraries.entity.Library
 import com.mikepenz.aboutlibraries.entity.License
@@ -76,6 +72,7 @@ import io.github.barqallayl.burkan.designsystem.component.scrolledPx
 import io.github.barqallayl.burkan.designsystem.component.searchHeaderScroll
 import io.github.barqallayl.burkan.designsystem.component.topBarScroll
 import io.github.barqallayl.burkan.designsystem.listRowMotion
+import io.github.barqallayl.burkan.designsystem.illustration.Illustration
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewWrapper
 import io.github.barqallayl.burkan.designsystem.rememberGlidesAfter
@@ -145,7 +142,7 @@ internal fun LicencesContent(state: LicencesState, onBack: () -> Unit, onOpen: (
         val error = state.error
         if (error != null) {
             BurkanMessage(
-                icon = MaterialSymbols.Outlined.Error,
+                picture = Illustration.Unavailable,
                 title = stringResource(R.string.licences_failed_title),
                 text = stringResource(error.messageRes()),
                 modifier = Modifier.padding(innerPadding),
@@ -153,7 +150,7 @@ internal fun LicencesContent(state: LicencesState, onBack: () -> Unit, onOpen: (
             )
         } else if (libraries?.libraries?.isEmpty() == true) {
             BurkanMessage(
-                icon = MaterialSymbols.Outlined.License,
+                picture = Illustration.Libraries,
                 title = stringResource(R.string.licences_empty_title),
                 text = stringResource(R.string.licences_empty_text),
                 modifier = Modifier.padding(innerPadding),
@@ -193,7 +190,7 @@ internal fun LicencesContent(state: LicencesState, onBack: () -> Unit, onOpen: (
                     } else if (found.isEmpty()) {
                         item {
                             BurkanMessage(
-                                icon = MaterialSymbols.Outlined.Search,
+                                picture = Illustration.Search,
                                 title = stringResource(R.string.licences_none_found_title),
                                 text = stringResource(
                                     R.string.exclusions_none_found_text,

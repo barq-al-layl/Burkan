@@ -28,7 +28,6 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.outlined.Description
-import com.composables.icons.materialsymbols.outlined.Error
 import com.composables.icons.materialsymbols.outlined.Open_in_new
 import com.mikepenz.aboutlibraries.entity.Library
 import dev.zacsweers.metrox.viewmodel.metroViewModel
@@ -60,6 +59,7 @@ import io.github.barqallayl.burkan.designsystem.component.readableWidth
 import io.github.barqallayl.burkan.designsystem.component.rememberBurkanAppBar
 import io.github.barqallayl.burkan.designsystem.component.topBarScroll
 import io.github.barqallayl.burkan.designsystem.component.waitedLongEnough
+import io.github.barqallayl.burkan.designsystem.illustration.Illustration
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewTheme
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewWrapper
@@ -114,7 +114,7 @@ private fun LicenceContent(library: Library?, error: AppError?, onBack: () -> Un
         when {
             library != null -> LibraryDetails(library, innerPadding, appBar, scrollState)
             error != null -> BurkanMessage(
-                icon = MaterialSymbols.Outlined.Error,
+                picture = Illustration.Unavailable,
                 title = stringResource(R.string.licences_failed_title),
                 text = stringResource(error.messageRes()),
                 modifier = Modifier.padding(innerPadding),

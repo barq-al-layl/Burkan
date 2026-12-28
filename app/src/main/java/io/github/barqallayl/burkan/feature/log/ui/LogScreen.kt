@@ -47,7 +47,6 @@ import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.outlined.Check_circle
 import com.composables.icons.materialsymbols.outlined.Error
 import com.composables.icons.materialsymbols.outlined.Expand_more
-import com.composables.icons.materialsymbols.outlined.History
 import com.composables.icons.materialsymbols.outlined.Share
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import io.github.barqallayl.burkan.R
@@ -86,6 +85,7 @@ import io.github.barqallayl.burkan.designsystem.component.rememberBurkanAppBar
 import io.github.barqallayl.burkan.designsystem.component.scrolledPx
 import io.github.barqallayl.burkan.designsystem.component.topBarScroll
 import io.github.barqallayl.burkan.designsystem.listRowMotion
+import io.github.barqallayl.burkan.designsystem.illustration.Illustration
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewTheme
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewWrapper
@@ -191,7 +191,7 @@ internal fun LogContent(
             }
 
             runs.isEmpty() && state.isUnreadable -> BurkanMessage(
-                icon = MaterialSymbols.Outlined.Error,
+                picture = Illustration.Unreadable,
                 title = stringResource(R.string.log_unreadable_title),
                 text = stringResource(R.string.log_unreadable_text),
                 modifier = Modifier.padding(innerPadding),
@@ -199,7 +199,7 @@ internal fun LogContent(
             )
 
             runs.isEmpty() -> BurkanMessage(
-                icon = MaterialSymbols.Outlined.History,
+                picture = Illustration.History,
                 title = stringResource(R.string.log_empty_title),
                 text = stringResource(R.string.log_empty_text),
                 modifier = Modifier.padding(innerPadding),
@@ -494,7 +494,11 @@ private fun ReadingDetails(readings: List<String>) {
         AnimatedVisibility(visible = open, enter = motion.expandInPlace(), exit = motion.shrinkInPlace()) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 readings.forEach {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }

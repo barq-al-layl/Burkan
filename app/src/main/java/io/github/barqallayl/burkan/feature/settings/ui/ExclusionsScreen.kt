@@ -44,10 +44,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import com.composables.icons.materialsymbols.MaterialSymbols
-import com.composables.icons.materialsymbols.outlined.Apps
-import com.composables.icons.materialsymbols.outlined.Error
 import com.composables.icons.materialsymbols.outlined.Lock
-import com.composables.icons.materialsymbols.outlined.Search
 import com.composables.icons.materialsymbols.outlined.Verified_user
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import io.github.barqallayl.burkan.R
@@ -96,6 +93,7 @@ import io.github.barqallayl.burkan.designsystem.component.searchHeaderScroll
 import io.github.barqallayl.burkan.designsystem.component.segmentContainerColor
 import io.github.barqallayl.burkan.designsystem.component.topBarScroll
 import io.github.barqallayl.burkan.designsystem.listRowMotion
+import io.github.barqallayl.burkan.designsystem.illustration.Illustration
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewTheme
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewWrapper
@@ -255,7 +253,7 @@ internal fun ExclusionsContent(
 
                     is AppList.Failed -> item {
                         BurkanMessage(
-                            icon = MaterialSymbols.Outlined.Error,
+                            picture = Illustration.Unavailable,
                             title = stringResource(R.string.exclusions_failed_title),
                             text = stringResource(apps.error.messageRes()),
                         ) {
@@ -269,7 +267,7 @@ internal fun ExclusionsContent(
                         if (apps.apps.isEmpty()) {
                             item {
                                 BurkanMessage(
-                                    icon = MaterialSymbols.Outlined.Apps,
+                                    picture = Illustration.Apps,
                                     title = stringResource(R.string.exclusions_empty_title),
                                     text = stringResource(R.string.exclusions_empty_text),
                                 )
@@ -277,7 +275,7 @@ internal fun ExclusionsContent(
                         } else if (found.isEmpty()) {
                             item {
                                 BurkanMessage(
-                                    icon = MaterialSymbols.Outlined.Search,
+                                    picture = Illustration.Search,
                                     title = stringResource(R.string.exclusions_none_found_title),
                                     text = if (query.isBlank()) {
                                         stringResource(R.string.exclusions_none_in_filter_text)

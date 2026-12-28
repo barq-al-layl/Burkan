@@ -101,6 +101,18 @@ class SetupContentTest {
         assertEquals(listOf(SetupStep.Finishing), actions)
     }
 
+    @Test
+    @Config(qualifiers = "w411dp-h914dp-xhdpi")
+    fun `the large notification drawing and the tick reserve the same space`() {
+        state = SetupState(done = before(SetupStep.Notifications))
+        show()
+        val prompt = rule.onNodeWithText("Allow notifications").fetchSemanticsNode().boundsInRoot
+        state = state.copy(isCurrentMet = true)
+        val done = rule.onNodeWithText("Notifications are allowed").fetchSemanticsNode().boundsInRoot
+        assertEquals(prompt.topLeft, done.topLeft)
+        rule.onNodeWithContentDescription("Done").assertIsDisplayed()
+    }
+
     // Wide enough for the heading to take one line, and so not to fill the page by itself.
     @Test
     @Config(qualifiers = "w411dp-h914dp-xhdpi")
