@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -109,18 +110,19 @@ fun BurkanStatusMark(
     BurkanIconBadge(icon, modifier, tone, size, contentDescription, shape = shape)
 }
 
-/** A word or a number in a small pill: a count, a value, a result. */
+/** A short label. Set [wrap] when losing the end would hide part of a result. */
 @Composable
 fun BurkanPill(
     text: String,
     modifier: Modifier = Modifier,
     tone: Tone = Tone.Neutral,
     icon: ImageVector? = null,
+    wrap: Boolean = false,
 ) {
     val colors = tone.colors
     Row(
         modifier = modifier
-            .background(colors.container, CircleShape)
+            .background(colors.container, if (wrap) RoundedCornerShape(12.dp) else CircleShape)
             .padding(horizontal = 10.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -135,7 +137,7 @@ fun BurkanPill(
             text,
             style = MaterialTheme.typography.labelMedium,
             color = colors.content,
-            maxLines = 1,
+            maxLines = if (wrap) Int.MAX_VALUE else 1,
             overflow = TextOverflow.Ellipsis,
         )
     }

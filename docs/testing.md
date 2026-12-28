@@ -537,6 +537,9 @@ checks.
       time; a failed run says why on its row, in the past tense, without being opened.
 - [ ] An opened run's steps read in the body font, with the durations lined up; a step under a second says
       "Under 1 s".
+- [ ] Open a failed run in each style. The failure and any observed changes come first. Details shows and
+      hides the original readings without closing the run. Check an undrawn keyboard and a missing reading.
+      (Tried Details in Material with a sample run on the Pixel 8 emulator, Android 14.)
 - [ ] With a filter on, the Log's count reads "2 of 5 runs"; "Not finished" holds cancelled runs and those left for
       the lock.
 
@@ -636,6 +639,10 @@ checks.
       is a heading for TalkBack. In light, dark and pure black. (Seen on the Android 17 emulator,
       22 Dec 2026: the licences in light, the apps in dark and pure black, by typing and by scrolling. TalkBack not
       tried.)
+- [ ] In both styles, typing and updated counts keep the keyboard up. Dragging the results dismisses it.
+      The selected filter stays visible as counts grow. Return from a licence with the search and list
+      position intact. (Tried with sample lists on the Pixel 8 emulator, Android 14, including large text,
+      gesture navigation and three buttons. Also checked that the last app clears the floating search.)
 - [x] A search that leaves the list only a little longer than the screen, with the keyboard put away: scrolling on
       hides the bar and the list stays where it was scrolled to, and a scroll up brings both back. (Seen frame by
       frame on an S23 with a release build, searching "Po", 5 Dec 2026. Before, the bar came back by itself and
@@ -675,7 +682,9 @@ checks.
 - [ ] A button in a sheet tapped two or three times quickly does its work once, after the sheet has gone. (Seen on the
       Android 14 emulator, 27 Dec 2026, choosing a style.)
 - [ ] Android's "Remove animations" turned on in Settings with Burkan left open: back in the app, the drawn phone and
-      the loading rows hold still without the app being started again.
+      the loading rows hold still without the app being started again. During a run the current count stays
+      visible. Turning motion back on after success leaves the phone as it finished. (Changed the animation
+      scale during sample runs in both styles on the Pixel 8 emulator, Android 14.)
 - [ ] On Android 13 to 15, the back gesture previews the screen it goes back to, now that the app opts in; on
       Android 16 and later nothing changes.
 

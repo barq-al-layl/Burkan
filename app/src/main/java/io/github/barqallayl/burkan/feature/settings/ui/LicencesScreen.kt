@@ -98,7 +98,7 @@ fun LicencesScreen() {
 }
 
 @Composable
-private fun LicencesContent(state: LicencesState, onBack: () -> Unit, onOpen: (String) -> Unit = {}) {
+internal fun LicencesContent(state: LicencesState, onBack: () -> Unit, onOpen: (String) -> Unit = {}) {
     val appBar = rememberBurkanAppBar(BarSize.Medium)
     val listState = rememberLazyListState()
     val oneUi = LocalAppStyle.current == AppStyle.OneUi
@@ -194,7 +194,7 @@ private fun LicencesContent(state: LicencesState, onBack: () -> Unit, onOpen: (S
                         item {
                             BurkanMessage(
                                 icon = MaterialSymbols.Outlined.Search,
-                                title = stringResource(R.string.exclusions_none_found_title),
+                                title = stringResource(R.string.licences_none_found_title),
                                 text = stringResource(
                                     R.string.exclusions_none_found_text,
                                     query.trim(),

@@ -72,14 +72,47 @@ val Renderer.label: Int
         Renderer.Unknown -> R.string.renderer_unknown
     }
 
-/**
- * What the log adds under a run's steps, a line each: what the phone ran on before and after, how long it took to
- * get to the first step, and how many open apps were left behind. Only what the run kept.
- */
-fun Resources.runDetailLines(run: RunLogEntry): List<String> = buildList {
-    run.preparing?.let { add(getString(R.string.log_preparing, durationText(it))) }
+private data class Reading(@param:StringRes val name: Int, val before: Renderer, val after: Renderer) {
+    val changed get() = before != after
+    val comparable get() = before.known && after.known
+    private val Renderer.known get() = this == Renderer.OpenGL || this == Renderer.Vulkan
+}
+
+/** Compare only observed renderers. An undrawn keyboard, for instance, says nothing about a switch. */
+internal fun Resources.rendererSummary(run: RunLogEntry): List<String> {
+    val before = run.before ?: return emptyList()
+    val after = run.after ?: return emptyList()
+    val readings = listOf(
+        Reading(R.string.home_row_new_apps, before.newApps, after.newApps),
+        Reading(R.string.home_row_system_ui, before.systemUi, after.systemUi),
+        Reading(R.string.home_row_launcher, before.launcher, after.launcher),
+        Reading(R.string.home_row_keyboard, before.keyboard, after.keyboard),
+    )
+    if (readings.all { it.comparable && !it.changed }) return listOf(getString(R.string.log_unchanged))
+
+    // Lead with changes. Keep exceptions to the new-app setting, even if they stayed as they were.
+    val known = readings.filter { it.comparable }
+    val changed = known.filter { it.changed }
+    val exceptions = known.filter { !it.changed && (changed.isEmpty() || it.after != after.newApps) }
+    val separator = getString(R.string.list_separator)
+    return (changed + exceptions).groupBy { it.changed to it.after }.map { (change, parts) ->
+        val (switched, renderer) = change
+        val names = parts.map { getString(it.name) }
+        val subject = names.singleOrNull()
+            ?: getString(R.string.log_join_parts, names.dropLast(1).joinToString(separator), names.last())
+        getString(if (switched) R.string.log_switched else R.string.log_stayed, subject, getString(renderer.label))
+    }
+}
+
+internal fun Resources.runReadings(run: RunLogEntry): List<String> = buildList {
     run.before?.let { add(getString(R.string.log_before, surfacesText(it))) }
     run.after?.let { add(getString(R.string.log_after, surfacesText(it))) }
+}
+
+/** The file always includes the exact readings. On screen they open separately under Details. */
+fun Resources.runDetailLines(run: RunLogEntry, includeReadings: Boolean = true): List<String> = buildList {
+    run.preparing?.let { add(getString(R.string.log_preparing, durationText(it))) }
+    if (includeReadings) addAll(runReadings(run))
     run.behind?.let { count ->
         // Left on the renderer new apps were moved off, named where the run read where they went.
         val leftOn = when (run.after?.newApps) {

@@ -1,6 +1,7 @@
 package io.github.barqallayl.burkan.designsystem.component
 
 import androidx.compose.animation.core.animate
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,6 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -53,6 +56,18 @@ class SearchHeaderScroll internal constructor(
 /** A [SearchHeaderScroll] for a search bar over [list]. Tie it to the screen with [searchHeaderScroll]. */
 @Composable
 fun rememberSearchHeaderScroll(list: LazyListState): SearchHeaderScroll {
+    // Both styles search this list. A finger dragging results ends typing. A new result set,
+    // a change of filter or a programmatic scroll must leave the field alone.
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(list, focusManager, keyboard) {
+        list.interactionSource.interactions.collect { interaction ->
+            if (interaction is DragInteraction.Start) {
+                focusManager.clearFocus()
+                keyboard?.hide()
+            }
+        }
+    }
     val focus = remember { mutableStateOf(false) }
     val ime = WindowInsets.ime
     val density = LocalDensity.current
@@ -126,8 +141,7 @@ fun BurkanSearchAppBar(
         modifier
             .fillMaxWidth()
             .glass(appBar)
-            .windowInsetsPadding(TopAppBarDefaults.windowInsets)
-            .onFocusChanged { scroll.focused = it.hasFocus },
+            .windowInsetsPadding(TopAppBarDefaults.windowInsets),
     ) {
         Row(
             modifier = Modifier
@@ -144,6 +158,7 @@ fun BurkanSearchAppBar(
                 clearLabel = clearLabel,
                 modifier = Modifier
                     .weight(1f)
+                    .onFocusChanged { scroll.focused = it.hasFocus }
                     .padding(start = 8.dp, top = 4.dp, bottom = 4.dp)
                     .widthIn(max = SearchFieldMaxWidth),
             )

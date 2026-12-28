@@ -3,11 +3,12 @@ package io.github.barqallayl.burkan.designsystem
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
@@ -53,7 +54,21 @@ class BurkanMotion internal constructor(private val scheme: MotionScheme?) {
 
     /** For a part of a list making or giving up its room: a notice coming in, a run's steps opening. */
     fun <T> settle(): FiniteAnimationSpec<T> =
-        scheme?.defaultSpatialSpec() ?: spring(stiffness = Spring.StiffnessMediumLow)
+        scheme?.defaultSpatialSpec() ?: tween(LIST_MILLIS, easing = OneUiEasing)
+
+    /** Short travel inside a control, and the longer change in width when search takes focus. */
+    fun switchThumb(): FiniteAnimationSpec<Float> =
+        scheme?.fastSpatialSpec() ?: tween(SWITCH_MILLIS, easing = FastOutSlowInEasing)
+
+    fun searchWidth(): FiniteAnimationSpec<Float> =
+        scheme?.defaultSpatialSpec() ?: tween(SEARCH_MILLIS, easing = OneUiEasing)
+
+    /** A section giving way to another of a different height, as on Home during a run. */
+    fun replaceSection() = ContentTransform(
+        targetContentEnter = fadeIn(appear()),
+        initialContentExit = fadeOut(vanish()),
+        sizeTransform = SizeTransform(clip = false) { _, _ -> settle() },
+    )
 
     /** For a colour changing, and for a fade that keeps time with [move]. */
     fun <T> tint(): FiniteAnimationSpec<T> = scheme?.defaultEffectsSpec() ?: tween(ONE_UI_MILLIS, easing = OneUiEasing)
@@ -113,6 +128,9 @@ class BurkanMotion internal constructor(private val scheme: MotionScheme?) {
         const val SWAP_SCALE = 0.6f
 
         const val ONE_UI_MILLIS = 420
+        const val LIST_MILLIS = 320
+        const val SWITCH_MILLIS = 240
+        const val SEARCH_MILLIS = 300
         const val FADE_OUT_MILLIS = 110
         const val FADE_IN_MILLIS = 260
 

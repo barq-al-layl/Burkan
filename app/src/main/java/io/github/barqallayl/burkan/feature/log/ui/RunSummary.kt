@@ -134,7 +134,7 @@ fun RunSummary(
                 style = MaterialTheme.typography.titleMedium,
                 modifier = if (pill) Modifier else Modifier.semantics { stateDescription = result },
             )
-            if (pill) BurkanPill(result, tone = run.result.tone)
+            if (pill) BurkanPill(result, tone = run.result.tone, wrap = true)
         }
         Text(
             stringResource(

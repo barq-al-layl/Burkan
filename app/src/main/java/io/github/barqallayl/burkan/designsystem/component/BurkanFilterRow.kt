@@ -24,12 +24,18 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
@@ -39,6 +45,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -46,6 +53,7 @@ import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.outlined.Check
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
+import io.github.barqallayl.burkan.designsystem.burkanMotion
 
 /**
  * One filter at a time over a list, each option with its [label], counts included.
@@ -253,35 +261,68 @@ private fun <T> ChipRow(
     modifier: Modifier = Modifier,
 ) {
     val oneUi = LocalAppStyle.current == AppStyle.OneUi
-    Row(
-        modifier = modifier
+    val scroll = rememberScrollState()
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val margin = with(LocalDensity.current) { ScreenMargin.roundToPx() }
+    val motion = burkanMotion
+    var selectedBounds by remember(selected) { mutableStateOf<IntRange?>(null) }
+    // A count on an earlier chip can move the selected one. Keep it in view horizontally
+    // without pulling the list back to the filters or following every scroll by hand.
+    LaunchedEffect(selectedBounds, scroll.viewportSize, margin) {
+        val bounds = selectedBounds ?: return@LaunchedEffect
+        val width = scroll.viewportSize - 2 * margin
+        if (width <= 0) return@LaunchedEffect
+        val target = when {
+            bounds.first < scroll.value -> bounds.first
+            bounds.last > scroll.value + width -> minOf(bounds.first, bounds.last - width)
+            else -> return@LaunchedEffect
+        }
+        scroll.animateScrollTo(target, motion.move())
+    }
+    Box(
+        modifier
             .then(if (oneUi) Modifier.bleedsToScreenEdges() else Modifier)
-            .horizontalScroll(rememberScrollState())
+            .horizontalScroll(scroll)
             .padding(horizontal = ScreenMargin),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        options.forEach { option ->
-            val chosen = option == selected
-            FilterChip(
-                selected = chosen,
-                onClick = { onSelect(option) },
-                label = { Text(label(option)) },
-                leadingIcon = when {
-                    chosen && !oneUi -> MaterialSymbols.Outlined.Check
-                    else -> icon?.invoke(option)
-                }?.let { symbol ->
-                    { Icon(symbol, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
-                },
-                shape = if (oneUi) CircleShape else FilterChipDefaults.shape,
-                colors = if (oneUi) {
-                    FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
-                } else {
-                    FilterChipDefaults.filterChipColors()
-                },
-            )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            options.forEach { option ->
+                val chosen = option == selected
+                FilterChip(
+                    selected = chosen,
+                    modifier = if (!chosen) Modifier else Modifier.onPlaced { chip ->
+                        val left = chip.positionInParent().x.toInt()
+                        val start = if (rtl) {
+                            val parent = chip.parentLayoutCoordinates ?: return@onPlaced
+                            parent.size.width - left - chip.size.width
+                        } else left
+                        selectedBounds = start..(start + chip.size.width)
+                    },
+                    onClick = { onSelect(option) },
+                    label = { Text(label(option)) },
+                    leadingIcon = when {
+                        chosen && !oneUi -> MaterialSymbols.Outlined.Check
+                        else -> icon?.invoke(option)
+                    }?.let { symbol ->
+                        {
+                            Icon(
+                                symbol,
+                                contentDescription = null,
+                                modifier = Modifier.size(FilterChipDefaults.IconSize)
+                            )
+                        }
+                    },
+                    shape = if (oneUi) CircleShape else FilterChipDefaults.shape,
+                    colors = if (oneUi) {
+                        FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                    } else {
+                        FilterChipDefaults.filterChipColors()
+                    },
+                )
+            }
         }
     }
 }

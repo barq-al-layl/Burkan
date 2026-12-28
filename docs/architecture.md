@@ -174,7 +174,9 @@ The status, and the two actions. The two styles lay it out differently; what it 
   the user watched ends, the line passes once more and the parts take their new colours as it reaches them, as on
   Welcome; opening or coming back to Home shows the phone as it is, at once. With Android's animations removed, and
   in previews, nothing moves. The drawing says nothing to TalkBack: the headline and the rows say it all in words.
-  It is `PhoneDrawing` in `designsystem/component`, which Welcome draws with too.
+  It is `PhoneDrawing` in `designsystem/component`, which Welcome draws with too. `BurkanTheme` watches Android's
+  animation setting once for the whole screen. Turning motion off during a run keeps the current progress and
+  app count visible. Turning it back on after the run leaves the phone in its final state.
 - **When the status cannot be read**, the status card says why under the headline, with Try again (or Allow, where
   a permission is missing) beneath it; nothing else on the screen repeats the reason. One UI's rows say "Unknown";
   Material says it once, in one line in their place. Apply now is unavailable until the phone can be asked, and
@@ -311,6 +313,8 @@ Four groups: Applying, Connection, Appearance and About.
     selected apps, the user's own or the system's. The fixed exclusions are listed read-only beneath, with the
     app's label and icon where it is installed. Listing the apps has its own loading, empty and failed states;
     while the apps are listed, the screen shows the search and rows in the shape of app rows.
+    The selected filter stays in view as the counts change. Here and in Licences, dragging the results puts the
+    keyboard away and keeps the search. Updating the list while the user types leaves the keyboard open.
     TalkBack reads an app by its name and whether it is ticked; its package name is read only when it has no name.
   - Notifications: Burkan's own page in Android's Settings, where each kind of notification is turned on or off.
     It leaves the app, marked as the About group's links are.
@@ -363,10 +367,11 @@ Four groups: Applying, Connection, Appearance and About.
   a stored log that cannot be read says so.
 - Filters by result appear when the log holds more than two kinds: All, Failed, Succeeded and Not finished
   (cancelled, or left for the next lock). With one on, the count under the title reads "2 of 5 runs".
-- Opening a run shows its steps in words, each with success or the error and how long it took, the durations in
-  figures of one width so they line up. Under them, for whoever is looking for a fault: how long it took to
-  connect and read the phone, what the four surfaces ran on before and after, and how many open apps were left on
-  the renderer new apps were moved off, by name. A run that changed nothing can be opened too, for what it found.
+- Opening a run puts the failure and any renderer changes above the steps. A comparison needs a known renderer
+  both before and after. An undrawn keyboard says nothing about whether it switched. **Details** shows the
+  exact readings, even if only one was recorded.
+- Each step shows how long it took, with the durations lined up and any error beside its step. Under the steps
+  are the time taken to connect and read the phone and the count of open apps left on the old renderer.
 - A command that failed leaves its own words in the log: its exit status and the first line of its error
   output, cut to 200 characters.
 - **Share** exports the log as a `.log` file: a header with the app version, the phone's model and Android

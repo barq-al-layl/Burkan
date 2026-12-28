@@ -1,5 +1,6 @@
 package io.github.barqallayl.burkan.feature.status.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -9,6 +10,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.dp
 import io.github.barqallayl.burkan.RoborazziTestApplication
+import io.github.barqallayl.burkan.designsystem.component.LocalAnimationsRemoved
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewTheme
 import io.github.barqallayl.burkan.feature.apply.data.ApplyRunState
 import io.github.barqallayl.burkan.feature.apply.data.RunPhase
@@ -38,6 +40,7 @@ class HomeHeroTest {
 
     private val plan = listOf(StepKind.SetRenderer, StepKind.RestartLauncher, StepKind.RestartKeyboard)
     private var state by mutableStateOf(HomeState())
+    private var still by mutableStateOf(false)
 
     private fun running(phase: RunPhase) = HomeState(
         run = ApplyRunState.Running(ApplyKind.Light, RunTrigger.Manual, phase, plan),
@@ -59,7 +62,13 @@ class HomeHeroTest {
     private fun show(first: HomeState) {
         state = first
         rule.mainClock.autoAdvance = false
-        rule.setContent { BurkanPreviewTheme { HomeHero(state, size = 184.dp) } }
+        rule.setContent {
+            BurkanPreviewTheme {
+                CompositionLocalProvider(LocalAnimationsRemoved provides still) {
+                    HomeHero(state, size = 184.dp)
+                }
+            }
+        }
         frames(2)
     }
 
@@ -102,6 +111,20 @@ class HomeHeroTest {
         show(running(RunPhase.Step(StepKind.RestartKeyboard)))
 
         assertEquals(4f / 6, assertNotNull(ring()), absoluteTolerance = 0.01f)
+    }
+
+    @Test
+    fun `removing motion keeps exact progress and enabling it again never replays success`() {
+        show(running(RunPhase.Step(StepKind.SetRenderer)))
+        still = true
+        state = running(RunPhase.Checking)
+        frames(3)
+        assertEquals(5f / 6, assertNotNull(ring()), absoluteTolerance = 0.01f)
+        state = ended(RunResult.Succeeded)
+        frames(4)
+        assertNull(ring())
+        still = false
+        assertTrue(ringOver(30).isEmpty())
     }
 
     @Test

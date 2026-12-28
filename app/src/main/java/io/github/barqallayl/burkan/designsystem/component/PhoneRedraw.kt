@@ -38,8 +38,11 @@ fun PhoneRedraw(
     // Played once: coming back to the screen, or turning the phone, shows it as it ended.
     var played by rememberSaveable { mutableStateOf(still) }
     val progress = remember { Animatable(if (played) 1f else 0f) }
-    LaunchedEffect(Unit) {
-        if (!played) {
+    LaunchedEffect(still) {
+        if (still) {
+            played = true
+            progress.snapTo(1f)
+        } else if (!played) {
             progress.animateTo(
                 1f,
                 tween(PHONE_REDRAW_MILLIS, delayMillis = START_DELAY_MILLIS, easing = PhoneRedrawEasing),

@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,6 +59,8 @@ data class PhoneLooks(
  */
 val LocalStillDrawings = staticCompositionLocalOf { false }
 
+internal val LocalAnimationsRemoved = compositionLocalOf<Boolean?> { null }
+
 /** How long the phone takes to redraw itself in its new colours: on Welcome, and at the end of a run on Home. */
 const val PHONE_REDRAW_MILLIS = 1500
 
@@ -69,7 +72,11 @@ val PhoneRedrawEasing = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
  * and nothing in it moves.
  */
 @Composable
-fun animationsRemoved(): Boolean {
+fun animationsRemoved(): Boolean = LocalAnimationsRemoved.current ?: rememberAnimationsRemoved()
+
+/** Observe the system once at the root of the theme, even when several drawings are visible. */
+@Composable
+internal fun rememberAnimationsRemoved(): Boolean {
     if (LocalStillDrawings.current || LocalInspectionMode.current) return true
     val resolver = LocalContext.current.contentResolver
     var removed by remember(resolver) { mutableStateOf(removesAnimations(resolver)) }

@@ -7,13 +7,9 @@ import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -77,6 +73,7 @@ import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -224,6 +221,7 @@ import io.github.barqallayl.burkan.designsystem.component.SegmentGap
 import io.github.barqallayl.burkan.designsystem.component.SegmentedColumn
 import io.github.barqallayl.burkan.designsystem.component.Tone
 import io.github.barqallayl.burkan.designsystem.component.accentTextColor
+import io.github.barqallayl.burkan.designsystem.component.animationsRemoved
 import io.github.barqallayl.burkan.designsystem.component.burkanButtonColors
 import io.github.barqallayl.burkan.designsystem.component.burkanButtonShapes
 import io.github.barqallayl.burkan.designsystem.component.burkanTonalButtonColors
@@ -1217,10 +1215,11 @@ private fun OneUiSummary(state: HomeState, actions: HomeActions, follow: Boolean
     }
     var lastGlow by remember { mutableStateOf(glowTarget ?: accent) }
     if (glowTarget != null) lastGlow = glowTarget
-    val glow by animateColorAsState(lastGlow, tween(GLOW_MILLIS), label = "summary glow")
+    val motion = burkanMotion
+    val glow by animateColorAsState(lastGlow, motion.tint(), label = "summary glow")
     val glowStrength by animateFloatAsState(
         if (glowTarget == null) 0f else 1f,
-        tween(GLOW_MILLIS),
+        motion.tint(),
         label = "summary glow strength",
     )
     Box(
@@ -1318,7 +1317,6 @@ private fun OneUiSummary(state: HomeState, actions: HomeActions, follow: Boolean
     }
 }
 
-private const val GLOW_MILLIS = 500
 private const val GLOW_ALPHA = 0.3f
 
 /** How far the glow reaches to each side, as a share of the card's width, and how flat its oval is. */
@@ -1349,10 +1347,11 @@ private fun SummaryAction(
         .heightIn(min = SUMMARY_ACTION_HEIGHT)
         .widthIn(min = SUMMARY_ACTION_MIN_WIDTH)
     val style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+    val motion = burkanMotion
     AnimatedContent(
         targetState = action,
         modifier = modifier,
-        transitionSpec = { fadeIn() togetherWith fadeOut() using SizeTransform(clip = false) },
+        transitionSpec = { motion.replaceSection() },
         contentAlignment = Alignment.Center,
         label = "summary action",
     ) { shown ->
@@ -1470,10 +1469,7 @@ private fun MaterialProgress(
     val motion = burkanMotion
     AnimatedContent(
         targetState = state.runSteps.isNotEmpty(),
-        transitionSpec = {
-            fadeIn(motion.appear()) togetherWith fadeOut(motion.vanish()) using
-                SizeTransform(clip = false) { _, _ -> motion.move() }
-        },
+        transitionSpec = { motion.replaceSection() },
         label = "surfaces or steps",
     ) { steps ->
         if (steps) FoldedRun(state, follow, covered, expansion) else Surfaces(state, onShowBehind)
@@ -1575,12 +1571,10 @@ private fun RunLine?.mark(phase: RunPhase?): Pair<ImageVector, Tone> = when (thi
  */
 @Composable
 private fun OneUiProgress(state: HomeState, follow: Boolean, covered: Dp, onShowBehind: () -> Unit) {
+    val motion = burkanMotion
     AnimatedContent(
         targetState = state.showsRun,
-        transitionSpec = {
-            fadeIn(tween(SWAP_IN_MILLIS, delayMillis = SWAP_OUT_MILLIS)) togetherWith
-                fadeOut(tween(SWAP_OUT_MILLIS)) using SizeTransform(clip = false)
-        },
+        transitionSpec = { motion.replaceSection() },
         label = "surfaces or steps",
     ) { steps ->
         Column {
@@ -1594,9 +1588,6 @@ private fun OneUiProgress(state: HomeState, follow: Boolean, covered: Dp, onShow
         }
     }
 }
-
-private const val SWAP_OUT_MILLIS = 90
-private const val SWAP_IN_MILLIS = 220
 
 @Composable
 private fun RunChecklist(state: HomeState, follow: Boolean = false, covered: Dp = 0.dp) {
@@ -1625,7 +1616,7 @@ private fun ChecklistRows(state: HomeState, follow: Boolean, covered: Dp) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp)
-            .animateContentSize(spring(stiffness = Spring.StiffnessMediumLow)),
+            .animateContentSize(burkanMotion.settle()),
     ) {
         steps.forEachIndexed { index, phase ->
             key(index) {
@@ -1767,7 +1758,8 @@ private val CHECKLIST_ROW_HEIGHT = 56.dp
  */
 @Composable
 private fun StepProgress(progress: AppProgress) {
-    val shown by animateFloatAsState(
+    val still = animationsRemoved()
+    val shown = if (still) null else animateFloatAsState(
         progress.fraction,
         animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec,
         label = "apps done",
@@ -1775,7 +1767,7 @@ private fun StepProgress(progress: AppProgress) {
     Spacer(Modifier.height(8.dp))
     if (LocalAppStyle.current == AppStyle.OneUi) {
         LinearProgressIndicator(
-            progress = { shown },
+            progress = { shown?.value ?: progress.fraction },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(4.dp),
@@ -1786,7 +1778,11 @@ private fun StepProgress(progress: AppProgress) {
             drawStopIndicator = {},
         )
     } else {
-        LinearWavyProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth())
+        LinearWavyProgressIndicator(
+            progress = { shown?.value ?: progress.fraction },
+            modifier = Modifier.fillMaxWidth(),
+            waveSpeed = if (still) 0.dp else WavyProgressIndicatorDefaults.LinearDeterminateWavelength,
+        )
     }
     Spacer(Modifier.height(4.dp))
     Text(

@@ -83,7 +83,13 @@ private fun rememberRunRing(state: HomeState): RunRingState {
     val ring = remember { RunRingState(running, share) }
     val motion = burkanMotion
     val result = state.finishedRun?.result
-    LaunchedEffect(running, result) {
+    val still = animationsRemoved()
+    LaunchedEffect(running, result, still) {
+        if (still) {
+            ring.isHeld = running
+            ring.presence.snapTo(if (running) 1f else 0f)
+            return@LaunchedEffect
+        }
         if (running) {
             if (!ring.isHeld) {
                 ring.share.snapTo(0f)
@@ -100,8 +106,11 @@ private fun rememberRunRing(state: HomeState): RunRingState {
             ring.presence.animateTo(0f, motion.move())
         }
     }
-    LaunchedEffect(running, share) {
-        if (running) ring.share.animateTo(share, WavyProgressIndicatorDefaults.ProgressAnimationSpec)
+    LaunchedEffect(running, share, still) {
+        if (running) {
+            if (still) ring.share.snapTo(share)
+            else ring.share.animateTo(share, WavyProgressIndicatorDefaults.ProgressAnimationSpec)
+        }
     }
     return ring
 }

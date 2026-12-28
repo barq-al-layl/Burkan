@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import com.composables.icons.materialsymbols.MaterialSymbols
@@ -70,6 +71,7 @@ import io.github.barqallayl.burkan.designsystem.component.BurkanMessage
 import io.github.barqallayl.burkan.designsystem.component.BurkanFilterRow
 import io.github.barqallayl.burkan.designsystem.component.BurkanSectionTitle
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegment
+import io.github.barqallayl.burkan.designsystem.component.BurkanTextButton
 import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
 import io.github.barqallayl.burkan.designsystem.component.GroupGap
 import io.github.barqallayl.burkan.designsystem.component.NavigationButtonsGlass
@@ -133,7 +135,7 @@ fun LogScreen() {
 }
 
 @Composable
-private fun LogContent(
+internal fun LogContent(
     state: LogState,
     zone: ZoneId,
     onToggle: (RunLogEntry) -> Unit,
@@ -407,6 +409,16 @@ private fun RunStepLines(run: RunLogEntry, modifier: Modifier) {
             val small = LocalTextStyle.current.merge(MaterialTheme.typography.bodySmall)
             val figures = small.copy(fontFeatureSettings = "tnum")
             val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+            val resources = LocalResources.current
+            if (run.result == RunResult.Failed && run.error == null) {
+                run.steps.firstOrNull { it.error != null }?.let {
+                    Text(
+                        stringResource(R.string.log_failed_operation, it.kind.label().text()),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
             run.error?.let {
                 Text(
                     stringResource(it.logResource),
@@ -414,6 +426,7 @@ private fun RunStepLines(run: RunLogEntry, modifier: Modifier) {
                 )
             }
             run.detail?.let { Text(it, style = small, color = quiet) }
+            RendererChanges(resources.rendererSummary(run))
             run.steps.forEach { step ->
                 Column {
                     Row(
@@ -438,11 +451,50 @@ private fun RunStepLines(run: RunLogEntry, modifier: Modifier) {
                     }
                 }
             }
-            // What stands behind the steps, for whoever is looking for a fault: quieter, and after them.
-            val lines = LocalResources.current.runDetailLines(run)
+            val lines = resources.runDetailLines(run, includeReadings = false)
             if (lines.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     lines.forEach { Text(it, style = small, color = quiet) }
+                }
+            }
+            val readings = resources.runReadings(run)
+            if (readings.isNotEmpty()) ReadingDetails(readings)
+        }
+    }
+}
+
+@Composable
+private fun RendererChanges(lines: List<String>) {
+    if (lines.isEmpty()) return
+    if (LocalAppStyle.current == AppStyle.OneUi) {
+        Text(lines.joinToString(" "), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    } else {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        ) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                lines.forEach { Text(it) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReadingDetails(readings: List<String>) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val motion = burkanMotion
+    val turn by animateFloatAsState(if (open) HALF_TURN else 0f, motion.move(), label = "readings")
+    Column {
+        BurkanTextButton(onClick = { open = !open }) {
+            Text(stringResource(R.string.log_details))
+            Icon(MaterialSymbols.Outlined.Expand_more, contentDescription = null, modifier = Modifier.rotate(turn))
+        }
+        AnimatedVisibility(visible = open, enter = motion.expandInPlace(), exit = motion.shrinkInPlace()) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                readings.forEach {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -551,6 +603,20 @@ private fun LogExpandedPreview() {
     val state =
         LogState(sampleRuns, expanded = setOf(sampleRuns[0].startedAt, sampleRuns[1].startedAt))
     LogContent(state, ZoneOffset.UTC, onToggle = {}, onShare = {}, onBack = {})
+}
+
+@Preview(showBackground = true, widthDp = 320, heightDp = 900)
+@Composable
+private fun LogChangesLargeTextPreview() {
+    BurkanPreviewTheme(fontScale = 1.5f) {
+        val run = sampleRuns.first().copy(
+            result = RunResult.Postponed,
+            steps = listOf(LoggedStep(StepKind.RestartLauncher, duration = 3.seconds)),
+            after = RendererStatus(Renderer.Vulkan, Renderer.OpenGL, Renderer.Vulkan, Renderer.NotDrawn),
+        )
+        val state = LogState(listOf(run), expanded = setOf(run.startedAt))
+        LogContent(state, ZoneOffset.UTC, onToggle = {}, onShare = {}, onBack = {})
+    }
 }
 
 @PreviewWrapper(BurkanPreviewWrapper::class)

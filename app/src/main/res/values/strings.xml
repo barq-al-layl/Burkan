@@ -176,6 +176,7 @@
     <string name="licences_open_website">Website</string>
     <string name="licences_open_licence">Licence</string>
     <string name="licences_empty_title">No libraries listed</string>
+    <string name="licences_none_found_title">No library found</string>
     <string name="licences_empty_text">This build has no list of libraries. The source code has one.</string>
     <string name="licences_failed_title">Licences could not be shown</string>
     <string name="dialog_cancel">Cancel</string>
@@ -514,6 +515,12 @@
     <string name="log_share">Share</string>
     <string name="log_expand">Show the steps</string>
     <string name="log_collapse">Hide the steps</string>
+    <string name="log_details">Details</string>
+    <string name="log_join_parts">%1$s and %2$s</string>
+    <string name="log_failed_operation">Failed · %1$s</string>
+    <string name="log_switched">%1$s switched to %2$s.</string>
+    <string name="log_stayed">%1$s stayed on %2$s.</string>
+    <string name="log_unchanged">No renderer changed.</string>
     <string name="log_empty_title">No runs yet</string>
     <string name="log_empty_text">Each run appears here, with its steps, when Burkan applies Vulkan.</string>
     <string name="log_unreadable_title">The log could not be read</string>

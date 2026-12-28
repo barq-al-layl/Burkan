@@ -137,7 +137,7 @@ fun ExclusionsScreen() {
 }
 
 @Composable
-private fun ExclusionsContent(
+internal fun ExclusionsContent(
     state: ExclusionsState,
     query: String,
     filter: AppFilter,

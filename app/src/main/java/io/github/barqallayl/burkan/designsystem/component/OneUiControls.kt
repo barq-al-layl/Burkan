@@ -1,8 +1,6 @@
 package io.github.barqallayl.burkan.designsystem.component
 
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -48,6 +46,7 @@ import com.composables.icons.materialsymbols.outlined.Close
 import com.composables.icons.materialsymbols.outlined.Search
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
+import io.github.barqallayl.burkan.designsystem.burkanMotion
 
 /**
  * One UI's switch: a small pill that fills with the accent, and a white thumb that slides across it. It only shows
@@ -58,7 +57,7 @@ import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 fun OneUiSwitch(checked: Boolean, modifier: Modifier = Modifier) {
     val position by animateFloatAsState(
         targetValue = if (checked) 1f else 0f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = burkanMotion.switchThumb(),
         label = "switch",
     )
     val on = MaterialTheme.colorScheme.primary
@@ -96,7 +95,7 @@ fun BurkanFloatingSearch(
     val focus = remember { FocusRequester() }
     val share by animateFloatAsState(
         targetValue = if (focused || query.isNotEmpty()) 1f else RESTING_SHARE,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = burkanMotion.searchWidth(),
         label = "searchWidth",
     )
     Box(

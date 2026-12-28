@@ -22,6 +22,8 @@ import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.materialkolor.material3.DynamicMaterialExpressiveTheme
 import com.materialkolor.material3.rememberDynamicColorScheme
+import io.github.barqallayl.burkan.designsystem.component.LocalAnimationsRemoved
+import io.github.barqallayl.burkan.designsystem.component.rememberAnimationsRemoved
 
 /**
  * The app's theme, in one of its two styles.
@@ -51,7 +53,11 @@ fun BurkanTheme(
     val statusColors = remember(isDarkTheme) { statusColors(isDarkTheme) }
     // The phone's contrast setting, which the schemes generated here follow as the phone's own scheme does.
     val contrast = contrastLevel(rememberSystemContrast())
-    CompositionLocalProvider(LocalAppStyle provides appStyle, LocalStatusColors provides statusColors) {
+    CompositionLocalProvider(
+        LocalAppStyle provides appStyle,
+        LocalStatusColors provides statusColors,
+        LocalAnimationsRemoved provides rememberAnimationsRemoved(),
+    ) {
         when (appStyle) {
             AppStyle.Material -> {
                 val color = seedColor.color
