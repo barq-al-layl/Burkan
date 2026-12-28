@@ -1,21 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    A volcano with a drop of lava rising over its crater: "burkan" is Arabic for volcano. Gentle flanks on a flat base
-    and one shallow round crater, so it reads as a volcano rather than a bell. The same-colour stroke only rounds the
-    corners. Kept inside the 66 dp safe zone, and drawn in one colour so it also serves as the themed icon.
--->
+<!-- The ember fits the V in the crater. The same silhouette serves as the themed icon. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M31.5,72 Q40.5,63.5 46,47 L49.6,47 A5.02,5.02 0 0 0 58.4,47 L62,47 Q67.5,63.5 76.5,72 Z"
-        android:strokeWidth="3.5"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeLineJoin="round" />
+        android:fillColor="#DBEDFF"
+        android:pathData="M51.252 29.268 Q54 24.509 56.748 29.268 L59.496 34.027 Q61.786 37.993 58.58 41.199 L55.832 43.947 Q54 45.779 52.168 43.947 L49.42 41.199 Q46.214 37.993 48.504 34.027 Z" />
     <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M54,30.6 C55.75,33.96 57.7,36.56 57.7,38.6 A3.7,3.7 0 0 1 50.3,38.6 C50.3,36.56 52.25,33.96 54,30.6 Z" />
+        android:fillColor="#DBEDFF"
+        android:pathData="M39.573 47.13 Q40.718 43.695 43.924 43.695 Q45.527 43.695 47.13 45.298 L51.939 50.107 Q54 52.168 56.061 50.107 L60.87 45.298 Q62.473 43.695 64.076 43.695 Q67.282 43.695 68.427 47.13 C71.175 55.374 74.152 60.641 78.503 67.053 C81.022 70.765 79.19 74.152 74.61 74.152 H33.39 C28.81 74.152 26.978 70.765 29.497 67.053 C33.848 60.641 36.825 55.374 39.573 47.13 Z" />
 </vector>
