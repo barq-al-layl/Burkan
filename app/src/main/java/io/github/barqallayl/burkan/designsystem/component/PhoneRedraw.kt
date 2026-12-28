@@ -1,6 +1,7 @@
 package io.github.barqallayl.burkan.designsystem.component
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.runtime.Composable
@@ -45,13 +46,13 @@ fun PhoneRedraw(
         } else if (!played) {
             progress.animateTo(
                 1f,
-                tween(PHONE_REDRAW_MILLIS, delayMillis = START_DELAY_MILLIS, easing = PhoneRedrawEasing),
+                tween(PHONE_REDRAW_MILLIS, delayMillis = START_DELAY_MILLIS, easing = LinearEasing),
             )
             played = true
         }
     }
     val phone: @Composable (Modifier) -> Unit = { phoneModifier ->
-        PhoneDrawing(PhoneLooks.all(PartLook.OpenGL), to, sweep = progress.value, modifier = phoneModifier)
+        PhoneDrawing(PhoneLooks.all(PartLook.OpenGL), to, phoneModifier, compact = false) { progress.value }
     }
     val spoken = if (description == null) modifier else modifier.semantics { contentDescription = description }
     if (LocalAppStyle.current == AppStyle.OneUi) {
@@ -72,4 +73,4 @@ fun PhoneRedraw(
 private const val START_DELAY_MILLIS = 350
 
 /** How far down the line is when the shape turns: at the last of the phone's parts. */
-private const val SHAPE_TURNS_AT = 0.8f
+private const val SHAPE_TURNS_AT = 0.68f

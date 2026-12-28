@@ -174,7 +174,9 @@ The status, and the two actions. The two styles lay it out differently; what it 
   row. Waiting for the lock puts a padlock in the status bar. While the status is read and during a run the parts
   are outlines, and a line passes slowly down the phone, over and over, as the card's progress indicator. When a run
   the user watched ends, the line passes once more and the parts take their new colours as it reaches them, as on
-  Welcome; opening or coming back to Home shows the phone as it is, at once. With Android's animations removed, and
+  Welcome. Each row of icons and keys lifts slightly as the line passes. A reflection crosses the screen once
+  at the end of a redraw. The smaller phone on Home keeps only the volcano on the app icons and has fewer,
+  wider keys. Opening or coming back to Home shows the phone as it is, at once. With Android's animations removed, and
   in previews, nothing moves. The drawing says nothing to TalkBack: the headline and the rows say it all in words.
   It is `PhoneDrawing` in `designsystem/component`, which Welcome draws with too. `BurkanTheme` watches Android's
   animation setting once for the whole screen. Turning motion off during a run keeps the current progress and

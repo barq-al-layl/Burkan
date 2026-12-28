@@ -5,8 +5,8 @@ import android.database.ContentObserver
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.foundation.Canvas
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -20,15 +20,25 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.unit.dp
+import io.github.barqallayl.burkan.designsystem.AppStyle
+import io.github.barqallayl.burkan.designsystem.LocalAppStyle
+import io.github.barqallayl.burkan.designsystem.burkanStatusColors
+import io.github.barqallayl.burkan.designsystem.illustration.Paper
+import io.github.barqallayl.burkan.designsystem.illustration.PaperColors
 
 /**
  * How one part of the drawn phone looks: drawn with Vulkan, in the accent; drawn with OpenGL, in the scheme's neutral
@@ -64,9 +74,6 @@ internal val LocalAnimationsRemoved = compositionLocalOf<Boolean?> { null }
 /** How long the phone takes to redraw itself in its new colours: on Welcome, and at the end of a run on Home. */
 const val PHONE_REDRAW_MILLIS = 1500
 
-/** Fast at first and slow to settle: a redraw that starts at once and finishes gently. */
-val PhoneRedrawEasing = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
-
 /**
  * Whether the phone has Android's animations removed, or is drawn for a preview: a drawing then shows how it ends,
  * and nothing in it moves.
@@ -99,275 +106,241 @@ private fun removesAnimations(resolver: ContentResolver): Boolean =
     Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
 /**
- * A phone, drawn in the style's own colours, its parts looking as [from] says until a line passing down the screen
- * reaches them, and as [to] says after. [sweep] is how far down the line is: 0 above the screen, 1 below it, where
- * nothing is left to change and the line is gone. With [from] and [to] the same, it draws the phone as they say,
- * with the line passing over it for as long as [sweep] is between the two.
- *
- * It is a picture and nothing else: whatever it shows, the screen says in words as well.
+ * Welcome demonstrates a redraw. Home draws the actual state and uses fewer details at its smaller size.
+ * Reading the clock here keeps the surrounding screen out of the animation.
  */
 @Composable
-fun PhoneDrawing(from: PhoneLooks, to: PhoneLooks, sweep: Float, modifier: Modifier = Modifier) {
-    val scheme = MaterialTheme.colorScheme
-    val colors = PhoneColors(
-        body = scheme.surfaceContainerHigh,
-        frame = scheme.outline,
-        screen = scheme.surfaceContainerLowest,
-        openGl = scheme.surfaceContainerHighest,
-        vulkan = scheme.primary,
-        panelVulkan = scheme.primaryContainer,
-        outline = scheme.outlineVariant,
-        sweep = scheme.primary,
-        lock = scheme.onSurfaceVariant,
-    )
-    Canvas(modifier = modifier) { drawPhone(from, to, sweep, colors) }
-}
-
-/** The colours the phone is drawn in. */
-private class PhoneColors(
-    val body: Color,
-    val frame: Color,
-    val screen: Color,
-    val openGl: Color,
-    val vulkan: Color,
-    val panelVulkan: Color,
-    val outline: Color,
-    val sweep: Color,
-    val lock: Color,
-)
-
-/** A part's fill and the line round it, which an outline has and a filled part does not. */
-private class Paint(val fill: Color, val stroke: Color)
-
-private fun PhoneColors.paint(look: PartLook): Paint = when (look) {
-    PartLook.Vulkan -> Paint(vulkan, Color.Transparent)
-    PartLook.OpenGL -> Paint(openGl, Color.Transparent)
-    PartLook.Outline -> Paint(Color.Transparent, outline)
-}
-
-/** The keyboard's panel, set behind its keys in a lighter tone of the part's colour. */
-private fun PhoneColors.panelPaint(look: PartLook): Paint = when (look) {
-    PartLook.Vulkan -> Paint(panelVulkan, Color.Transparent)
-    PartLook.OpenGL -> Paint(openGl, Color.Transparent)
-    PartLook.Outline -> Paint(Color.Transparent, outline)
-}
-
-private fun blend(from: Paint, to: Paint, amount: Float) =
-    Paint(lerp(from.fill, to.fill, amount), lerp(from.stroke, to.stroke, amount))
-
-/** The phone, fitted and centred in the canvas. */
-private fun DrawScope.drawPhone(from: PhoneLooks, to: PhoneLooks, sweep: Float, colors: PhoneColors) {
-    // A phone's proportions, as large as the room allows.
-    val height = minOf(size.height, size.width / PHONE_ASPECT)
-    val width = height * PHONE_ASPECT
-    val left = (size.width - width) / 2
-    val top = (size.height - height) / 2
-    val frame = 2.dp.toPx()
-
-    drawRoundRect(
-        colors.body,
-        topLeft = Offset(left, top),
-        size = Size(width, height),
-        cornerRadius = CornerRadius(width * 0.16f),
-    )
-    drawRoundRect(
-        colors.frame,
-        topLeft = Offset(left + frame / 2, top + frame / 2),
-        size = Size(width - frame, height - frame),
-        cornerRadius = CornerRadius(width * 0.16f),
-        style = Stroke(frame),
-    )
-    val inset = width * 0.055f
-    val screen = Area(left + inset, top + inset, width - inset * 2, height - inset * 2)
-    drawRoundRect(
-        colors.screen,
-        topLeft = Offset(screen.left, screen.top),
-        size = Size(screen.width, screen.height),
-        cornerRadius = CornerRadius(width * 0.11f),
-    )
-
-    // The line that redraws the screen, from just above it to just below it, and how far behind it a part takes to
-    // change.
-    val fade = screen.height * 0.12f
-    val sweepY = screen.top - fade + (screen.height + fade * 2) * sweep
-    val redrawn = { y: Float -> ((sweepY - y) / fade).coerceIn(0f, 1f) }
-    val stroke = 1.dp.toPx()
-
-    drawStatusBar(screen, stroke) { y -> blend(colors.paint(from.statusBar), colors.paint(to.statusBar), redrawn(y)) }
-    if (to.statusBarLocked || from.statusBarLocked) {
-        val shown = if (to.statusBarLocked == from.statusBarLocked) 1f else {
-            val amount = redrawn(screen.top)
-            if (to.statusBarLocked) amount else 1f - amount
-        }
-        drawPadlock(screen, colors.lock.copy(alpha = colors.lock.alpha * shown))
-    }
-    drawHomeScreen(screen, stroke) { y ->
-        blend(colors.paint(from.homeScreen), colors.paint(to.homeScreen), redrawn(y))
-    }
-    drawKeyboard(
-        screen,
-        stroke,
-        panelAt = { y -> blend(colors.panelPaint(from.keyboard), colors.panelPaint(to.keyboard), redrawn(y)) },
-        keyAt = { y -> blend(colors.paint(from.keyboard), colors.paint(to.keyboard), redrawn(y)) },
-    )
-
-    // The line itself, soft above and sharp at its edge, gone once the whole screen is redrawn.
-    if (sweep in 0.001f..0.999f) {
-        val band = fade * 0.9f
-        val bandTop = (sweepY - band).coerceAtLeast(screen.top)
-        val bandBottom = sweepY.coerceAtMost(screen.top + screen.height)
-        if (bandBottom > bandTop) {
-            drawRect(
-                Brush.verticalGradient(
-                    0f to colors.sweep.copy(alpha = 0f),
-                    1f to colors.sweep.copy(alpha = 0.28f),
-                    startY = sweepY - band,
-                    endY = sweepY,
-                ),
-                topLeft = Offset(screen.left, bandTop),
-                size = Size(screen.width, bandBottom - bandTop),
-            )
-        }
-        if (sweepY in screen.top..(screen.top + screen.height)) {
-            drawLine(
-                colors.sweep.copy(alpha = 0.8f),
-                start = Offset(screen.left + screen.width * 0.04f, sweepY),
-                end = Offset(screen.left + screen.width * 0.96f, sweepY),
-                strokeWidth = 1.5.dp.toPx(),
-            )
-        }
-    }
-}
-
-/** A rounded shape in [paint]: its fill, then the line round it where it is an outline. */
-private fun DrawScope.part(paint: Paint, topLeft: Offset, size: Size, radius: Float, stroke: Float) {
-    drawRoundRect(paint.fill, topLeft = topLeft, size = size, cornerRadius = CornerRadius(radius))
-    if (paint.stroke.alpha > 0f) {
-        drawRoundRect(
-            paint.stroke,
-            topLeft = Offset(topLeft.x + stroke / 2, topLeft.y + stroke / 2),
-            size = Size(size.width - stroke, size.height - stroke),
-            cornerRadius = CornerRadius(radius),
-            style = Stroke(stroke),
-        )
-    }
-}
-
-/** The status bar: the time on the left, and the signal, Wi-Fi and battery on the right. */
-private fun DrawScope.drawStatusBar(screen: Area, stroke: Float, paintAt: (Float) -> Paint) {
-    val y = screen.top + screen.height * 0.035f
-    val h = screen.height * 0.026f
-    val margin = screen.width * 0.09f
-    val paint = paintAt(y + h / 2)
-    part(paint, Offset(screen.left + margin, y), Size(screen.width * 0.17f, h), h / 2, stroke)
-    val dot = h
-    repeat(3) { index ->
-        val x = screen.left + screen.width - margin - dot * (index + 1) - dot * 0.6f * index
-        part(paint, Offset(x, y), Size(dot, dot), dot * 0.3f, stroke)
-    }
-}
-
-/**
- * A padlock in the middle of the status bar: System UI waits for the next lock. It stands taller than the bar, so
- * that it can still be made out on a phone drawn small.
- */
-private fun DrawScope.drawPadlock(screen: Area, color: Color) {
-    if (color.alpha == 0f) return
-    val barMiddle = screen.top + screen.height * 0.05f
-    val bodyHeight = screen.height * 0.05f
-    val bodyWidth = bodyHeight * 1.2f
-    val centreX = screen.left + screen.width / 2
-    val bodyTop = barMiddle - bodyHeight * 0.2f
-    drawRoundRect(
-        color,
-        topLeft = Offset(centreX - bodyWidth / 2, bodyTop),
-        size = Size(bodyWidth, bodyHeight),
-        cornerRadius = CornerRadius(bodyHeight * 0.2f),
-    )
-    val shackleWidth = bodyWidth * 0.62f
-    drawArc(
-        color,
-        startAngle = 180f,
-        sweepAngle = 180f,
-        useCenter = false,
-        topLeft = Offset(centreX - shackleWidth / 2, bodyTop - shackleWidth * 0.55f),
-        size = Size(shackleWidth, shackleWidth * 1.1f),
-        style = Stroke(bodyHeight * 0.22f),
-    )
-}
-
-/** The home screen: a grid of app icons, four by four, then the row of the dock. */
-private fun DrawScope.drawHomeScreen(screen: Area, stroke: Float, paintAt: (Float) -> Paint) {
-    val columns = 4
-    val margin = screen.width * 0.11f
-    val gap = (screen.width - margin * 2) / columns
-    val tile = gap * 0.62f
-    val first = screen.top + screen.height * 0.13f
-    val rows = listOf(0, 1, 2, 3).map { first + it * gap * 1.12f } +
-        // The dock, a little apart from the grid.
-        (first + 4 * gap * 1.12f + gap * 0.25f)
-    rows.forEach { y ->
-        val paint = paintAt(y + tile / 2)
-        repeat(columns) { column ->
-            val x = screen.left + margin + column * gap + (gap - tile) / 2
-            part(paint, Offset(x, y), Size(tile, tile), tile * 0.32f, stroke)
-        }
-    }
-}
-
-/** The keyboard, open at the bottom: its panel, three rows of keys and the space bar. */
-private fun DrawScope.drawKeyboard(
-    screen: Area,
-    stroke: Float,
-    panelAt: (Float) -> Paint,
-    keyAt: (Float) -> Paint,
+internal fun PhoneDrawing(
+    from: PhoneLooks,
+    to: PhoneLooks,
+    modifier: Modifier,
+    compact: Boolean,
+    sweep: () -> Float,
 ) {
-    val panelTop = screen.top + screen.height * 0.70f
-    val panel = Area(screen.left, panelTop, screen.width, screen.top + screen.height - panelTop)
-    val panelPaint = panelAt(panel.top + panel.height * 0.1f)
-    // The panel's fill is lighter than the keys on it.
-    drawRoundRect(
-        panelPaint.fill.copy(alpha = panelPaint.fill.alpha * PANEL_ALPHA),
-        topLeft = Offset(panel.left, panel.top),
-        size = Size(panel.width, panel.height),
-        cornerRadius = CornerRadius(screen.width * 0.08f),
-    )
-    val rowCounts = listOf(10, 9, 7)
-    val margin = panel.width * 0.05f
-    val keyGap = panel.width * 0.012f
-    val keyHeight = panel.height * 0.16f
-    val rowGap = panel.height * 0.06f
-    var y = panel.top + panel.height * 0.12f
-    rowCounts.forEach { count ->
-        val keyWidth = (panel.width - margin * 2 - keyGap * 9) / 10
-        val rowWidth = keyWidth * count + keyGap * (count - 1)
-        val start = panel.left + (panel.width - rowWidth) / 2
-        val paint = keyAt(y + keyHeight / 2)
-        repeat(count) { index ->
-            part(
-                paint,
-                Offset(start + index * (keyWidth + keyGap), y),
-                Size(keyWidth, keyHeight),
-                keyHeight * 0.25f,
-                stroke,
-            )
-        }
-        y += keyHeight + rowGap
+    val scheme = MaterialTheme.colorScheme
+    val status = burkanStatusColors
+    val oneUi = LocalAppStyle.current == AppStyle.OneUi
+    val colors = remember(scheme, status, oneUi) {
+        PhoneColors(PaperColors(scheme, status, oneUi), scheme, oneUi)
     }
-    val spaceWidth = panel.width * 0.46f
-    part(
-        keyAt(y + keyHeight / 2),
-        Offset(panel.left + (panel.width - spaceWidth) / 2, y),
-        Size(spaceWidth, keyHeight),
-        keyHeight * 0.5f,
-        stroke,
-    )
+    val paths = remember { mutableMapOf<String, Path>() }
+    val screen = remember { Path().apply { addRoundRect(RoundRect(0f, 0f, 120f, 256f, CornerRadius(17f))) } }
+    Canvas(modifier) {
+        val progress = sweep()
+        val paper = Paper(this, colors.paper, paths, progress)
+        val clock = PhoneSweep(progress, scanning = from == to)
+        // A 132 × 268 body around a 120 × 256 screen, plus room for the buttons.
+        val factor = minOf(size.height / 268f, size.width / 138f)
+        translate(center.x - 60f * factor, center.y - 128f * factor) {
+            scale(factor, pivot = Offset.Zero) {
+                paper.rect(122, 46, 7, 30, 3, colors.frame)
+                paper.rect(122, 88, 7, 17, 3, colors.frame)
+                paper.rect(-6, -6, 132, 268, 23, colors.frame)
+                clipPath(screen) {
+                    paper.rect(0, 0, 120, 256, 0, colors.screen)
+                    val face = PhoneFace(this, paper, colors, clock, compact)
+                    face.statusBar(from, to)
+                    face.launcher(from.homeScreen, to.homeScreen)
+                    face.keyboard(from.keyboard, to.keyboard)
+                    face.light()
+                }
+            }
+        }
+    }
 }
 
-private class Area(val left: Float, val top: Float, val width: Float, val height: Float)
+/** A busy pass only scans. A redraw leaves time for the reflection after reaching the space bar. */
+internal class PhoneSweep(progress: Float, scanning: Boolean) {
+    private val millis = progress * PHONE_REDRAW_MILLIS
+    val line = if (scanning) -10f + 294f * progress else -10f + 278f * millis / 1260f
+    val reflection = if (scanning) 0f else ((millis - 1130f) / 370f).coerceIn(0f, 1f)
 
-/** A phone's width over its height. */
-private const val PHONE_ASPECT = 0.5f
+    fun fillAt(y: Float): Float {
+        val t = ((line - y + 20f) / 43f).coerceIn(0f, 1f)
+        return t * t * (3f - 2f * t)
+    }
 
-/** How much of its colour the keyboard's panel takes, behind the keys. */
-private const val PANEL_ALPHA = 0.55f
+    fun liftAt(y: Float): Float {
+        val t = fillAt(y)
+        return 4f * t * (1f - t)
+    }
+}
+
+private class PhoneColors(val paper: PaperColors, scheme: ColorScheme, oneUi: Boolean) {
+    private val dark = scheme.surface.luminance() < 0.5f
+    val screen = if (dark) paper.page else paper.face
+    val frame = if (dark) paper.highlight else paper.mid
+
+    // Even a strongly tinted theme must leave OpenGL grey and the empty outlines visible.
+    val neutral = lerp(Color.Gray, scheme.surface, if (dark) 0.05f else 0.25f)
+    val outline = if (dark) lerp(Color.Gray, Color.White, 0.27f) else neutral
+    val panel = lerp(screen, neutral, 0.17f)
+    val keys = if (dark) paper.ink else paper.mid
+    val tiles = listOf(
+        paper.accent,
+        lerp(paper.accent, paper.highlight, 0.65f),
+        if (oneUi) lerp(paper.accent, paper.frame, 0.5f) else paper.mid,
+        lerp(paper.mid, paper.highlight, 0.42f),
+    )
+    val symbol = if (dark && !oneUi) paper.glass else Color.White
+}
+
+private class PhoneFace(
+    private val canvas: DrawScope,
+    private val paper: Paper,
+    private val colors: PhoneColors,
+    private val clock: PhoneSweep,
+    private val compact: Boolean,
+) {
+    private val palette = colors.paper
+
+    /** An unknown part is hollow. Only the part the scan has reached takes its new colour. */
+    private inner class Part(val from: PartLook, val to: PartLook, y: Float) {
+        private val t = clock.fillAt(y)
+        val pulse = if (from == to || to == PartLook.Outline) 0f else clock.liftAt(y)
+        val solid = lerpAmount(from != PartLook.Outline, to != PartLook.Outline, t)
+        val outline = colors.outline.copy(alpha = 1f - solid)
+
+        fun color(accent: Color, neutral: Color = colors.neutral): Color {
+            val active = lerpAmount(from == PartLook.Vulkan, to == PartLook.Vulkan, t)
+            return lerp(neutral, accent, active).copy(alpha = solid)
+        }
+
+        fun block(x: Float, y: Float, w: Float, h: Float, radius: Float, accent: Color) {
+            val corner = CornerRadius(radius)
+            val origin = Offset(x, y)
+            val size = Size(w, h)
+            if (solid > 0f) canvas.drawRoundRect(color(accent), origin, size, corner)
+            if (solid < 1f) {
+                canvas.drawRoundRect(outline, origin, size, corner, style = Stroke(if (compact) 2.4f else 1.6f))
+            }
+        }
+    }
+
+    fun statusBar(from: PhoneLooks, to: PhoneLooks) {
+        val time = Part(from.statusBar, to.statusBar, 14f)
+        val wifi = Part(from.statusBar, to.statusBar, 24f)
+        val battery = Part(from.statusBar, to.statusBar, 34f)
+        time.block(11f, 10f, 20f, 5f, 2.5f, palette.ink)
+        val fan = "M85 10Q91 5 97 10L91 16Z"
+        paper.path(fan, wifi.color(palette.ink))
+        if (wifi.solid < 1f) paper.path(fan, wifi.outline, 1.8f)
+        battery.block(99f, 9f, 11f, 7f, 2f, palette.ink)
+        paper.rect(110, 11, 2, 3, 1, if (battery.solid == 0f) battery.outline else battery.color(palette.ink))
+        val lock = lerpAmount(from.statusBarLocked, to.statusBarLocked, clock.fillAt(24f))
+        paper.dot(60, 12, 4f, palette.ink)
+        paper.dot(61, 11, 1.25f, palette.edge)
+        if (lock > 0f) {
+            paper.piece(60, 16, scale = lock * if (compact) 1.18f else 1f) {
+                paper.dot(60, 16, 13f, palette.warning)
+                paper.rect(54, 15, 12, 9, 2, palette.onWarning)
+                paper.path("M56 16V12A4 4 0 0 1 64 12V16", palette.onWarning, 2.5f)
+            }
+        }
+    }
+
+    fun launcher(from: PartLook, to: PartLook) {
+        val search = Part(from, to, 42f)
+        paper.rect(10, 30, 100, 25, 13, search.color(palette.backdrop, colors.panel))
+        search.block(18f, 36f, 12f, 12f, 6f, palette.accent)
+        search.block(36f, 39f, 33f, 6f, 3f, palette.mid)
+        search.block(88f, 37f, 12f, 10f, 5f, palette.highlight)
+        repeat(3) { row ->
+            val y = 78 + row * 36
+            val part = Part(from, to, y.toFloat())
+            repeat(3) { column ->
+                val i = row * 3 + column
+                val x = 26 + column * 34
+                paper.piece(x, y, scale = 1f + 0.04f * part.pulse) {
+                    val tint = colors.tiles[(i + i / 4) % colors.tiles.size]
+                    part.block(x - 13f, y - 13f, 26f, 26f, 8f, tint)
+                    if (part.solid > 0f && (!compact || i == 0)) {
+                        canvas.translate(x.toFloat(), y.toFloat()) {
+                            appIcon(i, colors.symbol.copy(alpha = part.solid), part.color(tint))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun appIcon(index: Int, ink: Color, tile: Color) = with(paper) {
+        when (index) {
+            0 -> volcano(0, 0, 16, ink)
+            1 -> path("M-3 -6H3Q7 -6 7 -2V2Q7 6 3 6H0L-4 9V6Q-7 6 -7 2V-2Q-7 -6 -3 -6Z", ink)
+            2 -> {
+                path("M-5 3V-5L5 -7V1", ink, 2.4f)
+                dot(-7, 4, 3f, ink)
+                dot(3, 2, 3f, ink)
+            }
+            3 -> {
+                rect(-8, -5, 16, 12, 3, ink)
+                rect(-4, -7, 8, 4, 2, ink)
+                dot(0, 1, 3.5f, tile)
+            }
+            4 -> path("M-6 -6L7 0L-6 7Z", ink)
+            5 -> path("M0 8Q-10 -1 -5 -6A4 4 0 0 1 0 -5A4 4 0 0 1 5 -6Q10 -1 0 8Z", ink)
+            6 -> {
+                path("M-7 4L-2 -2L1 1L5 -3L8 4Z", ink)
+                dot(-4, -5, 2f, ink)
+            }
+            7 -> path("M-5 6L0 -7L6 6L0 3Z", ink)
+            8 -> {
+                dot(0, 0, 7f, ink)
+                path("M0 -4V0L3 2", tile, 2f)
+            }
+        }
+    }
+
+    fun keyboard(from: PartLook, to: PartLook) {
+        val panel = Part(from, to, 182f)
+        paper.rect(4, 180, 112, 71, 14, panel.color(palette.backdrop, colors.panel))
+        val rows = if (compact) 3 else 4
+        val gap = if (compact) 16.5f else 11.4f
+        val height = if (compact) 12f else 10f
+        repeat(rows) { row ->
+            val space = row == rows - 1
+            val count = if (space) 1 else (if (compact) 6 else 9) - row
+            val width = if (space) 48f else gap - 2.5f
+            val y = if (compact) 194f + row * 19 else 191f + row * 15
+            val part = Part(from, to, y)
+            repeat(count) { key ->
+                val x = 60f + (key - (count - 1) / 2f) * gap
+                part.block(
+                    x - width / 2, y - height / 2 - 2f * part.pulse, width, height,
+                    if (space) 6f else 3f, if (space) palette.accent else colors.keys,
+                )
+            }
+        }
+    }
+
+    fun light() = with(canvas) {
+        val y = clock.line
+        if (y in 0f..282f) {
+            val band = Brush.verticalGradient(
+                listOf(palette.highlight.copy(alpha = 0f), palette.highlight.copy(alpha = 0.62f)),
+                startY = y - 26f, endY = y,
+            )
+            drawRect(band, Offset(0f, y - 26f), Size(120f, 26f))
+            drawLine(palette.accent, Offset(0f, y), Offset(120f, y), 3f)
+            drawLine(Color.White, Offset(3f, y), Offset(117f, y), 1.5f)
+        }
+        val reflection = clock.reflection
+        if (reflection > 0f && reflection < 1f) {
+            val x = -95f + reflection * 340f
+            val clear = Color.White.copy(alpha = 0f)
+            val glass = Brush.linearGradient(
+                listOf(clear, Color.White.copy(alpha = 0.24f), clear),
+                start = Offset(x, 0f), end = Offset(x + 80f, 32f),
+            )
+            drawRect(glass, size = Size(120f, 256f))
+        }
+    }
+}
+
+private fun lerpAmount(from: Boolean, to: Boolean, progress: Float): Float = when {
+    from && to -> 1f
+    from -> 1f - progress
+    to -> progress
+    else -> 0f
+}

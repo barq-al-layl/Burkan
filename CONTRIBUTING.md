@@ -478,8 +478,8 @@ Metro, one graph:
     picture.
   - Home's status is not a segment in the Material style: it is the phone set on a shape of the state (`PhoneHero`,
     over `MorphingShape`), the shape and its fill saying the state before a word is read, and morphing from one state
-    to the next. Welcome and the end of setup show the same picture with the same shapes (`PhoneShapes`): take them
-    from there, and draw no other phone. During a run it carries the progress, a wavy ring round the shape
+    to the next. Welcome and Home share `PhoneDrawing` and `PhoneShapes`. The smaller phone on Home keeps the
+    volcano and uses fewer, larger keys. During a run it carries the progress, a wavy ring round the shape
     (`HomeHero`), and what is under it stays folded so that the picture keeps the screen.
   - A click or a toggle goes inside the segment (`onClick`, `interaction`), so its ripple follows the corners.
 - **The look is tuned through preferences, not code.** `BurkanTheme` takes every appearance choice as a

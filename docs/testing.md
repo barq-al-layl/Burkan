@@ -105,7 +105,8 @@ When you check one, tick it here and record what you saw in the device notes.
       opens it again.
 - [ ] First apply with System UI on OpenGL: the screen locks once, and Home shows System UI on Vulkan after the
       unlock. Later opens Home with nothing applied.
-- [ ] Welcome with Android's animations removed: the phone is drawn redrawn, with no movement.
+- [ ] Welcome with Android's animations removed: the phone opens in its final colours and stays still.
+      (Seen on the Pixel 8 emulator, Android 14, 28 Dec 2026. Turning animations back on did not replay it.)
 - [ ] Choosing Shizuku on the choice of connection leads to Shizuku's steps.
 - [ ] An update from a version with Connect and Permission, part way through setup, lands on the right step.
 - [ ] On a phone outside the S23 family, Setup shows the invitation, and Report a problem opens the issue form.
@@ -550,9 +551,12 @@ checks.
 
 - [ ] Home's drawn phone: each part in the accent or grey as the rows below say, outlines with a slow repeating
       line while the status is read or a run is under way, and one redraw when a watched run ends, not when Home
-      only opens; with Android's animations removed, nothing moves.
+      only opens; with Android's animations removed, nothing moves. (Scan and redraw seen in both styles
+      with a sample run on the Pixel 8 emulator, Android 14, 28 Dec 2026.)
 - [ ] After a restart that left System UI for the lock, the drawn phone's status bar carries the padlock.
-- [ ] Welcome's phone redraws exactly as it did before it moved onto the shared drawing.
+      (Both styles with sample data on the same emulator. No actual restart.)
+- [ ] On Welcome the status bar changes first, then the icons and keys row by row. One reflection
+      crosses the glass and the phone rests. (Material on the same emulator, 28 Dec 2026.)
 - [ ] In Material, Welcome's phone sits on Home's shape, which turns from grey to green as the line reaches the
       keyboard. (Seen on the Android 14 emulator, 27 Dec 2026, in light and dark.)
 - [ ] In both styles, setup prompts play three times and rest. The tick on the volcano appears once on
