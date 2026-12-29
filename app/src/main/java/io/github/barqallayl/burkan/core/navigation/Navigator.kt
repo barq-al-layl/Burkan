@@ -1,6 +1,8 @@
 package io.github.barqallayl.burkan.core.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.runtime.snapshots.Snapshot
@@ -37,6 +39,9 @@ class Navigator(private val backStack: NavBackStack<Route>) {
 }
 
 val LocalNavigator = staticCompositionLocalOf<Navigator> { error("No Navigator provided") }
+
+/** A notification asks to review the current list once, never to restart anything. */
+internal val LocalReviewApps = compositionLocalOf<MutableState<Boolean>?> { null }
 
 /**
  * A [Navigator] whose back stack survives configuration changes and process death. [start], the screen to open on

@@ -10,6 +10,9 @@ enum class TileStatus {
     /** Vulkan was applied since the phone started, and not undone since. */
     Active,
 
+    /** New apps already use Vulkan. System UI will switch at the next lock. */
+    WaitingForLock,
+
     /** Nothing was applied since the phone started, or the last word was going back to OpenGL. */
     Inactive,
 
@@ -34,5 +37,9 @@ fun tileStatus(runs: List<RunLogEntry>, running: Boolean, setupComplete: Boolean
         run.startedAt >= bootedAt && run.kind != ApplyKind.OpenApps &&
             (run.result == RunResult.Succeeded || run.result == RunResult.AlreadyApplied || run.result == RunResult.Postponed)
     }
-    return if (last != null && last.kind != ApplyKind.Revert) TileStatus.Active else TileStatus.Inactive
+    return when {
+        last == null || last.kind == ApplyKind.Revert -> TileStatus.Inactive
+        last.result == RunResult.Postponed -> TileStatus.WaitingForLock
+        else -> TileStatus.Active
+    }
 }

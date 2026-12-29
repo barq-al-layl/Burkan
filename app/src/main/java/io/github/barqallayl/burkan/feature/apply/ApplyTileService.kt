@@ -80,7 +80,7 @@ class ApplyTileService(
     private fun show(status: TileStatus) {
         val tile = qsTile ?: return
         tile.state = when (status) {
-            TileStatus.Active -> Tile.STATE_ACTIVE
+            TileStatus.Active, TileStatus.WaitingForLock -> Tile.STATE_ACTIVE
             TileStatus.Inactive -> Tile.STATE_INACTIVE
             TileStatus.Busy, TileStatus.Unavailable -> Tile.STATE_UNAVAILABLE
         }
@@ -88,6 +88,7 @@ class ApplyTileService(
         tile.subtitle = getString(
             when (status) {
                 TileStatus.Active -> R.string.tile_active
+                TileStatus.WaitingForLock -> R.string.tile_waiting
                 TileStatus.Inactive -> R.string.tile_inactive
                 TileStatus.Busy -> R.string.tile_busy
                 TileStatus.Unavailable -> R.string.tile_unavailable

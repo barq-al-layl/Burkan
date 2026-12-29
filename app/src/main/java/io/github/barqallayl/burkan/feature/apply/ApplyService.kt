@@ -19,6 +19,7 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.android.ServiceKey
+import io.github.barqallayl.burkan.MainActivity
 import io.github.barqallayl.burkan.R
 import io.github.barqallayl.burkan.core.model.AppError
 import io.github.barqallayl.burkan.core.model.enumOrNull
@@ -242,9 +243,6 @@ class ApplyService(
         /** Waits for the next lock to restart System UI, when a run after a restart left it for then. */
         const val ACTION_AWAIT_LOCK = "io.github.barqallayl.burkan.action.AWAIT_LOCK"
 
-        /** The button on the notice that the apply is done: restart the open apps it left behind. */
-        const val ACTION_RESTART_BEHIND = "io.github.barqallayl.burkan.action.RESTART_BEHIND"
-
         /** The button on the notice that a run could not start from the background: start it. */
         const val ACTION_START_REQUESTED = "io.github.barqallayl.burkan.action.START_REQUESTED"
 
@@ -296,19 +294,15 @@ class ApplyNotifications(private val application: Application) : RunAlerts {
         if (behind > 0) {
             // Apps that started before the run keep OpenGL: the notice offers to restart them, as Home does.
             val text = application.resources.getQuantityString(R.plurals.applied_behind_text, behind, behind)
-            val restart = PendingIntent.getForegroundService(
+            val review = PendingIntent.getActivity(
                 application,
                 0,
-                // An action of its own. Extras do not tell two intents apart, so without one this button and the
-                // one in showNotStarted would be the same PendingIntent, each doing what the other last said.
-                Intent(application, ApplyService::class.java)
-                    .setAction(ApplyService.ACTION_RESTART_BEHIND)
-                    .putExtra(ApplyService.EXTRA_KIND, ApplyKind.OpenApps.name),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                Intent(application, MainActivity::class.java).setAction(MainActivity.ACTION_REVIEW_APPS),
+                PendingIntent.FLAG_IMMUTABLE,
             )
             builder.setContentText(text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-                .addAction(0, application.getString(R.string.home_behind_action), restart)
+                .addAction(0, application.getString(R.string.home_behind_action), review)
         } else {
             builder.setContentText(application.getString(R.string.applied_text))
         }

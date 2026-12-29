@@ -51,9 +51,9 @@ class LogViewModel(
         reduce { state.copy(expanded = if (id in state.expanded) state.expanded - id else state.expanded + id) }
     }
 
-    fun share() = intent {
-        val runs = state.runs
-        if (!runs.isNullOrEmpty()) postSideEffect(LogSideEffect.Share(runs))
+    /** Export the snapshot the owner saw, even if another run arrives before sharing. */
+    fun share(visible: List<RunLogEntry>) = intent {
+        if (visible.isNotEmpty()) postSideEffect(LogSideEffect.Share(visible))
     }
 
     fun back() = intent { postSideEffect(LogSideEffect.Back) }

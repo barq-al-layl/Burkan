@@ -85,7 +85,7 @@ class HomeContentTest {
                 onDismissRun = { state = idle },
             ),
         )
-        val apply = rule.onNodeWithText("Apply now")
+        val apply = rule.onNodeWithText("Apply again")
         val menu = rule.onNodeWithContentDescription("More actions")
         val split = apply.fetchSemanticsNode().boundsInRoot
         menu.assertIsDisplayed()
@@ -120,7 +120,7 @@ class HomeContentTest {
         show(AppStyle.Material, HomeActions(onApplyNow = { state = running }))
         val menu = rule.onNodeWithContentDescription("More actions")
         rule.mainClock.autoAdvance = false
-        rule.onNodeWithText("Apply now").performClick()
+        rule.onNodeWithText("Apply again").performClick()
         repeat(2) { rule.mainClock.advanceTimeByFrame() }
         rule.onNodeWithText("Cancel").assertExists()
         menu.assertIsEnabled().performClick()
@@ -179,7 +179,7 @@ class HomeContentTest {
             listOf("System UI", "Launcher", "Keyboard").forEach { assertEquals(first, top(it)) }
             assertEquals(openApps, top("Open apps"))
             val lastRun = rule.onNodeWithText("Last run").fetchSemanticsNode().boundsInRoot
-            assertTrue(lastRun.bottom <= top("Apply now"))
+            assertTrue(lastRun.bottom <= top(if (reading == all) "Apply again" else "Apply now"))
         }
         rule.onNodeWithText("Not drawn yet").assertIsDisplayed()
         rule.onNodeWithText("Keyboard").performClick()
@@ -195,7 +195,7 @@ class HomeContentTest {
         assertTrue(top("Launcher") > top("New apps"))
         assertEquals(top("Launcher"), top("Keyboard"))
         val apps = rule.onNodeWithText("Open apps").fetchSemanticsNode().boundsInRoot
-        assertTrue(apps.bottom <= top("Apply now"))
+        assertTrue(apps.bottom <= top("Apply again"))
     }
 
     @Test
@@ -204,11 +204,11 @@ class HomeContentTest {
             BurkanPreviewTheme(fontScale = 2f) { HomeContent(state, ZoneOffset.UTC, HomeActions()) }
         }
         assertTrue(top("System UI") > top("New apps"))
-        val dock = top("Apply now")
+        val dock = top("Apply again")
         repeat(3) { rule.onNode(hasScrollAction()).performTouchInput { swipeUp() } }
         val setting = rule.onNodeWithText("Apply after restart").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         assertTrue(setting.bottom <= dock)
-        assertEquals(dock, top("Apply now"))
+        assertEquals(dock, top("Apply again"))
     }
 
     @Test
@@ -218,11 +218,15 @@ class HomeContentTest {
         val watched = listOf("Restart all apps", "Apply after restart", "Open apps", "System and new apps", "Runs")
         val places = watched.map(::top)
         state = state.copy(status = StatusState.Loaded(all))
+        rule.onNodeWithText("Everything is drawing with Vulkan.").assertDoesNotExist()
+        rule.onNodeWithText("Apply now").assertIsDisplayed()
         assertEquals(places, watched.map(::top))
         rule.onNodeWithText("Vulkan is active").assertIsDisplayed()
         state = state.copy(behind = listOf(chat), isCheckingBehind = false)
+        rule.onNodeWithText("Review apps").assertIsDisplayed()
         assertEquals(places, watched.map(::top))
         state = state.copy(behind = emptyList())
+        rule.onNodeWithText("Apply again").assertIsDisplayed()
         assertEquals(places, watched.map(::top))
     }
 

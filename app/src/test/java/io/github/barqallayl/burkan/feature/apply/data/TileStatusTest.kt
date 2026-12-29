@@ -34,7 +34,9 @@ class TileStatusTest {
         assertEquals(TileStatus.Active, status(run(ApplyKind.Light, RunResult.AlreadyApplied)))
         assertEquals(TileStatus.Active, status(run(ApplyKind.Full, RunResult.Succeeded)))
         // System UI is left for the lock, but new apps are on Vulkan already.
-        assertEquals(TileStatus.Active, status(run(ApplyKind.Light, RunResult.Postponed)))
+        val deferred = run(ApplyKind.Light, RunResult.Postponed)
+        assertEquals(TileStatus.WaitingForLock, status(deferred))
+        assertEquals(TileStatus.Active, status(run(ApplyKind.Light, RunResult.Succeeded), deferred))
     }
 
     @Test

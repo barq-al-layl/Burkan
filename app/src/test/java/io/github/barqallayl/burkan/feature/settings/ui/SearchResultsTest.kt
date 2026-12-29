@@ -51,6 +51,20 @@ class SearchResultsTest {
     }
 
     @Test
+    fun `All finds protected apps by label and package without making them selectable`() {
+        state = state.copy(fixed = listOf(ExcludableApp(PackageName.known("example.protected"), "Blue light")))
+        query = "blue"
+        show(AppStyle.Material)
+        rule.onNodeWithText("Blue light").assertIsDisplayed()
+        rule.onNodeWithText("No app found").assertDoesNotExist()
+        query = "example.protected"
+        rule.onNodeWithContentDescription("Always kept", useUnmergedTree = true).assertExists()
+        filter = AppFilter.Selected
+        rule.onNodeWithText("Blue light").assertDoesNotExist()
+        rule.onNodeWithText("No app found").assertIsDisplayed()
+    }
+
+    @Test
     fun `typing and new results keep focus until a drag in Material`() = search(AppStyle.Material)
 
     @Test

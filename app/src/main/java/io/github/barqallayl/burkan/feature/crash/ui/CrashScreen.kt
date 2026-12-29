@@ -1,5 +1,6 @@
 package io.github.barqallayl.burkan.feature.crash.ui
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,18 +24,25 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.outlined.Close
+import com.composables.icons.materialsymbols.outlined.Expand_more
 import com.composables.icons.materialsymbols.outlined.Share
 import io.github.barqallayl.burkan.R
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.ThemeMode
+import io.github.barqallayl.burkan.designsystem.burkanMotion
 import io.github.barqallayl.burkan.designsystem.component.ActionHeight
 import io.github.barqallayl.burkan.designsystem.component.BurkanIconButton
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegment
@@ -102,13 +110,22 @@ fun CrashScreen(
                 ) {
                     val label = ButtonDefaults.textStyleFor(ActionHeight)
                     Button(
-                        onClick = onShare,
+                        onClick = onOpenApp,
                         colors = burkanButtonColors(),
                         shapes = burkanButtonShapes(ActionHeight),
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = ActionHeight),
-                        enabled = report != null,
+                    ) {
+                        Text(stringResource(R.string.crash_open_app), style = label)
+                    }
+                    if (report != null) FilledTonalButton(
+                        onClick = onShare,
+                        shapes = burkanButtonShapes(ActionHeight),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = ActionHeight),
+                        colors = burkanTonalButtonColors(),
                     ) {
                         Icon(
                             MaterialSymbols.Outlined.Share,
@@ -118,19 +135,8 @@ fun CrashScreen(
                         Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(ActionHeight)))
                         Text(stringResource(R.string.crash_share), style = label)
                     }
-                    FilledTonalButton(
-                        onClick = onReport,
-                        shapes = burkanButtonShapes(ActionHeight),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = ActionHeight),
-                        colors = burkanTonalButtonColors(),
-                    ) {
-                        Text(stringResource(R.string.settings_report_problem), style = label)
-                    }
-                    // What most people want next, and quieter than the two that help get the fault fixed.
-                    BurkanTextButton(onClick = onOpenApp, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                        Text(stringResource(R.string.crash_open_app))
+                    BurkanTextButton(onClick = onReport, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                        Text(stringResource(R.string.settings_report_problem))
                     }
                 }
             }
@@ -150,23 +156,34 @@ fun CrashScreen(
             verticalArrangement = Arrangement.spacedBy(GroupGap),
         ) {
             Text(
-                stringResource(R.string.crash_text),
+                stringResource(if (report == null) R.string.crash_no_report else R.string.crash_text),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = ContentMargin - ScreenMargin + 8.dp),
             )
-            BurkanSegment(index = 0, count = 1) {
-                // A trace is read line by line: a long line runs on sideways and is not folded into the next.
-                SelectionContainer {
-                    Text(
-                        report ?: stringResource(R.string.crash_no_report),
-                        style = MaterialTheme.typography.bodySmall,
-                        fontFamily = FontFamily.Monospace,
-                        softWrap = false,
-                        modifier = Modifier
-                            .horizontalScroll(rememberScrollState())
-                            .padding(16.dp),
-                    )
+            if (report != null) {
+                var open by rememberSaveable(report) { mutableStateOf(false) }
+                val motion = burkanMotion
+                Column {
+                    BurkanTextButton(onClick = { open = !open }) {
+                        Text(stringResource(R.string.crash_details))
+                        Icon(MaterialSymbols.Outlined.Expand_more, null, Modifier.rotate(if (open) 180f else 0f))
+                    }
+                    AnimatedVisibility(visible = open, enter = motion.expandInPlace(), exit = motion.shrinkInPlace()) {
+                        BurkanSegment(index = 0, count = 1) {
+                            SelectionContainer {
+                                Text(
+                                    report,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontFamily = FontFamily.Monospace,
+                                    softWrap = false,
+                                    modifier = Modifier
+                                        .horizontalScroll(rememberScrollState())
+                                        .padding(16.dp),
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }

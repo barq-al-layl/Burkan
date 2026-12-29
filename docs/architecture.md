@@ -196,8 +196,8 @@ The status, and the two actions. The two styles lay it out differently; what it 
   on a phone that has been in use, what was open is still on OpenGL. The row says how many apps that is, or that
   all of them are on what new apps get. With some behind it opens a sheet that names them and offers to restart
   only those: the machinery of Restart all apps, limited to them, with the property and the surfaces left as they are.
-  Each app is ticked to be restarted, and the sheet's button restarts the ticked ones; unticking an app leaves it
-  as it is. Nothing restarts until that button is tapped. Each row's menu puts the app among the apps never
+  Each app starts ticked. Only the apps ticked at confirmation can restart, even if more apps fall behind
+  before the run starts. Nothing restarts until that button is tapped. Each row's menu puts the app among the apps never
   restarted, which takes it off the list, at once and without asking: a snackbar says so, with Undo, which takes
   the app out of the exclusions and puts it back in its place in the list. While the sheet stays open the snackbar
   shows in it, between the list and its buttons; keeping the last app closes the sheet, and the snackbar shows on
@@ -210,19 +210,16 @@ The status, and the two actions. The two styles lay it out differently; what it 
   the property and restarts the surfaces that are on Vulkan, System UI last and checked on OpenGL. It does not
   switch "Apply after restart" off: the confirmation says Vulkan is applied again after the next restart if that
   is on.
-- **The main action follows what there is to do**: Apply now, filled, while anything is not on Vulkan; Restart N
-  apps, filled, when Vulkan is active and open apps are left behind, which opens the sheet of those apps; Apply now,
-  quiet, when nothing is left to do or what is left happens at the next lock; Cancel during a run.
+- **The main action** says Apply now while work remains. When Vulkan is active and open apps are left behind,
+  Review apps opens their checklist. Apply again appears only when all four readings and the open apps check
+  confirm Vulkan. Cancel is available during a run.
 - **Apply now**: sets new apps to Vulkan and restarts System UI, the launcher and the keyboard. When System UI is
   to be restarted, a confirmation says first that the screen will lock for a moment, and its button is Apply now.
-- **Restart all apps**: Apply now, and every app closed and reopened too. Behind a confirmation that says what it does: closes every app and opens
-  again those that were open or show a widget, takes
-  about a minute, the screen will flash, and, when System UI is to be restarted, it locks for a moment at the end.
-  The confirmation also asks how far to go: every app, which it starts from each time, or only the 30 or 70 used
-  most recently. Fewer is quicker; an app left out keeps its old renderer until it next starts. Android
-  says which apps are recent only to an app with usage access, which the app allows itself over its own connection
-  the first time a limited run needs it, and the confirmation says so. If Android still names none, the run fails
-  rather than restart everything.
+- **Restart all apps** applies Vulkan and closes eligible apps. Those that were open or show a widget reopen.
+  The confirmation warns about unsaved work, a flash and, when System UI will restart, a brief lock.
+  Each time it starts with all eligible apps selected. Choosing up to 30 or 70 recent apps shows that Burkan
+  enables usage access and that it stays on until turned off in Settings. If Android supplies no recent apps,
+  the run fails. Other apps keep their current renderer until they restart.
   At its end Restart all apps brings Burkan back to the front.
   An app is closed with `am stop-app`, which keeps its alarms and scheduled jobs: `am force-stop` cancels them, and
   a force-stopped Clock app loses the alarm it was to ring. A phone whose `am` has no `stop-app` gets
@@ -320,7 +317,8 @@ Four groups: Applying, Connection, Appearance and About.
   - Never restart these apps: the user's own exclusions for Restart all apps, chosen from the installed apps on
     their own screen (`ExclusionsRoute`), which can be searched by name or package name and filtered to the
     selected apps, the user's own or the system's. The fixed exclusions are listed read-only beneath, with the
-    app's label and icon where it is installed. Listing the apps has its own loading, empty and failed states;
+    app's label and icon where it is installed. Searching under All also finds these locked rows.
+    Listing the apps has its own loading, empty and failed states;
     while the apps are listed, the screen shows the search and rows in the shape of app rows.
     The selected filter stays in view as the counts change. Here and in Licences, dragging the results puts the
     keyboard away and keeps the search. Updating the list while the user types leaves the keyboard open.
@@ -384,7 +382,8 @@ Four groups: Applying, Connection, Appearance and About.
   are the time taken to connect and read the phone and the count of open apps left on the old renderer.
 - A command that failed leaves its own words in the log: its exit status and the first line of its error
   output, cut to 200 characters.
-- **Share** exports the log as a `.log` file: a header with the app version, the phone's model and Android
+- **Share** exports the runs matching the current filter. All exports the whole log. The `.log` file starts
+  with the app version, the phone's model and Android
   version, then each run on a line with its steps marked done or failed beneath, and the same details as the
   screen, in the same past-tense words. It never contains the ADB key, and none of the user's apps by name: steps
   are recorded with counts ("Close 612 apps"), and the commands that go through the user's apps never fail by their
@@ -394,8 +393,8 @@ Four groups: Applying, Connection, Appearance and About.
 
 ### After a crash (`CrashActivity`)
 
-- When the app crashes with one of its screens showing, it shows a screen of its own in place of Android's
-  "Burkan keeps stopping": that it stopped, the report, **Share the report** and **Report a problem**.
+- After a crash with a screen showing, **Open Burkan again** is the main action. **Report a problem** opens
+  the issue page. **Report details** and **Share the report** appear only when the report can be read.
 - The report is text: the app's version, the phone's maker, model and Android version, the time, the thread, and
   the error with its causes. It is shared as text through Android's share sheet, to be pasted into an issue.
 - A crash with no screen showing, such as during a run after a restart, is left to Android, which handles it
@@ -635,8 +634,8 @@ reachable through it.
   nothing of the phone, and reaches only receivers registered while their app runs. It is sent to no app in
   particular and needs no permission to hear, so any app that listens learns that Burkan is installed and when
   it ran.
-- A Quick Settings tile, "Vulkan", says whether Vulkan has been applied since the phone started, and a tap
-  applies it. Its state comes from the log, not from the phone: asking the phone needs a connection, too much
+- The Quick Settings tile **Apply Vulkan** starts an apply. It distinguishes **Applied** from **Waiting for lock**.
+  Its state comes from the log. Asking the phone needs a connection, too much
   for a tile redrawn whenever the shade opens. A run counts only if it began after the phone started, and going
   back to OpenGL is the last word until the next apply. A long press opens the app.
 - A run asked for by the tile, a shortcut or another app that Android will not let start from the background,
@@ -644,11 +643,11 @@ reachable through it.
   not start", offers to start it.
 - When the apply after a restart is done, System UI included, a notification says so, on a channel of its own
   that can be turned off in the phone's settings without losing the notice of a run that failed. When apps that
-  started before the run are still on OpenGL, it says how many and offers to restart them, as Home's sheet does.
-- The app has two shortcuts on its icon, "Apply now" and "Restart all apps", the second being the full flow:
-  Vulkan applied and every app restarted. Each opens `ShortcutActivity`, which starts the run and closes without
-  showing anything: its window is translucent and empty, and it finishes once it has read from the phone's state
-  file, off the main thread, whether setup is complete. There is no schedule in the app: a routine that runs one of
+  started before the run are still on OpenGL, it says how many. **Review apps** opens Home, checks again and
+  shows the current checklist if any apps remain. It cannot start a run.
+- The shortcuts **Apply Vulkan now** and **Restart all apps** open `ShortcutActivity`. It checks setup off
+  the main thread. If incomplete, it briefly shows **Finish setup first**. Otherwise it starts the requested
+  run and closes. There is no schedule in the app. A routine that runs one of
   these at night does that. That activity is not exported: a launcher starts a shortcut in the app's own name.
 - Predictive back is opted into (`enableOnBackInvokedCallback`), so the back gesture previews where it goes on
   Android 13 to 15 too, where it is off unless asked for; from Android 16 it is on by itself at this `targetSdk`.

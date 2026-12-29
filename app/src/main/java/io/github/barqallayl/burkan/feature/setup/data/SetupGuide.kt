@@ -9,6 +9,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import io.github.barqallayl.burkan.R
+import io.github.barqallayl.burkan.core.ui.hasSoftwareInformation
 import io.github.barqallayl.burkan.feature.setup.model.SetupStep
 
 /**
@@ -31,7 +32,8 @@ class NotificationSetupGuide(private val application: Application) : SetupGuide 
 
     override fun show(step: SetupStep) {
         val (title, text) = when (step) {
-            SetupStep.DeveloperOptions -> R.string.setup_developer_options_title to R.string.setup_developer_options_text
+            SetupStep.DeveloperOptions -> R.string.setup_developer_options_title to
+                if (hasSoftwareInformation) R.string.setup_developer_options_text else R.string.setup_build_number_direct
             SetupStep.WirelessDebugging -> R.string.setup_wireless_debugging_title to R.string.setup_wireless_debugging_text
             else -> return
         }

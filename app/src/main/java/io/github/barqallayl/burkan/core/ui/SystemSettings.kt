@@ -35,6 +35,8 @@ fun settingsIntent(action: String, key: String): Intent = Intent(action).putExtr
 fun wirelessDebuggingIntent(): Intent =
     settingsIntent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, KEY_WIRELESS_DEBUGGING)
 
+internal val hasSoftwareInformation: Boolean get() = Build.MANUFACTURER.equals(SAMSUNG, ignoreCase = true)
+
 /**
  * About phone, at the way to the build number, which is tapped seven times to bring Developer options out. Android's
  * own Settings has the build number on that screen; Samsung's keeps it one screen further in, under Software
@@ -42,7 +44,7 @@ fun wirelessDebuggingIntent(): Intent =
  */
 fun buildNumberIntent(): Intent = settingsIntent(
     Settings.ACTION_DEVICE_INFO_SETTINGS,
-    if (Build.MANUFACTURER.equals(SAMSUNG, ignoreCase = true)) KEY_SOFTWARE_INFORMATION else KEY_BUILD_NUMBER,
+    if (hasSoftwareInformation) KEY_SOFTWARE_INFORMATION else KEY_BUILD_NUMBER,
 )
 
 /**

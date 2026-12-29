@@ -10,7 +10,9 @@ import androidx.compose.ui.Modifier
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import dev.zacsweers.metrox.viewmodel.MetroViewModelFactory
 import dev.zacsweers.metrox.viewmodel.metroViewModel
+import io.github.barqallayl.burkan.core.navigation.HomeRoute
 import io.github.barqallayl.burkan.core.navigation.LocalNavigator
+import io.github.barqallayl.burkan.core.navigation.LocalReviewApps
 import io.github.barqallayl.burkan.core.navigation.ScreenHost
 import io.github.barqallayl.burkan.core.navigation.rememberNavigator
 import io.github.barqallayl.burkan.designsystem.AppStyle
@@ -107,8 +109,14 @@ internal data class ThemeColors(
 private fun AppNavigation(opening: Opening) {
     // Read once: after that the stack is kept, across process death too, and changed only by replacing it below.
     val navigator = rememberNavigator(start = opening.startStack())
-    LaunchedEffect(navigator, opening) {
-        opening.routeToReplace(navigator.entries)?.let(navigator::replaceAll)
+    val review = LocalReviewApps.current
+    LaunchedEffect(navigator, opening, review?.value) {
+        if (review?.value == true && !opening.isGettingStarted) {
+            if (navigator.entries.lastOrNull() != HomeRoute) navigator.replaceAll(HomeRoute)
+        } else {
+            if (opening.isGettingStarted) review?.value = false
+            opening.routeToReplace(navigator.entries)?.let(navigator::replaceAll)
+        }
     }
     CompositionLocalProvider(LocalNavigator provides navigator) { ScreenHost(navigator) }
 }

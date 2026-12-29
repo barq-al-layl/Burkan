@@ -2,11 +2,13 @@ package io.github.barqallayl.burkan.feature.apply
 
 import android.app.Activity
 import android.os.Bundle
+import android.widget.Toast
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.android.ActivityKey
+import io.github.barqallayl.burkan.R
 import io.github.barqallayl.burkan.feature.apply.data.ExternalTrigger
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -34,7 +36,9 @@ class ShortcutActivity(private val trigger: ExternalTrigger) : Activity() {
         super.onCreate(savedInstanceState)
         val action = intent?.action
         scope.launch {
-            trigger.onShortcut(action)
+            trigger.onShortcut(action) {
+                Toast.makeText(applicationContext, R.string.tile_unavailable, Toast.LENGTH_SHORT).show()
+            }
             finish()
         }
     }

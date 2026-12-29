@@ -71,6 +71,7 @@ import io.github.barqallayl.burkan.core.navigation.LocalNavigator
 import io.github.barqallayl.burkan.core.navigation.PageHost
 import io.github.barqallayl.burkan.core.ui.batteryExemptionIntent
 import io.github.barqallayl.burkan.core.ui.buildNumberIntent
+import io.github.barqallayl.burkan.core.ui.hasSoftwareInformation
 import io.github.barqallayl.burkan.core.ui.notificationSettingsIntent
 import io.github.barqallayl.burkan.core.ui.openSettings
 import io.github.barqallayl.burkan.core.ui.rememberPermissionRequest
@@ -113,10 +114,12 @@ fun SetupScreen() {
     val navigator = LocalNavigator.current
     // Refused twice, Android no longer asks: the app's notification settings open instead, and the step is checked
     // again on the way back.
+    var needsSettings by rememberSaveable { mutableStateOf(false) }
     val requestNotifications = rememberPermissionRequest(
         permission = Manifest.permission.POST_NOTIFICATIONS,
         settingsIntent = { notificationSettingsIntent(it) },
         onResult = { viewModel.refresh() },
+        onSettingsRequired = { needsSettings = true },
     )
     val requestLocalNetwork = rememberLocalNetworkRequest(viewModel::onLocalNetworkResult)
     // Most steps are done in Settings, so every return to the app re-checks them.
@@ -126,7 +129,9 @@ fun SetupScreen() {
     }
     viewModel.collectSideEffect { effect ->
         when (effect) {
-            SetupSideEffect.RequestNotificationPermission -> requestNotifications()
+            SetupSideEffect.RequestNotificationPermission -> {
+                if (needsSettings) context.openSettings(notificationSettingsIntent(context)) else requestNotifications()
+            }
 
             SetupSideEffect.RequestLocalNetworkPermission -> requestLocalNetwork()
 
@@ -146,6 +151,7 @@ fun SetupScreen() {
         // Back to the choice of connection or to Welcome while getting started; after "Redo setup" there is nothing
         // behind Setup, and no arrow.
         onBack = if (navigator.canPop) navigator::pop else null,
+        notificationSettings = needsSettings,
         onAction = viewModel::onAction,
         onPass = viewModel::passStep,
         onSwitchBackend = viewModel::switchShellBackend,
@@ -185,6 +191,8 @@ internal fun SetupContent(
     onSkipFirstApply: () -> Unit,
     onBack: (() -> Unit)? = null,
     reviewing: Int? = null,
+    notificationSettings: Boolean = false,
+    softwareInformation: Boolean = hasSoftwareInformation,
 ) {
     val done = state.done
     if (done == null) {
@@ -229,7 +237,7 @@ internal fun SetupContent(
                         },
                     )
 
-                    else -> StepPage(pages[index], state, onAction, onPass)
+                    else -> StepPage(pages[index], state, onAction, onPass, notificationSettings, softwareInformation)
                 }
             }
         }
@@ -281,6 +289,8 @@ private fun StepPage(
     state: SetupState,
     onAction: (SetupStep) -> Unit,
     onPass: (SetupStep) -> Unit,
+    notificationSettings: Boolean,
+    softwareInformation: Boolean,
 ) {
     val finishing = state.current == SetupStep.Finishing
     val note = state.note(step, finishing)
@@ -300,7 +310,11 @@ private fun StepPage(
     GettingStartedPage(
         dock = {
             PageDock(
-                primary = primary?.let { stringResource(it) },
+                primary = primary?.let {
+                    if (notificationSettings && step == SetupStep.Notifications) {
+                        stringResource(R.string.setup_notification_settings)
+                    } else stringResource(it)
+                },
                 onPrimary = act,
                 secondary = secondary?.let { stringResource(it) },
                 // The way past the step, not a choice as good as doing it: it stays the quiet one.
@@ -312,7 +326,7 @@ private fun StepPage(
         PageHeader(
             icon = { StepMark(step, mark) },
             title = stringResource(title),
-            text = if (showsGuide) stringResource(step.text(state.backend)) else null,
+            text = if (showsGuide) step.text(state.backend)?.let { stringResource(it) } else null,
         )
         val motion = burkanMotion
         // Said before the user goes to Settings and finds the switch greyed out.
@@ -339,7 +353,7 @@ private fun StepPage(
         // Where to go in Settings, while there is still something to do there.
         AnimatedVisibility(visible = showsGuide, enter = motion.expandInPlace(), exit = motion.shrinkInPlace()) {
             Column(verticalArrangement = Arrangement.spacedBy(GroupGapSmall)) {
-                StepGuide(step, onOpen = act)
+                StepGuide(step, softwareInformation, onOpen = act)
             }
         }
         // Said once, on the first page, before anything is asked for; the report link stays in Settings › About.
@@ -355,21 +369,21 @@ private val GroupGapSmall = 12.dp
  * are a way in too: [onOpen] opens Settings where the docked action does.
  */
 @Composable
-private fun StepGuide(step: SetupStep, onOpen: () -> Unit) {
+private fun StepGuide(step: SetupStep, softwareInformation: Boolean, onOpen: () -> Unit) {
     when (step) {
         SetupStep.DeveloperOptions -> {
             SettingsPath(
-                rows = listOf(
+                rows = listOfNotNull(
                     stringResource(R.string.setup_path_settings),
                     stringResource(R.string.setup_path_about_phone),
-                    stringResource(R.string.setup_path_software_information),
+                    if (softwareInformation) stringResource(R.string.setup_path_software_information) else null,
                 ),
                 target = stringResource(R.string.setup_path_build_number),
                 act = stringResource(R.string.setup_path_build_number_tap),
                 onClick = onOpen,
             )
-            GuideHint()
             FindHelp(stringResource(R.string.setup_developer_options_help))
+            GuideHint()
         }
 
         SetupStep.WirelessDebugging -> {
@@ -655,11 +669,11 @@ private val SetupStep.title: Int
  * What a step asks, which for notifications is told differently when Shizuku is the connection. Steps done in Settings
  * say only what to do there: the rows under the text show the way.
  */
-private fun SetupStep.text(backend: ShellBackend): Int = when (this) {
+private fun SetupStep.text(backend: ShellBackend): Int? = when (this) {
     // Pairing, which Shizuku does without, is what the notification is first needed for.
     SetupStep.Notifications ->
         if (backend == ShellBackend.Shizuku) R.string.setup_notifications_shizuku_text else R.string.setup_notifications_text
-    SetupStep.DeveloperOptions -> R.string.setup_developer_options_short
+    SetupStep.DeveloperOptions -> null // The highlighted Build number row already says how many times to tap.
     SetupStep.WirelessDebugging -> R.string.setup_wireless_debugging_short
     SetupStep.Pair, SetupStep.Finishing -> R.string.setup_pair_text
     SetupStep.Battery -> R.string.setup_battery_text
@@ -721,6 +735,7 @@ private fun SetupPreviewContent(state: SetupState, reviewing: Int? = null) {
         onSkipFirstApply = {},
         onBack = {},
         reviewing = reviewing,
+        softwareInformation = true,
     )
 }
 

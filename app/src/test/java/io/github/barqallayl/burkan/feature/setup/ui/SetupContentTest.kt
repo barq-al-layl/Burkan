@@ -40,11 +40,18 @@ class SetupContentTest {
     private fun before(step: SetupStep, backend: ShellBackend = ShellBackend.WirelessDebugging) =
         stepsFor(backend).takeWhile { it != step }.toSet()
 
-    private fun show(style: AppStyle = AppStyle.Material, scale: Float = 1f) {
+    private fun show(
+        style: AppStyle = AppStyle.Material,
+        scale: Float = 1f,
+        samsung: Boolean = false,
+        blocked: Boolean = false
+    ) {
         rule.setContent {
             BurkanPreviewTheme(appStyle = style, fontScale = scale) {
                 SetupContent(
                     state = state,
+                    softwareInformation = samsung,
+                    notificationSettings = blocked,
                     onAction = { actions += it },
                     onPass = {},
                     onSwitchBackend = {},
@@ -53,6 +60,24 @@ class SetupContentTest {
                 )
             }
         }
+    }
+
+    @Test
+    fun `the standard build number path omits the Samsung submenu`() {
+        state = SetupState(done = before(SetupStep.DeveloperOptions))
+        show()
+        rule.onNodeWithContentDescription("Settings › About phone › Build number: Tap 7 times").assertExists()
+        rule.onNodeWithText("Can’t find it?").assertIsDisplayed()
+    }
+
+    @Test
+    fun `Samsung keeps Software information and a blocked permission names Settings`() {
+        state = SetupState(done = emptySet())
+        show(samsung = true, blocked = true)
+        rule.onNodeWithText("Open notification settings").assertIsDisplayed()
+        state = SetupState(done = before(SetupStep.DeveloperOptions))
+        rule.onNodeWithContentDescription("Settings › About phone › Software information › Build number: Tap 7 times")
+            .assertExists()
     }
 
     @Test

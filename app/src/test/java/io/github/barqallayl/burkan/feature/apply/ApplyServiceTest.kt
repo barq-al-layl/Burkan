@@ -6,6 +6,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.NotificationCompat.EXTRA_TEXT
+import io.github.barqallayl.burkan.MainActivity
 import io.github.barqallayl.burkan.R
 import io.github.barqallayl.burkan.RoborazziTestApplication
 import io.github.barqallayl.burkan.core.shell.FakeShellExecutor
@@ -91,7 +92,7 @@ class ApplyServiceTest {
     private fun pass(seconds: Long) = shadowOf(Looper.getMainLooper()).idleFor(seconds, TimeUnit.SECONDS)
 
     @Test
-    fun `the two buttons that start a run each keep the run they are for`() {
+    fun `the applied notification opens a review while retry still starts the requested run`() {
         notifications.showApplied(behind = 2)
         notifications.showNotStarted(ApplyKind.Full)
 
@@ -100,7 +101,10 @@ class ApplyServiceTest {
         val start = shown.getNotification(ApplyNotifications.FAILURE_ID).actions.first().actionIntent
 
         assertNotEquals(restart, start)
-        assertEquals(ApplyKind.OpenApps.name, shadowOf(restart).savedIntent.getStringExtra(ApplyService.EXTRA_KIND))
+        val review = shadowOf(restart).savedIntent
+        assertEquals(MainActivity::class.java.name, review.component?.className)
+        assertEquals(MainActivity.ACTION_REVIEW_APPS, review.action)
+        assertEquals(null, review.getStringExtra(ApplyService.EXTRA_KIND))
         assertEquals(ApplyKind.Full.name, shadowOf(start).savedIntent.getStringExtra(ApplyService.EXTRA_KIND))
     }
 

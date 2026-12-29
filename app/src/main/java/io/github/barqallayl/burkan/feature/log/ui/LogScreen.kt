@@ -139,7 +139,7 @@ internal fun LogContent(
     state: LogState,
     zone: ZoneId,
     onToggle: (RunLogEntry) -> Unit,
-    onShare: () -> Unit,
+    onShare: (List<RunLogEntry>) -> Unit,
     onBack: () -> Unit,
     filter: LogFilter = LogFilter.All,
     onFilter: (LogFilter) -> Unit = {},
@@ -165,11 +165,11 @@ internal fun LogContent(
                     }
                 },
                 actions = {
-                    if (!state.runs.isNullOrEmpty()) {
+                    if (found.isNotEmpty()) {
                         BurkanIconButton(
                             icon = MaterialSymbols.Outlined.Share,
                             label = stringResource(R.string.log_share),
-                            onClick = onShare,
+                            onClick = { onShare(found) },
                         )
                     }
                 },

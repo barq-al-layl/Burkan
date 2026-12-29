@@ -279,8 +279,8 @@ checks.
       On Android 17: Clock, stopped on its own with `stop-app`, kept its alarm, and so did every app with alarms
       that a full apply stopped; all open apps but the live wallpaper and `system` ended on Vulkan. Whether the
       alarm rings, and the notifications, are still to check.
-- [ ] The confirmation before Restart all apps reads true to what happens: every app closed, and those that were
-      open or show a widget opened again.
+- [ ] Restart all apps warns about unsaved work. Try all eligible apps and both recent limits. Check the
+      usage access notice stays visible when selecting a limit with large text.
 - [x] What `pm list packages` exits with on a phone with Secure Folder. (0, with an error about the other user
       printed besides the list. Device notes, section 13.)
 - [x] After an apply, locking Secure Folder and unlocking it again brings its screen and its apps up on Vulkan.
@@ -325,8 +325,8 @@ checks.
       with Apply now in light and dark and Restart all apps cancelled part way.)
 - [ ] A run that fails marks the step that failed. (Seen only on an emulator.)
 
-- [ ] With Vulkan active and apps left behind, the docked button (and One UI's first button) reads "Restart N
-      apps" and opens the sheet of those apps; with nothing left behind, Apply now is tonal (grey in One UI).
+- [ ] With Vulkan active and apps left behind, the docked button and One UI's first button read "Review apps"
+      and open the checklist. "Apply again" appears only once every reading and the open apps check agree.
 - [ ] With wireless debugging off, or no Wi-Fi, the status card says why and has Try again. One UI hides the
       readings and Material gives one line about what is unknown. Apply now and Restart all apps are unavailable.
       In Material the menu opens with both its actions disabled and the reason under each. No other card repeats
@@ -366,7 +366,7 @@ checks.
 - [ ] While it waits, `dumpsys alarm` lists one alarm of Burkan's that does not wake the phone, and none once it
       has applied or the automatic apply is switched off.
 - [ ] An automatic run when Vulkan is already active logs "Already applied" and restarts nothing.
-- [ ] After a restart, with System UI left for the lock, tap Restart them on Home's open apps: System UI is still
+- [ ] After a restart, with System UI left for the lock, confirm a restart of the apps on Home's checklist. System UI is still
       restarted at the next lock. (It used not to be. Covered by tests only.)
 - [ ] With the screen lock set to None: the run after a restart restarts System UI once the screen goes off, and
       the "waiting for the lock" notification goes. A tile, shortcut or Tasker run with the screen on leaves
@@ -420,7 +420,7 @@ checks.
       columns still in line. (The build installs and Home opens in the One UI style on an S23, 12 Oct 2026; the
       Material style and the fixed-width text were not looked at.)
 - [ ] Home's "Open apps" row on a phone with apps still on OpenGL: the count, the sheet that names them, and
-      "Restart them" restarting only those, with the settings put back after. (The dump it is read from was
+      "Restart N apps" restarting only the ticked apps, with the settings put back after. (The dump it is read from was
       taken from an S23 by hand, 12 Oct 2026, and showed two such apps. The row, the sheet and the run were
       seen in previews and tests only.)
 - [ ] "Back to OpenGL": the confirmation, the screen locking once, then Home reading "Vulkan is not applied"
@@ -439,7 +439,7 @@ checks.
 - [ ] The same from Tasker or another automation app on the phone itself.
 - [ ] `RUN_FINISHED` reaching a listener, with its four extras. (The run above should have sent one; nothing was
       listening, and a broadcast nobody receives leaves no trace to check.)
-- [ ] The Quick Settings tile on the phone: "Not applied" after a restart, a tap applying, "Active" afterwards,
+- [ ] The "Apply Vulkan" tile shows "Not applied" after a restart, "Applied" after success or "Waiting for lock" if deferred,
       "Applying…" during a run, and a long press opening the app. (On the Android 17 emulator the tile binds,
       draws dimmed as "Finish setup first", and a tap does nothing, as it should there.)
 - [ ] After a restart of the phone: the notification "Vulkan is active" once the apply is done, after the run
@@ -629,8 +629,8 @@ checks.
       shows the snackbar on Home instead, and Undo there brings the "still on" count back. With TalkBack the
       snackbar is read and stays long enough to reach Undo. (Seen on the Android 17 emulator, 22 Dec 2026. At 360
       dp the sheet's buttons drop their icons so that "Restart 5 apps" fits. TalkBack not tried.)
-- [ ] After a restart, the "Vulkan is active" notice counts the open apps still on OpenGL, and its "Restart them"
-      button restarts those.
+- [ ] After a restart, tap "Review apps" in the "Vulkan is active" notice. The list should be current and
+      nothing should restart until confirmed. Open another app after reviewing and check it stays running.
 - [ ] Android System (`system`) is no longer listed as behind.
 - [x] Settings opens at the row the user is sent for, scrolled to and marked out: Wireless debugging in Developer
       options, and Software information in About phone, which is where Samsung keeps the build number. Tried on

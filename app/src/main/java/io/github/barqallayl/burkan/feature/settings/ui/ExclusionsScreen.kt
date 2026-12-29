@@ -152,9 +152,8 @@ internal fun ExclusionsContent(
     val loaded = state.apps as? AppList.Loaded
     val loading = state.apps == AppList.Loading
     val pulse = rememberSkeletonPulse(loading = loading)
-    // While the apps are read, the search is already there and the filters are in their place, so nothing moves when
-    // the apps arrive. In Material, a list with no apps in it has nothing to search or filter, and shows neither.
-    val searches = loading || (loaded != null && (oneUi || loaded.apps.isNotEmpty()))
+    // A locked app is still searchable even if there are no apps the user can select.
+    val searches = loading || (loaded != null && (oneUi || loaded.apps.isNotEmpty() || !state.fixed.isNullOrEmpty()))
     // Material's search is the top bar, going as the list is scrolled on and back on the first scroll the other
     // way, and the title heads the list. One UI's search floats over the foot of the list. In both the filters are
     // part of the list.
@@ -194,6 +193,10 @@ internal fun ExclusionsContent(
         val found = remember(state.apps, query, filter, state.excluded) {
             (state.apps as? AppList.Loaded)?.apps?.matching(query, filter, state.excluded).orEmpty()
         }
+        val fixedMatches = remember(state.fixed, query, filter) {
+            if (query.isBlank() || filter != AppFilter.All) emptyList()
+            else state.fixed.orEmpty().matching(query)
+        }
         val glides = rememberGlidesAfter(found)
         Box(modifier = Modifier.fillMaxSize()) {
             val barInset = innerPadding.listInset()
@@ -223,7 +226,7 @@ internal fun ExclusionsContent(
                 if (oneUi && barInset > 0.dp) item(key = "bar") { Spacer(Modifier.height(barInset)) }
                 val narrowed = query.isNotBlank() || filter != AppFilter.All
                 if (header) item(key = "title") { BurkanListTitle(stringResource(R.string.exclusions_title)) }
-                item {
+                if (query.isBlank()) item {
                     // What the screen is for, in a card of its own ahead of the list.
                     BurkanSegment(
                         index = 0,
@@ -243,7 +246,7 @@ internal fun ExclusionsContent(
                         }
                     }
                 }
-                if (searches) {
+                if (loading || !loaded?.apps.isNullOrEmpty()) {
                     item(key = "search") {
                         Column(modifier = Modifier.padding(bottom = 8.dp)) { searchBlock() }
                     }
@@ -264,7 +267,7 @@ internal fun ExclusionsContent(
                     }
 
                     is AppList.Loaded -> {
-                        if (apps.apps.isEmpty()) {
+                        if (apps.apps.isEmpty() && !narrowed) {
                             item {
                                 BurkanMessage(
                                     picture = Illustration.Apps,
@@ -272,7 +275,7 @@ internal fun ExclusionsContent(
                                     text = stringResource(R.string.exclusions_empty_text),
                                 )
                             }
-                        } else if (found.isEmpty()) {
+                        } else if (found.isEmpty() && fixedMatches.isEmpty()) {
                             item {
                                 BurkanMessage(
                                     picture = Illustration.Search,
@@ -307,8 +310,8 @@ internal fun ExclusionsContent(
                         }
                     }
                 }
-                // A search or a filter is over the apps that can be chosen; the ones that cannot would only be in its way.
                 if (!narrowed) fixedItems(state.fixed, icon)
+                else if (fixedMatches.isNotEmpty()) fixedItems(fixedMatches, icon, searching = true)
             }
             if (LocalAppStyle.current == AppStyle.OneUi && state.apps is AppList.Loaded) {
                 BurkanFloatingSearch(
@@ -367,7 +370,7 @@ private val SkeletonWidths = listOf(
 
 private const val SKELETON_ROWS = 8
 
-private fun LazyListScope.fixedItems(fixed: List<ExcludableApp>?, icon: IconLoader) {
+private fun LazyListScope.fixedItems(fixed: List<ExcludableApp>?, icon: IconLoader, searching: Boolean = false) {
     item {
         Column(
             modifier = Modifier
@@ -391,7 +394,7 @@ private fun LazyListScope.fixedItems(fixed: List<ExcludableApp>?, icon: IconLoad
                     color = accentTextColor,
                 )
             }
-            Text(
+            if (!searching) Text(
                 stringResource(R.string.exclusions_fixed_text),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

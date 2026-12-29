@@ -42,6 +42,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import org.orbitmvi.orbit.OrbitContainerHost
 import org.orbitmvi.orbit.viewmodel.orbitContainer
 
@@ -275,25 +276,33 @@ class HomeViewModel(
     /** An app's icon, for the list of open apps. */
     suspend fun icon(packageName: PackageName): ImageBitmap? = icons.icon(packageName)
 
+    /** The count in a notification may be old. Use a current reading, joining any check Home already started. */
+    fun reviewApps() = intent {
+        if (state.run != ApplyRunState.Idle) return@intent
+        if (!state.isRefreshing && !state.isCheckingBehind) refresh().join()
+        container.stateFlow.first { !it.isRefreshing && !it.isCheckingBehind }
+        if (state.run == ApplyRunState.Idle && !state.behind.isNullOrEmpty()) {
+            reduce {
+                state.copy(
+                    isShowingBehind = true,
+                    isConfirmingApply = false,
+                    isConfirmingRevert = false,
+                    isConfirmingFullApply = false,
+                )
+            }
+        }
+    }
+
     /** Shows which open apps are behind, and offers to restart them. */
     fun showBehind() = intent {
         if (!state.behind.isNullOrEmpty()) reduce { state.copy(isShowingBehind = true) }
     }
 
-    /**
-     * Restarts the apps behind that are ticked. With all of them ticked the run restarts whatever is behind when it
-     * reads the phone, as it always has; with some unticked, only [ticked].
-     */
+    /** Even with every box ticked, exclude apps that only appeared after the user reviewed the list. */
     fun confirmRestartBehind(ticked: Set<PackageName>) = intent {
         if (ticked.isEmpty()) return@intent
         reduce { state.copy(isShowingBehind = false) }
-        // Every one of a known list: nothing the user saw is left out, so the run may restart what it finds.
-        val all = state.behind?.map { it.packageName }?.toSet().orEmpty()
-        if (all.isNotEmpty() && ticked.containsAll(all)) {
-            launcher.start(ApplyKind.OpenApps)
-        } else {
-            launcher.start(ApplyKind.OpenApps, only = ticked)
-        }
+        launcher.start(ApplyKind.OpenApps, only = ticked)
     }
 
     /**

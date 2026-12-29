@@ -178,7 +178,9 @@ import io.github.barqallayl.burkan.core.model.RendererStatus
 import io.github.barqallayl.burkan.core.model.messageRes
 import io.github.barqallayl.burkan.core.model.type
 import io.github.barqallayl.burkan.core.navigation.ExclusionsRoute
+import io.github.barqallayl.burkan.core.navigation.HomeRoute
 import io.github.barqallayl.burkan.core.navigation.LocalNavigator
+import io.github.barqallayl.burkan.core.navigation.LocalReviewApps
 import io.github.barqallayl.burkan.core.navigation.LogRoute
 import io.github.barqallayl.burkan.core.navigation.SettingsRoute
 import io.github.barqallayl.burkan.core.shell.PackageName
@@ -288,6 +290,14 @@ fun HomeScreen() {
             // The activity still in front means another of the app's screens took Home's place.
             val stayingInApp = (activity as? LifecycleOwner)?.lifecycle?.currentState == Lifecycle.State.RESUMED
             viewModel.onPause(leavingApp = !stayingInApp)
+        }
+    }
+    val review = LocalReviewApps.current
+    val onHome = navigator.entries.lastOrNull() == HomeRoute
+    LaunchedEffect(review?.value, onHome) {
+        if (onHome && review?.value == true) {
+            review.value = false
+            viewModel.reviewApps()
         }
     }
     viewModel.collectSideEffect { effect ->
@@ -770,19 +780,17 @@ private fun ColumnScope.RestartAllSheet(
                         index = index,
                         count = RestartScope.entries.size,
                         text = option.label(),
-                        // Every app needs no word on what it does: the sheet's first line has said it.
-                        supporting = option.limit?.let { stringResource(R.string.restart_scope_recent_text) },
+                        supporting = if (option == scope && option.limit != null) {
+                            stringResource(R.string.home_confirm_usage_text)
+                        } else null,
+                        modifier = Modifier.keptInView(option == scope && option.limit != null, 16.dp),
                         selected = option == scope,
                         onClick = { onScope(option) },
                     )
                 }
             }
             Text(
-                if (scope.limit == null) {
-                    stringResource(R.string.home_confirm_scope_text)
-                } else {
-                    stringResource(R.string.home_confirm_scope_text) + " " + stringResource(R.string.home_confirm_usage_text)
-                },
+                stringResource(R.string.home_confirm_scope_text),
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier
                     .padding(horizontal = 16.dp)
@@ -816,11 +824,11 @@ private fun RestartScope.label(): String {
 private fun StatusGroup(state: HomeState, size: Dp, inPane: Boolean = false) {
     val titleStyle = MaterialTheme.typography.headlineMediumEmphasized
     val noteStyle = MaterialTheme.typography.bodyLarge
-    val note = statusNote(state, includeSummary = inPane || state.showsRun)
+    val note = statusNote(state)
     val tight = !inPane && size < HERO_SIZE
     // Centre a lone answer in the same space as a title and two lines of guidance. Allow longer answers to grow.
     val titleInset = if (tight) 0.dp else 12.dp
-    val answerHeight = if (inPane) 0.dp else with(LocalDensity.current) {
+    val answerHeight = with(LocalDensity.current) {
         titleInset + titleStyle.lineHeight.toDp() + 8.dp + noteStyle.lineHeight.toDp() * 2
     }
     Column(
@@ -846,7 +854,7 @@ private fun StatusGroup(state: HomeState, size: Dp, inPane: Boolean = false) {
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = titleInset, start = 8.dp, end = 8.dp),
             )
-            if (inPane || note.isNotEmpty()) Text(
+            if (note.isNotEmpty()) Text(
                 note,
                 style = noteStyle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -891,7 +899,7 @@ private fun statusTitle(state: HomeState): String {
  * on the screen, or what the answer means.
  */
 @Composable
-private fun statusNote(state: HomeState, includeSummary: Boolean = true): String {
+private fun statusNote(state: HomeState): String {
     val run = state.run as? ApplyRunState.Running
     val failed = state.status as? StatusState.Failed
     val headline = state.headline
@@ -917,8 +925,7 @@ private fun statusNote(state: HomeState, includeSummary: Boolean = true): String
         headline == Headline.VulkanActive && state.lastRun.isManualLightApply() && state.mayHaveAppsBehind ->
             stringResource(R.string.home_open_apps_note)
         // The headline covers the system. Only the separate Open apps check can speak for those apps.
-        headline == Headline.VulkanActive && !includeSummary -> ""
-        else -> stringResource(headline.text)
+        else -> headline.text?.let { stringResource(it) }.orEmpty()
     }
 }
 
@@ -1064,9 +1071,8 @@ private fun HomeActionButton(state: HomeState, actions: HomeActions) {
             } else {
                 Text(
                     text = when (shown) {
-                        MainAction.Apply, MainAction.ApplyQuietly -> stringResource(R.string.home_apply_now)
-                        is MainAction.RestartBehind ->
-                            pluralStringResource(R.plurals.home_restart_behind, shown.count, shown.count)
+                        MainAction.Apply, MainAction.ApplyQuietly -> stringResource(state.applyLabel)
+                        is MainAction.RestartBehind -> stringResource(R.string.home_behind_action)
                         MainAction.Retry -> stringResource(
                             (state.status as? StatusState.Failed)?.error?.retryLabel() ?: R.string.home_retry,
                         )
@@ -1285,9 +1291,16 @@ private fun OneUiSummary(state: HomeState, actions: HomeActions, follow: Boolean
                         .fillMaxWidth()
                         .height(phoneHeight),
                 )
-                // The headline and its note are one thing to TalkBack, read out once when either changes.
+                // Centre the answer without moving the actions when a count arrives.
+                val note = statusNote(state)
+                val type = MaterialTheme.typography
+                val answerHeight = with(LocalDensity.current) {
+                    type.headlineMedium.lineHeight.toDp() + 6.dp + type.bodyMedium.lineHeight.toDp() * 2
+                }
                 Column(
-                    modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                    modifier = Modifier.heightIn(min = answerHeight)
+                        .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                    verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
@@ -1304,9 +1317,8 @@ private fun OneUiSummary(state: HomeState, actions: HomeActions, follow: Boolean
                             else -> MaterialTheme.colorScheme.onSurface
                         },
                     )
-                    // Always two lines' room, used or not, so a longer or shorter sentence does not move what follows.
-                    Text(
-                        statusNote(state),
+                    if (note.isNotEmpty()) Text(
+                        note,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -1472,9 +1484,9 @@ private fun SummaryAction(
                 val main = state.mainAction
                 val behind = main as? MainAction.RestartBehind
                 val label = if (behind != null) {
-                    pluralStringResource(R.plurals.home_restart_behind, behind.count, behind.count)
+                    stringResource(R.string.home_behind_action)
                 } else {
-                    stringResource(R.string.home_apply_now)
+                    stringResource(state.applyLabel)
                 }
                 val apply = if (behind != null) actions.onShowBehind else actions.onApplyNow
                 val size = Modifier.heightIn(min = SUMMARY_ACTION_HEIGHT)
@@ -1931,6 +1943,9 @@ private fun StatusMark(icon: ImageVector, tone: Tone, size: Dp) {
 
 private const val MARK_GLYPH_SHARE = 0.6f
 private val MarkGlyph = Color(0xFF10131A)
+
+private val HomeState.applyLabel: Int
+    @StringRes get() = if (allOnVulkan) R.string.home_apply_again else R.string.home_apply_now
 
 /** A missing reading or an unfinished check is never an all-clear. */
 internal val HomeState.allOnVulkan: Boolean
@@ -2501,9 +2516,9 @@ private val Headline.title: Int
         Headline.Unknown -> R.string.home_headline_unknown
     }
 
-private val Headline.text: Int
+private val Headline.text: Int?
     get() = when (this) {
-        Headline.VulkanActive -> R.string.home_active_text
+        Headline.VulkanActive -> null
         Headline.NotApplied -> R.string.home_not_applied_text
         Headline.PartlyApplied -> R.string.home_partly_text
         Headline.WaitingForLock -> R.string.home_waiting_lock_text

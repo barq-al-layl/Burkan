@@ -524,11 +524,25 @@ class HomeViewModelTest {
             awaitState { it.isShowingBehind }
             assertTrue(launcher.started.isEmpty())
 
-            // All of them ticked: the run restarts whatever is behind when it reads the phone.
-            containerHost.confirmRestartBehind(setOf(PackageName.known("net.example.reader")))
+            val reviewed = setOf(PackageName.known("net.example.reader"))
+            containerHost.confirmRestartBehind(reviewed)
             awaitState { !it.isShowingBehind }
             assertEquals(listOf(ApplyKind.OpenApps), launcher.started)
-            assertEquals(listOf<Set<PackageName>?>(null), launcher.only)
+            assertEquals(listOf<Set<PackageName>?>(reviewed), launcher.only)
+            creating.cancel()
+            cancelAndIgnoreRemainingItems()
+        }
+    }
+
+    @Test
+    fun `notification review reads the current list and never starts a run`() = runTest {
+        shell.reply(ShellCommands.gfxInfoAll(), stdout = fixture("gfxinfo-all.txt"))
+        viewModel().testWithInternalState(this) {
+            val creating = runOnCreate()
+            containerHost.reviewApps().join()
+            val reviewing = awaitState { it.isShowingBehind }
+            assertFalse(reviewing.behind.isNullOrEmpty())
+            assertTrue(launcher.started.isEmpty())
             creating.cancel()
             cancelAndIgnoreRemainingItems()
         }

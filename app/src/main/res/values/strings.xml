@@ -28,15 +28,15 @@
     <string name="setup_path_pair_tap">Tap</string>
     <string name="setup_no_wifi">Connect to Wi-Fi. Wireless debugging works only on Wi-Fi.</string>
     <string name="setup_notifications_title">Allow notifications</string>
-    <string name="setup_notifications_text">The pairing code goes into a notification, and runs report there.</string>
-    <string name="setup_notifications_shizuku_text">Runs report in a notification. If Shizuku starts late, apply from there.</string>
+    <string name="setup_notifications_text">Enter the pairing code in a notification. Burkan also tells you when it finishes.</string>
+    <string name="setup_notifications_shizuku_text">Get notified when Burkan finishes. If Shizuku starts late, apply from the notification.</string>
     <string name="setup_notifications_action">Allow</string>
+    <string name="setup_notification_settings">Open notification settings</string>
     <string name="setup_notifications_met">Notifications are allowed</string>
     <string name="setup_developer_options_title">Turn on Developer options</string>
     <string name="setup_developer_options_text">In Settings, open About phone › Software information and tap Build number 7 times.</string>
-    <!-- The page's own text: the rows under it show the way, which the notification, with no rows, spells out. -->
-    <string name="setup_developer_options_short">Tap Build number 7 times.</string>
-    <string name="setup_developer_options_help">If Settings asks for your PIN, enter it: Developer options turn on once it is accepted. On some phones Build number is right under About phone.</string>
+    <string name="setup_build_number_direct">In About phone, tap Build number 7 times.</string>
+    <string name="setup_developer_options_help">Look for Build number in About phone or Software information. Enter your PIN if Settings asks.</string>
     <string name="setup_developer_options_action">Open About phone</string>
     <string name="setup_already_on">Already on</string>
     <string name="setup_developer_options_met">Developer options are on</string>
@@ -47,7 +47,7 @@
     <string name="setup_wireless_debugging_action">Open Settings</string>
     <string name="setup_wireless_debugging_met">Wireless debugging is on</string>
     <string name="setup_pair_title">Pair Burkan with this phone</string>
-    <string name="setup_pair_text">Tap “Pair device with pairing code”, then type the 6-digit code into Burkan’s notification. Keep the dialog open until then.</string>
+    <string name="setup_pair_text">Keep the code on screen. Swipe down, tap “Enter code” in Burkan’s notification and type the 6-digit code.</string>
     <string name="setup_pair_help">In Wireless debugging, tap “Pair device with pairing code”. The code appears in the dialog. If you closed it, tap the same row again for a new code.</string>
     <string name="setup_pair_open_action">Open Wireless debugging</string>
     <string name="setup_pair_waiting">Waiting for the code in Burkan’s notification…</string>
@@ -101,10 +101,10 @@
     <string name="settings_external_triggers_text">For Tasker and other automation apps</string>
     <string name="settings_exclusions">Never restart these apps</string>
     <string name="settings_notifications">Notifications</string>
-    <string name="restart_scope_all">Every app</string>
+    <string name="restart_scope_all">All eligible apps</string>
     <plurals name="restart_scope_recent">
-        <item quantity="one">The most recent</item>
-        <item quantity="other">The %1$d most recent</item>
+        <item quantity="one">Most recent app</item>
+        <item quantity="other">Up to %1$d recent apps</item>
     </plurals>
     <string name="settings_exclusions_none">None chosen. Restart all apps restarts every app it can.</string>
     <plurals name="settings_exclusions_count">
@@ -205,11 +205,12 @@
     <string name="exclusions_fixed_text">Keyboards, the live wallpaper, Burkan and these apps are never restarted. Restarting them breaks Wi-Fi calling or the connection.</string>
     <string name="log_title">Log</string>
     <string name="crash_title">Burkan stopped</string>
-    <string name="crash_text">Nothing has been sent. The report below has the error, the phone’s model and its Android version. Sharing it helps fix the problem.</string>
+    <string name="crash_text">Nothing has been sent. The report includes the error, your phone model and Android version.</string>
+    <string name="crash_details">Report details</string>
     <string name="crash_share">Share the report</string>
     <string name="crash_close">Close</string>
     <string name="crash_open_app">Open Burkan again</string>
-    <string name="crash_no_report">The report could not be read.</string>
+    <string name="crash_no_report">The report could not be read. Nothing has been sent.</string>
     <string name="crash_share_chooser">Share the crash report</string>
     <string name="crash_share_subject">Burkan crash report</string>
 
@@ -333,7 +334,7 @@
     <string name="apply_channel_name">Applying Vulkan</string>
     <string name="apply_channel_description">Shows a run while it is in progress, and a run that failed.</string>
     <string name="apply_running_light_title">Applying Vulkan</string>
-    <string name="apply_running_full_title">Restarting all apps</string>
+    <string name="apply_running_full_title">Restarting apps</string>
     <string name="apply_running_open_apps_title">Restarting open apps</string>
     <string name="apply_running_revert_title">Going back to OpenGL</string>
     <string name="apply_cancel_action">Cancel</string>
@@ -349,8 +350,9 @@
         <item quantity="one">%d open app is still on OpenGL.</item>
         <item quantity="other">%d open apps are still on OpenGL.</item>
     </plurals>
-    <string name="tile_label">Vulkan</string>
-    <string name="tile_active">Active</string>
+    <string name="tile_label">Apply Vulkan</string>
+    <string name="tile_active">Applied</string>
+    <string name="tile_waiting">Waiting for lock</string>
     <string name="tile_inactive">Not applied</string>
     <string name="tile_busy">Applying…</string>
     <string name="tile_unavailable">Finish setup first</string>
@@ -411,7 +413,6 @@
     <string name="home_open_settings">Settings</string>
     <string name="home_headline_active">Vulkan is active</string>
     <string name="home_headline_not_applied">Vulkan is not applied</string>
-    <string name="home_active_text">Everything is drawing with Vulkan.</string>
     <string name="home_not_applied_text">Everything is on OpenGL.</string>
     <string name="home_partly_text">Some of it is on Vulkan and some is still on OpenGL.</string>
     <string name="home_unknown_text">Burkan could not read which renderer is in use.</string>
@@ -460,7 +461,7 @@
     </plurals>
     <string name="home_behind_title">Still on %1$s</string>
     <string name="home_behind_text">These apps keep the renderer they started with until restarted. Restarting closes and reopens them; anything unsaved is lost.</string>
-    <string name="home_behind_action">Restart them</string>
+    <string name="home_behind_action">Review apps</string>
     <string name="home_behind_more">More for %1$s</string>
     <string name="home_behind_keep">Never restart this app</string>
     <string name="home_behind_kept">%1$s stays running from now on</string>
@@ -473,8 +474,8 @@
         <item quantity="one">%1$d app you chose stays running</item>
         <item quantity="other">%1$d apps you chose stay running</item>
     </plurals>
-    <string name="restart_scope_recent_text">Only the apps you used last.</string>
     <string name="home_apply_now">Apply now</string>
+    <string name="home_apply_again">Apply again</string>
     <string name="home_restart_all">Restart all apps</string>
     <string name="home_more_actions">More actions</string>
     <string name="home_menu_unreachable">Burkan cannot reach the phone</string>
@@ -496,12 +497,12 @@
     <string name="home_cancel_run">Cancel</string>
     <string name="home_confirm_apply_title">The screen will lock for a moment</string>
     <string name="home_confirm_apply_text">Unlock the phone afterwards; Burkan finishes by itself.</string>
-    <string name="home_confirm_title">Restart all apps?</string>
-    <string name="home_confirm_text">Every app closes and reopens. It takes about a minute, and the screen will flash.</string>
-    <string name="home_confirm_lock_text">At the end the screen locks for a moment while System UI restarts.</string>
+    <string name="home_confirm_title">Restart apps?</string>
+    <string name="home_confirm_text">Save your work. Apps that close may lose unsaved changes. The screen will flash.</string>
+    <string name="home_confirm_lock_text">The screen will lock briefly at the end.</string>
     <string name="home_confirm_action">Restart</string>
-    <string name="home_confirm_scope_text">Fewer is quicker. An app left out keeps its old renderer until it next starts.</string>
-    <string name="home_confirm_usage_text">Burkan gives itself usage access to find the apps used last. It stays on until you turn it off in Settings.</string>
+    <string name="home_confirm_scope_text">Other apps keep their current renderer until they restart.</string>
+    <string name="home_confirm_usage_text">Burkan turns on usage access for recent apps. It stays on until you turn it off in Settings.</string>
     <string name="home_confirm_dismiss">Not now</string>
 
     <plurals name="log_run_count">
