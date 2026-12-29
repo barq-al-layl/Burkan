@@ -39,6 +39,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.ZoneOffset
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -129,6 +130,42 @@ class HomeContentTest {
     }
 
     private fun top(text: String) = rule.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.top
+
+    @Test
+    fun `only confirmed readings and a completed open apps check quiet the Material badges`() {
+        assertTrue(idle.allOnVulkan)
+        assertFalse(idle.copy(behind = null).allOnVulkan)
+        assertFalse(idle.copy(isCheckingBehind = true).allOnVulkan)
+        assertFalse(idle.copy(isRefreshing = true).allOnVulkan)
+        assertFalse(idle.copy(behind = listOf(chat)).allOnVulkan)
+        assertFalse(idle.copy(runSteps = listOf(RunPhase.Connecting)).allOnVulkan)
+        assertFalse(idle.copy(waitingFor = WaitReason.Wifi).allOnVulkan)
+        for (reading in listOf(
+            all.copy(newApps = Renderer.OpenGL),
+            all.copy(systemUi = Renderer.OpenGL),
+            all.copy(launcher = Renderer.Unknown),
+            all.copy(keyboard = Renderer.NotDrawn),
+        )) {
+            assertFalse(idle.copy(status = StatusState.Loaded(reading)).allOnVulkan)
+        }
+    }
+
+    @Test
+    fun `Material leaves the open apps verdict to the separate check and keeps the exact count`() {
+        state = idle.copy(behind = null, isCheckingBehind = true)
+        show(AppStyle.Material)
+        val claim = rule.onNodeWithText("Everything is drawing with Vulkan.")
+        rule.onNodeWithText("Vulkan is active").assertIsDisplayed()
+        claim.assertDoesNotExist()
+        val position = top("Open apps")
+        state = idle
+        rule.onNodeWithText("All on Vulkan").assertIsDisplayed()
+        claim.assertDoesNotExist()
+        assertEquals(position, top("Open apps"))
+        state = idle.copy(behind = listOf(chat))
+        rule.onNodeWithText("1 open app is still on OpenGL.").assertIsDisplayed()
+        assertEquals(position, top("Open apps"))
+    }
 
     @Test
     fun `Material keeps all four readings in a strip as the results arrive`() {

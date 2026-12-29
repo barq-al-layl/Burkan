@@ -8,6 +8,16 @@ import kotlin.test.assertTrue
 
 class HomeLayoutTest {
     @Test
+    fun `the phone illustration leaves room for the latest run on shorter screens`() {
+        assertEquals(128.dp, homeHeroSize(479.dp))
+        assertEquals(160.dp, homeHeroSize(480.dp))
+        assertEquals(160.dp, homeHeroSize(780.dp))
+        assertEquals(160.dp, homeHeroSize(839.dp))
+        assertEquals(184.dp, homeHeroSize(840.dp))
+        assertEquals(184.dp, homeHeroSize(914.dp))
+    }
+
+    @Test
     fun `the strip gives up padding before giving up a column`() {
         fun columns(width: Int) = surfaceColumns(width, gap = 2, stripCell = 80, pairCell = 128)
         assertEquals(4, columns(328))

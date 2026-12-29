@@ -640,6 +640,10 @@ checks.
       licence. (The 1.0.0 release APK, on an S23 and an S23 Ultra.)
 - [ ] App icons and labels in the exclusions picker, including for the fixed exclusions; scrolling the list stays
       smooth with every app's icon.
+- [ ] On a phone at 360 × 780 dp, Material Home shows all four readings in one strip and the latest run above
+      Apply now. Open apps stays in place as checking gives way to a result, including “Not drawn yet”.
+      At 130% text the readings use two columns. At 200% the last setting scrolls above the fixed button.
+      (Seen with sample readings on a Pixel 8 emulator running Android 14, 29 Dec 2026. Still to try on an S23.)
 - [ ] In the Material style, tapping or touching and holding each renderer cell on Home shows what it is in a bubble
       above it, which stays until the next touch elsewhere; with TalkBack, the cell reads its name and renderer and
       offers "double-tap to show what this is", and the bubble is read. (Seen on the Android 17 emulator, 22 Dec

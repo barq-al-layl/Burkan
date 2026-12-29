@@ -520,13 +520,11 @@ internal fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, i
             } else {
                 // Material's arrangement: the answer, then lists. The surfaces are a list like any other, read
                 // down one edge, and what can be done about them closes the screen.
-                val short = with(LocalDensity.current) {
-                    LocalWindowInfo.current.containerSize.height.toDp() < SIDE_BY_SIDE_HEIGHT
-                }
-                StatusGroup(state, compact = short)
+                val height = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+                StatusGroup(state, homeHeroSize(height))
                 Notices(state, actions.onOpenDeveloperOptions)
                 Spacer(Modifier.height(GroupGap))
-                MaterialProgress(state, follow, covered, actions.onShowBehind, expansion)
+                MaterialProgress(state, follow, covered, actions.onShowBehind, expansion, quiet = state.allOnVulkan)
                 MaterialDetails(state, zone, actions, showError)
             }
             Spacer(Modifier.height(GroupGap))
@@ -815,32 +813,42 @@ private fun RestartScope.label(): String {
  * answer in words.
  */
 @Composable
-private fun StatusGroup(state: HomeState, compact: Boolean = false) {
+private fun StatusGroup(state: HomeState, size: Dp, inPane: Boolean = false) {
+    val titleStyle = MaterialTheme.typography.headlineMediumEmphasized
+    val noteStyle = MaterialTheme.typography.bodyLarge
+    val note = statusNote(state, includeSummary = inPane || state.showsRun)
+    val tight = !inPane && size < HERO_SIZE
+    // Centre a lone answer in the same space as a title and two lines of guidance. Allow longer answers to grow.
+    val titleInset = if (tight) 0.dp else 12.dp
+    val answerHeight = if (inPane) 0.dp else with(LocalDensity.current) {
+        titleInset + titleStyle.lineHeight.toDp() + 8.dp + noteStyle.lineHeight.toDp() * 2
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 8.dp, bottom = 4.dp),
+            .padding(top = if (tight) 0.dp else 8.dp, bottom = if (tight) 0.dp else 4.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        HomeHero(state, size = if (compact) HERO_SIZE_COMPACT else HERO_SIZE)
+        HomeHero(state, size = size)
         // The answer changes by itself, as the phone is read and as a run goes on. The headline and its note are
         // one thing to TalkBack, read out once when either changes, without taking over from what is being read.
         Column(
-            modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .heightIn(min = answerHeight)
+                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
                 statusTitle(state),
-                style = MaterialTheme.typography.headlineMediumEmphasized,
+                style = titleStyle,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 12.dp, start = 8.dp, end = 8.dp),
+                modifier = Modifier.padding(top = titleInset, start = 8.dp, end = 8.dp),
             )
-            // Always two lines' room, used or not, so a longer or shorter sentence does not move what is under it.
-            Text(
-                statusNote(state),
-                style = MaterialTheme.typography.bodyLarge,
+            if (inPane || note.isNotEmpty()) Text(
+                note,
+                style = noteStyle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 minLines = 2,
@@ -852,6 +860,13 @@ private fun StatusGroup(state: HomeState, compact: Boolean = false) {
 
 /** The picture's size: room around the phone for its shape to be seen as one. */
 private val HERO_SIZE = 184.dp
+
+/** Leave room for the latest run above the fixed action on shorter phones. */
+internal fun homeHeroSize(height: Dp): Dp = when {
+    height < SIDE_BY_SIDE_HEIGHT -> HERO_SIZE_COMPACT
+    height < 840.dp -> 160.dp
+    else -> HERO_SIZE
+}
 
 /** Its size beside the lists in a short window, where the answer and the actions share its height. */
 private val HERO_SIZE_COMPACT = 128.dp
@@ -876,7 +891,7 @@ private fun statusTitle(state: HomeState): String {
  * on the screen, or what the answer means.
  */
 @Composable
-private fun statusNote(state: HomeState): String {
+private fun statusNote(state: HomeState, includeSummary: Boolean = true): String {
     val run = state.run as? ApplyRunState.Running
     val failed = state.status as? StatusState.Failed
     val headline = state.headline
@@ -901,6 +916,8 @@ private fun statusNote(state: HomeState): String {
             pluralStringResource(R.plurals.home_apps_still_open, state.behind.size, state.behind.size)
         headline == Headline.VulkanActive && state.lastRun.isManualLightApply() && state.mayHaveAppsBehind ->
             stringResource(R.string.home_open_apps_note)
+        // The headline covers the system. Only the separate Open apps check can speak for those apps.
+        headline == Headline.VulkanActive && !includeSummary -> ""
         else -> stringResource(headline.text)
     }
 }
@@ -966,7 +983,7 @@ private fun SideBySideHome(
                         ),
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    StatusGroup(state, compact = true)
+                    StatusGroup(state, HERO_SIZE_COMPACT, inPane = true)
                 }
             }
             Box(
@@ -1500,6 +1517,7 @@ private fun MaterialProgress(
     covered: Dp,
     onShowBehind: () -> Unit,
     expansion: MutableState<Boolean?>,
+    quiet: Boolean = false,
 ) {
     val motion = burkanMotion
     AnimatedContent(
@@ -1507,7 +1525,7 @@ private fun MaterialProgress(
         transitionSpec = { motion.replaceSection() },
         label = "surfaces or steps",
     ) { steps ->
-        if (steps) FoldedRun(state, follow, covered, expansion) else Surfaces(state, onShowBehind)
+        if (steps) FoldedRun(state, follow, covered, expansion) else Surfaces(state, onShowBehind, quiet)
     }
 }
 
@@ -1914,9 +1932,18 @@ private fun StatusMark(icon: ImageVector, tone: Tone, size: Dp) {
 private const val MARK_GLYPH_SHARE = 0.6f
 private val MarkGlyph = Color(0xFF10131A)
 
+/** A missing reading or an unfinished check is never an all-clear. */
+internal val HomeState.allOnVulkan: Boolean
+    get() {
+        val reading = (status as? StatusState.Loaded)?.status ?: return false
+        return !showsRun && !isRefreshing && waitingFor == null && !isCheckingBehind && !mayHaveAppsBehind &&
+            reading.newApps == Renderer.Vulkan && reading.systemUi == Renderer.Vulkan &&
+            reading.launcher == Renderer.Vulkan && reading.keyboard == Renderer.Vulkan
+    }
+
 /** Material's renderer grid and Open apps, replaced by a single explanation when the read fails. */
 @Composable
-private fun Surfaces(state: HomeState, onShowBehind: () -> Unit) {
+private fun Surfaces(state: HomeState, onShowBehind: () -> Unit, quiet: Boolean) {
     if (state.status is StatusState.Failed || state.headline == Headline.Unknown) {
         BurkanSegmentItem(
             index = 0,
@@ -1932,7 +1959,7 @@ private fun Surfaces(state: HomeState, onShowBehind: () -> Unit) {
     val renderers = (state.status as? StatusState.Loaded)?.status.takeUnless { running }
     val pending = if (running) Pending.Changing else Pending.Checking
     SegmentedColumn(modifier = Modifier.alpha(if (running) STALE_ALPHA else 1f)) {
-        SurfaceGrid(renderers, pending)
+        SurfaceGrid(renderers, pending, quiet)
         OpenAppsRow(
             1, 2, renderers?.newApps, state.behind.takeUnless { running }, state.isCheckingBehind,
             pending, onShowBehind.takeUnless { running },
@@ -2066,7 +2093,7 @@ private val RowGap = 16.dp
 
 /** Reserve the same space while checking as for the longest result, even before the first reading arrives. */
 @Composable
-private fun SurfaceGrid(renderers: RendererStatus?, pending: Pending) {
+private fun SurfaceGrid(renderers: RendererStatus?, pending: Pending, quiet: Boolean) {
     val readings = surfaceReadings(renderers)
     // Hold the four names, the possible readings and the words of the multi-word reading.
     val measurer = rememberTextMeasurer(cacheSize = 20)
@@ -2124,7 +2151,7 @@ private fun SurfaceGrid(renderers: RendererStatus?, pending: Pending) {
                     repeat(columns) { column ->
                         val index = row * columns + column
                         SurfaceCell(
-                            readings[index], names[index], values[index], index, layout,
+                            readings[index], names[index], values[index], index, layout, quiet,
                             Modifier.weight(1f).fillMaxHeight(),
                         )
                     }
@@ -2145,6 +2172,7 @@ private fun SurfaceCell(
     value: String,
     position: Int,
     layout: SurfaceLayout,
+    quiet: Boolean,
     modifier: Modifier,
 ) {
     val tone = when (reading.renderer) {
@@ -2167,14 +2195,28 @@ private fun SurfaceCell(
         color = segmentContainerColor,
     ) {
         BurkanTooltip(stringResource(reading.hint), Modifier.fillMaxSize(), above = true, state = bubble) {
-            SurfaceCellContent(reading.icon, name, value, tone, layout)
+            SurfaceCellContent(reading.icon, name, value, tone.takeUnless { quiet }, layout)
         }
     }
 }
 
 @Composable
-private fun SurfaceCellContent(icon: ImageVector, name: String, value: String, tone: Tone, layout: SurfaceLayout) {
+private fun SurfaceCellContent(icon: ImageVector, name: String, value: String, tone: Tone?, layout: SurfaceLayout) {
     val strip = layout.columns == STRIP_CELLS
+    val badge: @Composable (Dp) -> Unit = { size ->
+        if (tone != null) {
+            BurkanIconBadge(icon, tone = tone, size = size)
+        } else {
+            Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(size * MARK_GLYPH_SHARE),
+                    tint = burkanStatusColors.good
+                )
+            }
+        }
+    }
     val text: @Composable () -> Unit = {
         Column(
             modifier = Modifier.heightIn(min = layout.textHeight),
@@ -2186,7 +2228,7 @@ private fun SurfaceCellContent(icon: ImageVector, name: String, value: String, t
                 value,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = if (strip) TextAlign.Center else TextAlign.Start,
+                textAlign = if (strip && layout.textHeight > 0.dp) TextAlign.Center else TextAlign.Unspecified,
             )
         }
     }
@@ -2198,7 +2240,7 @@ private fun SurfaceCellContent(icon: ImageVector, name: String, value: String, t
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(if (paired) PairGap else RowGap),
         ) {
-            BurkanIconBadge(icon, tone = tone, size = if (paired) PairBadge else RowBadge)
+            badge(if (paired) PairBadge else RowBadge)
             text()
         }
     } else {
@@ -2209,7 +2251,7 @@ private fun SurfaceCellContent(icon: ImageVector, name: String, value: String, t
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(if (wrapped) 4.dp else 8.dp),
         ) {
-            BurkanIconBadge(icon, tone = tone, size = if (wrapped) 36.dp else 40.dp)
+            badge(if (wrapped) 36.dp else 40.dp)
             text()
         }
     }

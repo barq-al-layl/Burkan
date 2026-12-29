@@ -230,8 +230,12 @@ The status, and the two actions. The two styles lay it out differently; what it 
   say how far it has got, and Cancel takes effect at the next batch instead of after the last.
 - **In the Material style** the screen reads from the top as the answer, then what it is made of, then what
   happened. The phone sits on a shape in the colour of the state, with the answer in words under it.
-  The four surfaces fit in one strip, two rows or four rows according to the width of their names and values.
-  Tap or hold a badge to see which part of the phone it stands for. Open apps has its own full row, with
+  On shorter phones the picture shrinks to leave room for the latest run above the fixed action.
+  The four surfaces fit in one strip, two rows or four rows. Home measures the names and possible readings
+  before the first result arrives, so a longer value can wrap without moving the rows below it. In two or
+  four rows the icons sit beside the text. On a phone the green circles recede to plain icons only after all
+  four readings show Vulkan and the separate check finds no open apps behind.
+  Tap or hold a reading to see which part of the phone it stands for. Open apps has its own full row, with
   its value below the label if space is tight. If only open apps remain on OpenGL, the answer above says
   how many and the main action offers to restart those apps. Last run and Apply after restart follow.
   At rest the split button holds the main action beside a menu with Restart all apps, which opens its
