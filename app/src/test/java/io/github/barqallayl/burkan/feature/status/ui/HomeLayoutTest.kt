@@ -8,11 +8,13 @@ import kotlin.test.assertTrue
 
 class HomeLayoutTest {
     @Test
-    fun `the grid leaves room for the longest reading and every gap`() {
-        assertEquals(4, surfaceColumns(width = 326, gap = 2, cell = 80))
-        assertEquals(2, surfaceColumns(width = 325, gap = 2, cell = 80))
-        assertEquals(2, surfaceColumns(width = 162, gap = 2, cell = 80))
-        assertEquals(1, surfaceColumns(width = 161, gap = 2, cell = 80))
+    fun `the strip gives up padding before giving up a column`() {
+        fun columns(width: Int) = surfaceColumns(width, gap = 2, stripCell = 80, pairCell = 88)
+        assertEquals(4, columns(328))
+        assertEquals(4, columns(326))
+        assertEquals(2, columns(325))
+        assertEquals(2, columns(178))
+        assertEquals(1, columns(177))
     }
 
     @Test

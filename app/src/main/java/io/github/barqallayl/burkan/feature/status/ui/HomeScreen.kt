@@ -129,6 +129,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewWrapper
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -2031,9 +2032,9 @@ private fun surfaceMark(shown: Renderer): SurfaceMark = when (shown) {
 
 private data class SurfaceReading(val icon: ImageVector, val name: Int, val hint: Int, val renderer: Renderer?)
 
-internal fun surfaceColumns(width: Int, gap: Int, cell: Int): Int = when {
-    STRIP_CELLS * cell + (STRIP_CELLS - 1) * gap <= width -> STRIP_CELLS
-    2 * cell + gap <= width -> 2
+internal fun surfaceColumns(width: Int, gap: Int, stripCell: Int, pairCell: Int): Int = when {
+    STRIP_CELLS * stripCell + (STRIP_CELLS - 1) * gap <= width -> STRIP_CELLS
+    2 * pairCell + gap <= width -> 2
     else -> 1
 }
 
@@ -2056,22 +2057,48 @@ private fun surfaceReadings(renderers: RendererStatus?) = listOf(
     ),
 )
 
-/** Keep each name and value together, at the size requested, above the full-width Open apps row. */
+private data class SurfaceLayout(val columns: Int, val inset: Dp, val valueLines: Int)
+
+/** Reserve the same space while checking as for the longest result, even before the first reading arrives. */
 @Composable
 private fun SurfaceGrid(renderers: RendererStatus?, pending: Pending) {
     val readings = surfaceReadings(renderers)
-    val measurer = rememberTextMeasurer()
+    // Hold the four names, the possible readings and the words of the multi-word reading.
+    val measurer = rememberTextMeasurer(cacheSize = 20)
     val type = MaterialTheme.typography
     val gap = SegmentGap
     val names = readings.map { stringResource(it.name) }
     val values = readings.map { stringResource(it.renderer?.nameRes ?: pending.value) }
+    val possible = Renderer.entries.map { stringResource(it.nameRes) } + stringResource(pending.value)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val columns = with(LocalDensity.current) {
+        val layout = with(LocalDensity.current) {
             val name = names.maxOf { measurer.measure(it, type.labelLarge, softWrap = false).size.width }
-            val value = values.maxOf { measurer.measure(it, type.labelMedium, softWrap = false).size.width }
-            val cell = maxOf(name, value, 40.dp.roundToPx()) + 2 * CellInset.roundToPx()
-            surfaceColumns(constraints.maxWidth, gap.roundToPx(), cell)
+            // Keep whole words. A longer phrase such as "Not drawn yet" can use a second line.
+            val word = possible.flatMap { it.split(' ') }.maxOf {
+                measurer.measure(it, type.labelMedium, softWrap = false).size.width
+            }
+            val content = maxOf(name, word, 40.dp.roundToPx())
+            val width = constraints.maxWidth
+            val spacing = gap.roundToPx()
+            val normal = content + 2 * CellInset.roundToPx()
+            val compact = content + 2 * TightInset.roundToPx()
+            val columns = surfaceColumns(width, spacing, compact, normal)
+            val cell = (width - spacing * (columns - 1)) / columns
+            val widest = possible.maxOf { measurer.measure(it, type.labelMedium, softWrap = false).size.width }
+            val inset = when {
+                columns == 1 -> 16.dp
+                maxOf(content, widest) + 2 * CellInset.roundToPx() <= cell -> CellInset
+                else -> TightInset
+            }
+            val iconSpace = if (columns == 1) 56.dp.roundToPx() else 0
+            val room = (cell - 2 * inset.roundToPx() - iconSpace).coerceAtLeast(1)
+            val limits = Constraints(maxWidth = room)
+            val lines = if (widest <= room) 1 else possible.maxOf {
+                measurer.measure(it, type.labelMedium, constraints = limits).lineCount
+            }
+            SurfaceLayout(columns, inset, lines)
         }
+        val columns = layout.columns
         Column(verticalArrangement = Arrangement.spacedBy(gap)) {
             repeat(STRIP_CELLS / columns) { row ->
                 Row(
@@ -2081,7 +2108,7 @@ private fun SurfaceGrid(renderers: RendererStatus?, pending: Pending) {
                     repeat(columns) { column ->
                         val index = row * columns + column
                         SurfaceCell(
-                            readings[index], names[index], values[index], index, columns,
+                            readings[index], names[index], values[index], index, layout,
                             Modifier.weight(1f).fillMaxHeight(),
                         )
                     }
@@ -2092,6 +2119,7 @@ private fun SurfaceGrid(renderers: RendererStatus?, pending: Pending) {
 }
 
 private val CellInset = 8.dp
+private val TightInset = 4.dp
 
 /** A tap and a long press both explain the surface, even when it has a whole row. */
 @Composable
@@ -2100,7 +2128,7 @@ private fun SurfaceCell(
     name: String,
     value: String,
     position: Int,
-    columns: Int,
+    layout: SurfaceLayout,
     modifier: Modifier,
 ) {
     val tone = when (reading.renderer) {
@@ -2113,7 +2141,7 @@ private fun SurfaceCell(
     // until the next touch elsewhere: a sentence is read slower than the moment a tooltip usually lasts.
     val bubble = rememberTooltipState(isPersistent = true)
     val scope = rememberCoroutineScope()
-    val shape = stripCellShape(position, columns)
+    val shape = stripCellShape(position, layout.columns)
     // The cell's share of the strip is held by its segment: given to the tooltip, it did not reach the strip.
     Surface(
         modifier = modifier
@@ -2123,26 +2151,29 @@ private fun SurfaceCell(
         color = segmentContainerColor,
     ) {
         BurkanTooltip(stringResource(reading.hint), Modifier.fillMaxSize(), above = true, state = bubble) {
-            SurfaceCellContent(reading.icon, name, value, tone, single = columns == 1)
+            SurfaceCellContent(reading.icon, name, value, tone, layout)
         }
     }
 }
 
 @Composable
-private fun SurfaceCellContent(icon: ImageVector, name: String, value: String, tone: Tone, single: Boolean) {
+private fun SurfaceCellContent(icon: ImageVector, name: String, value: String, tone: Tone, layout: SurfaceLayout) {
+    val single = layout.columns == 1
     val text: @Composable () -> Unit = {
         Column(horizontalAlignment = if (single) Alignment.Start else Alignment.CenterHorizontally) {
             Text(name, style = MaterialTheme.typography.labelLarge)
             Text(
                 value,
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = if (single) TextAlign.Start else TextAlign.Center,
+                minLines = layout.valueLines,
             )
         }
     }
     if (single) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = layout.inset, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -2150,12 +2181,14 @@ private fun SurfaceCellContent(icon: ImageVector, name: String, value: String, t
             text()
         }
     } else {
+        val wrapped = layout.valueLines > 1
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = CellInset, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth()
+                .padding(start = layout.inset, end = layout.inset, top = 12.dp, bottom = if (wrapped) 4.dp else 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(if (wrapped) 4.dp else 8.dp),
         ) {
-            BurkanIconBadge(icon, tone = tone, size = 40.dp)
+            BurkanIconBadge(icon, tone = tone, size = if (wrapped) 36.dp else 40.dp)
             text()
         }
     }
@@ -3281,6 +3314,14 @@ private fun HomeRunningLargeTextPreview() {
                 waitingFor = WaitReason.Wifi,
             ),
         )
+    }
+}
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 780)
+@Composable
+private fun HomeCompactPreview() {
+    BurkanPreviewTheme {
+        HomePreviewContent(sample(status = vulkanEverywhere, lastRun = sampleLightRun))
     }
 }
 

@@ -129,6 +129,25 @@ class HomeContentTest {
     private fun top(text: String) = rule.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.top
 
     @Test
+    fun `Material keeps all four readings in a strip as the results arrive`() {
+        state = idle.copy(status = StatusState.Loading, behind = null, isCheckingBehind = true)
+        show(AppStyle.Material)
+        val openApps = top("Open apps")
+        val mixed = all.copy(launcher = Renderer.OpenGL, keyboard = Renderer.NotDrawn)
+        for (reading in listOf(all, mixed)) {
+            state = idle.copy(status = StatusState.Loaded(reading))
+            val first = top("New apps")
+            listOf("System UI", "Launcher", "Keyboard").forEach { assertEquals(first, top(it)) }
+            assertEquals(openApps, top("Open apps"))
+            val lastRun = rule.onNodeWithText("Last run").fetchSemanticsNode().boundsInRoot
+            assertTrue(lastRun.bottom <= top("Apply now"))
+        }
+        rule.onNodeWithText("Not drawn yet").assertIsDisplayed()
+        rule.onNodeWithText("Keyboard").performClick()
+        rule.onNodeWithText("The keyboard you type with").assertIsDisplayed()
+    }
+
+    @Test
     fun `nothing moves in One UI when the phone has been read, nor when the open apps have`() {
         state = idle.copy(status = StatusState.Loading, behind = null, isCheckingBehind = true)
         show(AppStyle.OneUi)
