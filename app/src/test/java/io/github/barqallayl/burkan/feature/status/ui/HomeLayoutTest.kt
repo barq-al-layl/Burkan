@@ -9,12 +9,12 @@ import kotlin.test.assertTrue
 class HomeLayoutTest {
     @Test
     fun `the strip gives up padding before giving up a column`() {
-        fun columns(width: Int) = surfaceColumns(width, gap = 2, stripCell = 80, pairCell = 88)
+        fun columns(width: Int) = surfaceColumns(width, gap = 2, stripCell = 80, pairCell = 128)
         assertEquals(4, columns(328))
         assertEquals(4, columns(326))
         assertEquals(2, columns(325))
-        assertEquals(2, columns(178))
-        assertEquals(1, columns(177))
+        assertEquals(2, columns(258))
+        assertEquals(1, columns(257))
     }
 
     @Test

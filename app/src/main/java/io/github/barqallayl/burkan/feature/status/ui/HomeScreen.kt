@@ -2057,7 +2057,12 @@ private fun surfaceReadings(renderers: RendererStatus?) = listOf(
     ),
 )
 
-private data class SurfaceLayout(val columns: Int, val inset: Dp, val valueLines: Int)
+private data class SurfaceLayout(val columns: Int, val inset: Dp, val textHeight: Dp)
+
+private val PairBadge = 32.dp
+private val PairGap = 8.dp
+private val RowBadge = 40.dp
+private val RowGap = 16.dp
 
 /** Reserve the same space while checking as for the longest result, even before the first reading arrives. */
 @Composable
@@ -2077,26 +2082,37 @@ private fun SurfaceGrid(renderers: RendererStatus?, pending: Pending) {
             val word = possible.flatMap { it.split(' ') }.maxOf {
                 measurer.measure(it, type.labelMedium, softWrap = false).size.width
             }
-            val content = maxOf(name, word, 40.dp.roundToPx())
+            val textWidth = maxOf(name, word)
+            val content = maxOf(textWidth, RowBadge.roundToPx())
             val width = constraints.maxWidth
             val spacing = gap.roundToPx()
-            val normal = content + 2 * CellInset.roundToPx()
-            val compact = content + 2 * TightInset.roundToPx()
-            val columns = surfaceColumns(width, spacing, compact, normal)
+            val strip = content + 2 * TightInset.roundToPx()
+            // Below four columns the icon sits beside the text. Account for each rounded pixel as the row does.
+            val pairIcon = PairBadge.roundToPx() + PairGap.roundToPx()
+            val pair = textWidth + pairIcon + 2 * CellInset.roundToPx()
+            val columns = surfaceColumns(width, spacing, strip, pair)
             val cell = (width - spacing * (columns - 1)) / columns
             val widest = possible.maxOf { measurer.measure(it, type.labelMedium, softWrap = false).size.width }
             val inset = when {
                 columns == 1 -> 16.dp
+                columns == 2 -> CellInset
                 maxOf(content, widest) + 2 * CellInset.roundToPx() <= cell -> CellInset
                 else -> TightInset
             }
-            val iconSpace = if (columns == 1) 56.dp.roundToPx() else 0
-            val room = (cell - 2 * inset.roundToPx() - iconSpace).coerceAtLeast(1)
-            val limits = Constraints(maxWidth = room)
-            val lines = if (widest <= room) 1 else possible.maxOf {
-                measurer.measure(it, type.labelMedium, constraints = limits).lineCount
+            val iconSpace = when (columns) {
+                1 -> RowBadge.roundToPx() + RowGap.roundToPx()
+                2 -> pairIcon
+                else -> 0
             }
-            SurfaceLayout(columns, inset, lines)
+            val room = (cell - 2 * inset.roundToPx() - iconSpace).coerceAtLeast(1)
+            // Reserve space on the pair of labels, so short readings stay centred beside their icon.
+            val textHeight = if (widest <= room) 0.dp else {
+                val limits = Constraints(maxWidth = room)
+                val label = names.maxOf { measurer.measure(it, type.labelLarge, softWrap = false).size.height }
+                val value = possible.maxOf { measurer.measure(it, type.labelMedium, constraints = limits).size.height }
+                (label + value).toDp()
+            }
+            SurfaceLayout(columns, inset, textHeight)
         }
         val columns = layout.columns
         Column(verticalArrangement = Arrangement.spacedBy(gap)) {
@@ -2158,30 +2174,35 @@ private fun SurfaceCell(
 
 @Composable
 private fun SurfaceCellContent(icon: ImageVector, name: String, value: String, tone: Tone, layout: SurfaceLayout) {
-    val single = layout.columns == 1
+    val strip = layout.columns == STRIP_CELLS
     val text: @Composable () -> Unit = {
-        Column(horizontalAlignment = if (single) Alignment.Start else Alignment.CenterHorizontally) {
+        Column(
+            modifier = Modifier.heightIn(min = layout.textHeight),
+            horizontalAlignment = if (strip) Alignment.CenterHorizontally else Alignment.Start,
+            verticalArrangement = if (strip) Arrangement.Top else Arrangement.Center,
+        ) {
             Text(name, style = MaterialTheme.typography.labelLarge)
             Text(
                 value,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = if (single) TextAlign.Start else TextAlign.Center,
-                minLines = layout.valueLines,
+                textAlign = if (strip) TextAlign.Center else TextAlign.Start,
             )
         }
     }
-    if (single) {
+    if (!strip) {
+        val paired = layout.columns == 2
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = layout.inset, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth()
+                .padding(horizontal = layout.inset, vertical = if (paired) 8.dp else 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (paired) PairGap else RowGap),
         ) {
-            BurkanIconBadge(icon, tone = tone, size = 40.dp)
+            BurkanIconBadge(icon, tone = tone, size = if (paired) PairBadge else RowBadge)
             text()
         }
     } else {
-        val wrapped = layout.valueLines > 1
+        val wrapped = layout.textHeight > 0.dp
         Column(
             modifier = Modifier.fillMaxWidth()
                 .padding(start = layout.inset, end = layout.inset, top = 12.dp, bottom = if (wrapped) 4.dp else 12.dp),
@@ -3321,6 +3342,14 @@ private fun HomeRunningLargeTextPreview() {
 @Composable
 private fun HomeCompactPreview() {
     BurkanPreviewTheme {
+        HomePreviewContent(sample(status = vulkanEverywhere, lastRun = sampleLightRun))
+    }
+}
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 780)
+@Composable
+private fun HomeCompactLargeTextPreview() {
+    BurkanPreviewTheme(fontScale = 1.3f) {
         HomePreviewContent(sample(status = vulkanEverywhere, lastRun = sampleLightRun))
     }
 }

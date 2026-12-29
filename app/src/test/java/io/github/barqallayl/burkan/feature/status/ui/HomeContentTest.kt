@@ -12,6 +12,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import io.github.barqallayl.burkan.RoborazziTestApplication
 import io.github.barqallayl.burkan.core.model.Renderer
 import io.github.barqallayl.burkan.core.model.RendererStatus
@@ -145,6 +147,31 @@ class HomeContentTest {
         rule.onNodeWithText("Not drawn yet").assertIsDisplayed()
         rule.onNodeWithText("Keyboard").performClick()
         rule.onNodeWithText("The keyboard you type with").assertIsDisplayed()
+    }
+
+    @Test
+    fun `larger Material text leaves Open apps above the button in two columns`() {
+        rule.setContent {
+            BurkanPreviewTheme(fontScale = 1.3f) { HomeContent(state, ZoneOffset.UTC, HomeActions()) }
+        }
+        assertEquals(top("New apps"), top("System UI"))
+        assertTrue(top("Launcher") > top("New apps"))
+        assertEquals(top("Launcher"), top("Keyboard"))
+        val apps = rule.onNodeWithText("Open apps").fetchSemanticsNode().boundsInRoot
+        assertTrue(apps.bottom <= top("Apply now"))
+    }
+
+    @Test
+    fun `at double text size each reading gets a row and the last setting scrolls above the dock`() {
+        rule.setContent {
+            BurkanPreviewTheme(fontScale = 2f) { HomeContent(state, ZoneOffset.UTC, HomeActions()) }
+        }
+        assertTrue(top("System UI") > top("New apps"))
+        val dock = top("Apply now")
+        repeat(3) { rule.onNode(hasScrollAction()).performTouchInput { swipeUp() } }
+        val setting = rule.onNodeWithText("Apply after restart").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue(setting.bottom <= dock)
+        assertEquals(dock, top("Apply now"))
     }
 
     @Test
