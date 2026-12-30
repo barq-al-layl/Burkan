@@ -24,13 +24,20 @@ enum class TileStatus {
 }
 
 /**
- * The tile's state, from the log alone. Asking the phone itself needs a connection, which is too much for a tile
- * that is redrawn whenever the shade opens; and the renderer goes back to OpenGL at every restart, so a run only
- * counts if it began after [bootedAt]. [runs] is newest first.
+ * The tile's state, from what the app has kept: the log, and whether System UI is left for the next lock
+ * ([waitingForLock]), which a run that otherwise succeeded can leave behind it. Asking the phone itself needs a
+ * connection, which is too much for a tile that is redrawn whenever the shade opens; and the renderer goes back to
+ * OpenGL at every restart, so a run only counts if it began after [bootedAt]. [runs] is newest first.
  *
  * A run that restarted only the open apps changed nothing about which renderer is set, and is passed over.
  */
-fun tileStatus(runs: List<RunLogEntry>, running: Boolean, setupComplete: Boolean, bootedAt: Instant): TileStatus {
+fun tileStatus(
+    runs: List<RunLogEntry>,
+    running: Boolean,
+    setupComplete: Boolean,
+    waitingForLock: Boolean,
+    bootedAt: Instant,
+): TileStatus {
     if (!setupComplete) return TileStatus.Unavailable
     if (running) return TileStatus.Busy
     val last = runs.firstOrNull { run ->
@@ -39,7 +46,7 @@ fun tileStatus(runs: List<RunLogEntry>, running: Boolean, setupComplete: Boolean
     }
     return when {
         last == null || last.kind == ApplyKind.Revert -> TileStatus.Inactive
-        last.result == RunResult.Postponed -> TileStatus.WaitingForLock
+        waitingForLock -> TileStatus.WaitingForLock
         else -> TileStatus.Active
     }
 }

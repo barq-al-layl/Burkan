@@ -639,14 +639,15 @@ reachable through it.
 - Every run that ends is announced with a broadcast, `io.github.barqallayl.burkan.action.RUN_FINISHED`, so an
   automation can react to how it went. Its extras are the names the log uses: `kind` (`Light`, `Full`,
   `OpenApps`, `Revert`), `trigger` (`Manual`, `Boot`, `AtLock`, `External`), `result` (`Succeeded`,
-  `AlreadyApplied`, `Postponed`, `Failed`, `Cancelled`) and, when it failed, `error`. It names no app and says
-  nothing of the phone, and reaches only receivers registered while their app runs. It is sent to no app in
+  `AlreadyApplied`, `Postponed`, `Failed`, `Cancelled`) and, when it failed, `error`. `waits_for_lock` is true when
+  the run left System UI for the next lock, which the run after a restart does though it succeeds. It names no app and
+  says nothing of the phone, and reaches only receivers registered while their app runs. It is sent to no app in
   particular and needs no permission to hear, so any app that listens learns that Burkan is installed and when
   it ran.
 - The Quick Settings tile **Apply Vulkan** starts an apply. It distinguishes **Applied** from **Waiting for lock**.
-  Its state comes from the log. Asking the phone needs a connection, too much
-  for a tile redrawn whenever the shade opens. A run counts only if it began after the phone started, and going
-  back to OpenGL is the last word until the next apply. A long press opens the app.
+  Its state comes from the log, and from whether System UI is still left for the next lock. Asking the phone needs
+  a connection, too much for a tile redrawn whenever the shade opens. A run counts only if it began after the phone
+  started, and going back to OpenGL is the last word until the next apply. A long press opens the app.
 - A run asked for by the tile, a shortcut or another app that Android will not let start from the background,
   which it may refuse while the app is held to battery optimisation, is not dropped: a notification, "Burkan could
   not start", offers to start it.

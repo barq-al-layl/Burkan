@@ -18,8 +18,12 @@ class TileStatusTest {
     private fun run(kind: ApplyKind, result: RunResult, at: Instant = bootedAt + 10.minutes) =
         RunLogEntry(at, RunTrigger.Manual, kind, result, 5.seconds, emptyList())
 
-    private fun status(vararg runs: RunLogEntry, running: Boolean = false, setupComplete: Boolean = true) =
-        tileStatus(runs.toList(), running, setupComplete, bootedAt)
+    private fun status(
+        vararg runs: RunLogEntry,
+        running: Boolean = false,
+        setupComplete: Boolean = true,
+        waitingForLock: Boolean = false,
+    ) = tileStatus(runs.toList(), running, setupComplete, waitingForLock, bootedAt)
 
     @Test
     fun `with nothing run since the phone started, Vulkan is not applied`() {
@@ -33,10 +37,26 @@ class TileStatusTest {
         assertEquals(TileStatus.Active, status(run(ApplyKind.Light, RunResult.Succeeded)))
         assertEquals(TileStatus.Active, status(run(ApplyKind.Light, RunResult.AlreadyApplied)))
         assertEquals(TileStatus.Active, status(run(ApplyKind.Full, RunResult.Succeeded)))
-        // System UI is left for the lock, but new apps are on Vulkan already.
-        val deferred = run(ApplyKind.Light, RunResult.Postponed)
-        assertEquals(TileStatus.WaitingForLock, status(deferred))
-        assertEquals(TileStatus.Active, status(run(ApplyKind.Light, RunResult.Succeeded), deferred))
+    }
+
+    @Test
+    fun `while System UI is left for the lock, the tile says so, however the run that left it ended`() {
+        // The run after a restart succeeds and leaves System UI; one that found the phone in use is postponed.
+        val afterRestart = run(ApplyKind.Light, RunResult.Succeeded).copy(trigger = RunTrigger.Boot)
+        val postponed = run(ApplyKind.Light, RunResult.Postponed)
+
+        assertEquals(TileStatus.WaitingForLock, status(afterRestart, waitingForLock = true))
+        assertEquals(TileStatus.WaitingForLock, status(postponed, waitingForLock = true))
+        // The phone locked, or the wait was cancelled: new apps are on Vulkan, and nothing is waited for.
+        assertEquals(TileStatus.Active, status(afterRestart))
+        assertEquals(TileStatus.Active, status(postponed))
+    }
+
+    @Test
+    fun `a wait kept from before the phone restarted says nothing about now`() {
+        val yesterday = run(ApplyKind.Light, RunResult.Succeeded, at = bootedAt - 3.hours)
+
+        assertEquals(TileStatus.Inactive, status(yesterday, waitingForLock = true))
     }
 
     @Test

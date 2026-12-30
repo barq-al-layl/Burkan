@@ -356,6 +356,9 @@ checks.
       adb_wifi_enabled`: 1 means the switch stays on with nothing behind it (device notes, section 15). Restart like
       that: nothing fails, Home waits for Wi-Fi, and Vulkan is applied once it is on. (Seen on the emulator, 30 Dec
       2026: 8 seconds after Wi-Fi came on.)
+- [ ] After a restart, before the first lock, the Quick Settings tile says "Waiting for lock", and "Applied" once the
+      phone has locked; cancelling the wait from its notification turns it to "Applied" as well. (The first two seen on
+      the Android 17 emulator, 30 Dec 2026. The third is covered by a test only.)
 - [ ] An apply after a restart that fails leaves "Vulkan was not applied" with what went wrong and a Try again
       action, which starts the apply again. The message itself no longer says to try again, on the notification or
       on Home's status card, where its button does. (Seen on the Android 17 emulator, 22 Dec 2026, with the Nearby

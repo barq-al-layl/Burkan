@@ -173,6 +173,7 @@ class ApplyController(
         var alreadyApplied = false
         var systemUiDeferred = false
         var systemUiLeft = false
+        var leftForLock = false
         var status: RendererStatus? = null
         var behind: Set<PackageName>? = null
         fun show(phase: RunPhase) {
@@ -280,7 +281,7 @@ class ApplyController(
                 runError == null && stepError == null -> if (systemUiLeft) RunResult.Postponed else RunResult.Succeeded
                 else -> RunResult.Failed
             }
-            val leftForLock = (systemUiDeferred || systemUiLeft) && result != RunResult.Failed
+            leftForLock = (systemUiDeferred || systemUiLeft) && result != RunResult.Failed
             return RunOutcome(
                 result,
                 runError ?: stepError,
@@ -332,7 +333,7 @@ class ApplyController(
                 )
                 runLog.add(entry)
                 // Last, once the log has it: whoever hears of the run can read all of it.
-                announcer.finished(entry)
+                announcer.finished(entry, leftForLock)
             }
         }
     }

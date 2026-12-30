@@ -51,7 +51,8 @@ class ApplyTileServiceTest {
         FakeShizukuClient(),
     )
     private val trigger = ExternalTrigger(deviceState, launcher, FakeRunAlerts(), settings, log, FixedClock)
-    private val service = ApplyTileService(controller, log, deviceState, trigger, FixedClock)
+    private val service =
+        ApplyTileService(controller, log, deviceState, FakeAutoApplyStorage(), trigger, FixedClock)
     private val phone = Shadow.extract<ShadowLockedTileService>(service)
 
     private fun tap() {

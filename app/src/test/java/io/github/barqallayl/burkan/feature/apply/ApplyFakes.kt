@@ -139,12 +139,14 @@ class FakeRunAlerts : RunAlerts {
     }
 }
 
-/** Remembers every run it was told of, oldest first. */
+/** Remembers every run it was told of, oldest first, and which of them left System UI for the lock. */
 class FakeRunAnnouncer : RunAnnouncer {
     val finished = mutableListOf<RunLogEntry>()
+    val waitsForLock = mutableListOf<Boolean>()
 
-    override fun finished(run: RunLogEntry) {
+    override fun finished(run: RunLogEntry, waitsForLock: Boolean) {
         finished += run
+        this.waitsForLock += waitsForLock
     }
 }
 

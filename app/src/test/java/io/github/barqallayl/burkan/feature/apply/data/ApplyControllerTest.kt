@@ -705,6 +705,15 @@ class ApplyControllerTest {
         controller.run(ApplyKind.Light, RunTrigger.Manual)
 
         assertEquals(log.runs.value, announcer.finished)
+        assertEquals(listOf(false), announcer.waitsForLock)
+    }
+
+    @Test
+    fun `a run that left System UI for the lock is announced as waiting for it, though it succeeded`() = runTest {
+        controller.run(ApplyKind.Light, RunTrigger.Boot)
+
+        assertEquals(RunResult.Succeeded, announcer.finished.single().result)
+        assertEquals(listOf(true), announcer.waitsForLock)
     }
 
     @Test
