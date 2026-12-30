@@ -40,8 +40,8 @@ performance gains it does not measure.
 ## Operating Context
 
 - Setup happens once: notifications, Developer options, Wireless Debugging, pairing with a 6-digit code typed into
-  a notification, then the secure settings permission and the battery exemption. Each step opens the right place
-  in Settings.
+  a notification, then the secure settings permission, Android's 7-day limit on pairings and the battery exemption.
+  Each step opens the right place in Settings.
 - After a restart, Burkan works unseen: it waits for a trusted Wi-Fi network if needed, applies, and restarts
   System UI at the next lock. A notification says when it is done.
 - By hand: Apply now, Restart all apps (all, or the 30 or 70 most recent), restarting open apps still on OpenGL,

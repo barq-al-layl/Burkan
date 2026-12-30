@@ -64,10 +64,12 @@
     <string name="setup_finishing_title">Finishing setup</string>
     <string name="setup_finishing_in_progress">Connecting, and giving Burkan the permission it needs…</string>
     <string name="setup_finishing_met">Burkan is connected</string>
+    <string name="setup_keep_pairing_title">Keep Burkan paired</string>
+    <string name="setup_keep_pairing_met">Burkan stays paired</string>
     <string name="setup_battery_title">Let Burkan run after a restart</string>
     <string name="setup_battery_text">Otherwise battery optimisation may stop Burkan applying Vulkan at startup.</string>
     <string name="setup_battery_action">Allow</string>
-    <string name="setup_battery_skip">Skip</string>
+    <string name="setup_skip">Skip</string>
     <string name="setup_battery_met">Burkan can run after a restart</string>
     <string name="setup_complete_title">Burkan is set up</string>
     <string name="setup_first_apply_text">Burkan will apply Vulkan after every restart. Applying now locks the screen once; unlock to finish.</string>
@@ -407,8 +409,10 @@
     <string name="home_waiting_open_developer_options">Open Developer options</string>
     <string name="home_next_lock_title">System UI switches at the next lock</string>
     <string name="home_next_lock_text">System UI restarts the next time you lock the phone, so the screen does not lock on you now.</string>
-    <string name="home_pairing_lapse_title">Android may forget Burkan’s pairing</string>
-    <string name="home_pairing_lapse_text">Android forgets a pairing unused for 7 days, and Burkan would have to pair again. Turn on “Disable adb authorization timeout” in Developer options.</string>
+    <string name="home_pairing_lapse_title">Burkan’s pairing will end</string>
+    <!-- Home's notice and setup's step -->
+    <string name="pairing_limit_text">Android ends a pairing after 7 days, and Burkan would have to pair again. Turning the limit off also covers any computer paired with this phone.</string>
+    <string name="pairing_limit_action">Turn off the limit</string>
     <string name="home_open_log">Log</string>
     <string name="home_open_settings">Settings</string>
     <string name="home_headline_active">Vulkan is active</string>

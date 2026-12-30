@@ -92,8 +92,8 @@ data class HomeState(
     val justKept: BehindApp? = null,
     val isConfirmingRevert: Boolean = false,
     /**
-     * Android forgets a paired device that has not connected for a while, so a phone neither restarted nor opened in
-     * Burkan for that long would have to be paired again. Read with the status.
+     * Android ends a pairing 7 days after it was made, however often Burkan connects, and that limit is on. Read with
+     * the status, since Developer options puts the limit back when they are turned off.
      */
     val pairingCanLapse: Boolean = false,
 )
@@ -188,7 +188,13 @@ class HomeViewModel(
         val fresh = state.status is StatusState.Loaded && readAt != null &&
             (backFromOwnScreen || clock.now() - readAt < FRESH_FOR)
         backFromOwnScreen = false
-        if (!fresh) refresh().join()
+        if (fresh) {
+            // The limit is read without a connection, and the user may be back from changing it.
+            val pairingCanLapse = statusRepository.pairingCanLapse()
+            reduce { state.copy(pairingCanLapse = pairingCanLapse) }
+        } else {
+            refresh().join()
+        }
     }
 
     /**
@@ -369,6 +375,15 @@ class HomeViewModel(
         postSideEffect(HomeSideEffect.OpenExclusions)
     }
 
+    /** Switches off Android's limit on pairings, or shows where to when Burkan may not. */
+    fun keepPairing() = intent {
+        if (statusRepository.keepPairings()) {
+            reduce { state.copy(pairingCanLapse = false) }
+        } else {
+            postSideEffect(HomeSideEffect.OpenDeveloperOptions)
+        }
+    }
+
     fun openDeveloperOptions() = intent { postSideEffect(HomeSideEffect.OpenDeveloperOptions) }
 
     /**
@@ -398,9 +413,11 @@ class HomeViewModel(
         val verified = controller.verified.value
         if (verified != null && verified.at >= run.startedAt) {
             val behind = verified.behind?.let { statusRepository.describe(it) }
+            val pairingCanLapse = statusRepository.pairingCanLapse()
             reduce {
                 state.copy(
                     status = StatusState.Loaded(verified.status),
+                    pairingCanLapse = pairingCanLapse,
                     // A run at the lock leaves the open apps unread, and a read can fail: the status then counts
                     // as old, so the next return to the screen asks again.
                     statusReadAt = verified.at.takeIf { behind != null },

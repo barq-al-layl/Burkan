@@ -7,6 +7,7 @@ import dev.zacsweers.metro.Named
 import io.github.barqallayl.burkan.core.di.AppBindings
 import io.github.barqallayl.burkan.core.model.AppError
 import io.github.barqallayl.burkan.core.model.RendererStatus
+import io.github.barqallayl.burkan.core.model.ShellBackend
 import io.github.barqallayl.burkan.core.shell.PackageName
 import io.github.barqallayl.burkan.core.shell.RendererReader
 import io.github.barqallayl.burkan.core.shell.Surfaces
@@ -71,6 +72,10 @@ class StatusRepository(
     /** Closes the connection now rather than keeping it for a next read. */
     suspend fun release() = shellAccess.release()
 
-    /** Whether Android will forget the pairing if Burkan does not connect for a while. See [WirelessDebugging]. */
-    fun pairingCanLapse(): Boolean = wirelessDebugging.forgetsPairings()
+    /** Whether Android will end Burkan's pairing by itself. With Shizuku there is none to end. */
+    suspend fun pairingCanLapse(): Boolean =
+        settings.shellBackend.first() == ShellBackend.WirelessDebugging && wirelessDebugging.forgetsPairings()
+
+    /** Switches off the limit that would end it. False when the app may not. See [WirelessDebugging.keepPairings]. */
+    fun keepPairings(): Boolean = wirelessDebugging.keepPairings()
 }

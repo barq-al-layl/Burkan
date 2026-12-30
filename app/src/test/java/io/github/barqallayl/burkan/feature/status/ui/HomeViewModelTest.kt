@@ -5,6 +5,7 @@ import io.github.barqallayl.burkan.core.shell.PackageName
 import io.github.barqallayl.burkan.feature.settings.data.FakeInstalledApps
 import io.github.barqallayl.burkan.core.model.Renderer
 import io.github.barqallayl.burkan.core.model.RendererStatus
+import io.github.barqallayl.burkan.core.model.ShellBackend
 import io.github.barqallayl.burkan.core.model.UnexpectedError
 import io.github.barqallayl.burkan.core.shell.FakeShellExecutor
 import io.github.barqallayl.burkan.core.shell.SettingKey
@@ -205,7 +206,61 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `reading the status says whether Android may forget the pairing`() = runTest {
+    fun `with Shizuku there is no pairing of Burkan's to end`() = runTest {
+        wirelessDebugging.forgetsPairings = true
+        settings.shellBackend.value = ShellBackend.Shizuku
+
+        viewModel().testWithInternalState(this) {
+            val creating = runOnCreate()
+
+            containerHost.refresh()
+
+            assertFalse(awaitState { !it.isRefreshing && it.status != StatusState.Loading }.pairingCanLapse)
+            creating.cancel()
+            cancelAndIgnoreRemainingItems()
+        }
+    }
+
+    @Test
+    fun `turning the limit on pairings off takes its notice away`() = runTest {
+        wirelessDebugging.forgetsPairings = true
+
+        viewModel().testWithInternalState(this) {
+            val creating = runOnCreate()
+            containerHost.refresh()
+            awaitState { it.pairingCanLapse }
+
+            containerHost.keepPairing()
+
+            awaitState { !it.pairingCanLapse }
+            assertFalse(wirelessDebugging.forgetsPairings)
+            creating.cancel()
+            cancelAndIgnoreRemainingItems()
+        }
+    }
+
+    @Test
+    fun `a limit Burkan may not turn off is shown where it is, and its notice stays`() = runTest {
+        wirelessDebugging.forgetsPairings = true
+        wirelessDebugging.permitted = false
+
+        viewModel().testWithInternalState(this) {
+            val creating = runOnCreate()
+            containerHost.refresh()
+            // The open apps are read last: from here on nothing changes the state by itself.
+            awaitState { it.pairingCanLapse && !it.isCheckingBehind }
+
+            containerHost.keepPairing()
+
+            assertEquals(HomeSideEffect.OpenDeveloperOptions, awaitSideEffect())
+            assertTrue(containerHost.container.stateFlow.value.pairingCanLapse)
+            creating.cancel()
+            cancelAndIgnoreRemainingItems()
+        }
+    }
+
+    @Test
+    fun `reading the status says whether Android will end the pairing`() = runTest {
         wirelessDebugging.forgetsPairings = true
 
         viewModel().testWithInternalState(this) {
@@ -401,6 +456,37 @@ class HomeViewModelTest {
             val dismissed = awaitState { it.runSteps.isEmpty() }
             assertEquals(null, dismissed.finishedRun)
             assertEquals(HomeSideEffect.ChooseKeyboard, (awaitItem() as Item.SideEffectItem).value)
+            creating.cancel()
+            cancelAndIgnoreRemainingItems()
+        }
+    }
+
+    @Test
+    fun `resuming soon after a read still looks at the limit on pairings, which takes no connection`() = runTest {
+        viewModel().testWithInternalState(this) {
+            val creating = runOnCreate()
+            containerHost.onResume().join()
+
+            wirelessDebugging.forgetsPairings = true
+            containerHost.onResume().join()
+
+            assertEquals(1, statusReads())
+            assertTrue(containerHost.container.stateFlow.value.pairingCanLapse)
+            creating.cancel()
+            cancelAndIgnoreRemainingItems()
+        }
+    }
+
+    @Test
+    fun `the first run's result comes with the limit on pairings, when setup's step was skipped`() = runTest {
+        wirelessDebugging.forgetsPairings = true
+        viewModel().testWithInternalState(this) {
+            val creating = runOnCreate()
+            this@runTest.runCurrent()
+
+            controller.run(ApplyKind.Light, RunTrigger.Manual)
+
+            assertTrue(awaitState { it.lastRun != null && it.status is StatusState.Loaded }.pairingCanLapse)
             creating.cancel()
             cancelAndIgnoreRemainingItems()
         }

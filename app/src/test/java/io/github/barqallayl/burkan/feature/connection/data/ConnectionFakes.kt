@@ -111,6 +111,11 @@ class FakeWirelessDebugging(
     override fun isWifiConnected(): Boolean = wifi
 
     override fun forgetsPairings(): Boolean = forgetsPairings
+
+    override fun keepPairings(): Boolean {
+        if (permitted) forgetsPairings = false
+        return permitted
+    }
 }
 
 /**

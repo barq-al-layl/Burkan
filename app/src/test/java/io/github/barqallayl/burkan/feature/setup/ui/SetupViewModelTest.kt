@@ -24,6 +24,7 @@ import io.github.barqallayl.burkan.feature.setup.data.SetupChecks
 import io.github.barqallayl.burkan.feature.setup.data.SetupGuide
 import io.github.barqallayl.burkan.feature.setup.data.ShellBackendSwitcher
 import io.github.barqallayl.burkan.feature.setup.model.SetupError
+import io.github.barqallayl.burkan.feature.setup.model.SETUP_STEPS_VERSION
 import io.github.barqallayl.burkan.feature.setup.model.SetupStep
 import io.github.barqallayl.burkan.feature.setup.model.stepsFor
 import kotlinx.coroutines.launch
@@ -112,6 +113,7 @@ class SetupViewModelTest {
                     SetupStep.WirelessDebugging,
                     SetupStep.Pair,
                     SetupStep.Finishing,
+                    SetupStep.KeepPairing,
                     SetupStep.Battery,
                 ),
                 state.steps - state.done.orEmpty(),
@@ -443,6 +445,68 @@ class SetupViewModelTest {
     }
 
     @Test
+    fun `turning Android's limit on pairings off keeps the pairing, and setup moves on`() = runTest {
+        readyToConnect()
+        wirelessDebugging.permitted = true
+        wirelessDebugging.forgetsPairings = true
+        deviceState.setupStepsDone.value = SetupStep.KeepPairing.ordinal
+
+        viewModel().testWithInternalState(this) {
+            val creating = runOnCreate()
+            assertFalse(awaitState { it.current == SetupStep.KeepPairing }.isCurrentMet, "nothing is done unasked")
+            assertTrue(wirelessDebugging.forgetsPairings)
+
+            containerHost.onAction(SetupStep.KeepPairing)
+
+            awaitState { it.current == SetupStep.KeepPairing && it.isCurrentMet }
+            assertFalse(wirelessDebugging.forgetsPairings)
+            awaitState { it.current == SetupStep.Battery }
+
+            creating.cancel()
+            cancelAndIgnoreRemainingItems()
+        }
+    }
+
+    @Test
+    fun `the limit can be left as it is`() = runTest {
+        readyToConnect()
+        wirelessDebugging.forgetsPairings = true
+        deviceState.setupStepsDone.value = SetupStep.KeepPairing.ordinal
+
+        viewModel().testWithInternalState(this) {
+            val creating = runOnCreate()
+            awaitState { it.current == SetupStep.KeepPairing }
+
+            containerHost.passStep(SetupStep.KeepPairing)
+
+            awaitState { it.current == SetupStep.Battery }
+            assertTrue(wirelessDebugging.forgetsPairings)
+
+            creating.cancel()
+            cancelAndIgnoreRemainingItems()
+        }
+    }
+
+    @Test
+    fun `without the permission to turn the limit off, Developer options opens`() = runTest {
+        readyToConnect()
+        wirelessDebugging.forgetsPairings = true
+        deviceState.setupStepsDone.value = SetupStep.KeepPairing.ordinal
+
+        viewModel().testWithInternalState(this) {
+            val creating = runOnCreate()
+            awaitState { it.current == SetupStep.KeepPairing }
+
+            containerHost.onAction(SetupStep.KeepPairing)
+
+            assertEquals(SetupSideEffect.OpenDeveloperOptions, awaitSideEffect())
+
+            creating.cancel()
+            cancelAndIgnoreRemainingItems()
+        }
+    }
+
+    @Test
     fun `skipping the battery step completes setup`() = runTest {
         readyToConnect()
         deviceState.setupStepsDone.value = SetupStep.Battery.ordinal
@@ -512,7 +576,7 @@ class SetupViewModelTest {
             val creating = runOnCreate()
 
             awaitState { it.current == SetupStep.Finishing }
-            assertEquals(2, deviceState.setupStepsVersion.value)
+            assertEquals(SETUP_STEPS_VERSION, deviceState.setupStepsVersion.value)
 
             creating.cancel()
             cancelAndIgnoreRemainingItems()

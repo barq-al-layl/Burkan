@@ -348,6 +348,7 @@ fun HomeScreen() {
             onOpenSettings = viewModel::openSettings,
             onApplyOnBoot = viewModel::setApplyOnBoot,
             onOpenDeveloperOptions = viewModel::openDeveloperOptions,
+            onKeepPairing = viewModel::keepPairing,
             onChooseKeyboard = taps.guard(viewModel::chooseKeyboard),
             onOpenSetting = { setting -> taps.perform { viewModel.openSetting(setting) } },
         ),
@@ -379,6 +380,7 @@ internal class HomeActions(
     val onOpenSettings: () -> Unit = {},
     val onApplyOnBoot: (Boolean) -> Unit = {},
     val onOpenDeveloperOptions: () -> Unit = {},
+    val onKeepPairing: () -> Unit = {},
     val onChooseKeyboard: () -> Unit = {},
     val onOpenSetting: (RestoredSetting) -> Unit = {},
 )
@@ -522,7 +524,7 @@ internal fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, i
                 // One UI's own arrangement: a summary card that carries the action, then labelled lists. While a
                 // run is under way, and until the user has seen how it went, its steps take the surfaces' place.
                 OneUiSummary(state, actions, follow, covered)
-                Notices(state, actions.onOpenDeveloperOptions)
+                Notices(state, actions.onOpenDeveloperOptions, actions.onKeepPairing)
                 OneUiBootSetting(state.applyOnBoot, actions.onOpenSettings)
                 OneUiProgress(state, follow, covered, actions.onShowBehind)
                 SectionLabel(R.string.home_section_runs)
@@ -532,7 +534,7 @@ internal fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, i
                 // down one edge, and what can be done about them closes the screen.
                 val height = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
                 StatusGroup(state, homeHeroSize(height))
-                Notices(state, actions.onOpenDeveloperOptions)
+                Notices(state, actions.onOpenDeveloperOptions, actions.onKeepPairing)
                 Spacer(Modifier.height(GroupGap))
                 MaterialProgress(state, follow, covered, actions.onShowBehind, expansion, quiet = state.allOnVulkan)
                 MaterialDetails(state, zone, actions, showError)
@@ -1014,7 +1016,7 @@ private fun SideBySideHome(
                 // Inside the scroll, so the pane runs on under the navigation bar and ends above it.
                 .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)),
         ) {
-            Notices(state, actions.onOpenDeveloperOptions)
+            Notices(state, actions.onOpenDeveloperOptions, actions.onKeepPairing)
             Spacer(Modifier.height(GroupGap))
             MaterialProgress(state, follow, covered = 0.dp, actions.onShowBehind, expansion)
             MaterialDetails(state, zone, actions, showError)
@@ -2462,12 +2464,12 @@ private fun stripCellShape(position: Int, columns: Int): Shape {
 }
 
 /**
- * What the automatic apply is waiting for, if anything, and whether Android may forget the pairing. Each notice opens
+ * What the automatic apply is waiting for, if anything, and whether Android will end the pairing. Each notice opens
  * and closes its own room, with the gap above it, so the cards under it slide instead of jumping. In the Material
  * style they wait while Home is given over to a run: none of them is about it, and it is what the user is watching.
  */
 @Composable
-private fun ColumnScope.Notices(state: HomeState, onOpenDeveloperOptions: () -> Unit) {
+private fun ColumnScope.Notices(state: HomeState, onOpenDeveloperOptions: () -> Unit, onKeepPairing: () -> Unit) {
     val held = LocalAppStyle.current == AppStyle.Material && state.showsRun
     // Each is said once: not where the status card already says the same.
     val noWifiShown = (state.status as? StatusState.Failed)?.error?.type() == AppErrorType.NoWifi
@@ -2480,7 +2482,7 @@ private fun ColumnScope.Notices(state: HomeState, onOpenDeveloperOptions: () -> 
     }
     // When System UI is all that is left, the headline says it; with more left, the notice says why System UI waits.
     SlidingNotice(visible = state.showsNextLockNotice && !held && state.runLine != RunLine.Postponed) { NextLockNotice() }
-    SlidingNotice(visible = state.pairingCanLapse && !held) { PairingLapseNotice(onOpenDeveloperOptions) }
+    SlidingNotice(visible = state.pairingCanLapse && !held) { PairingLapseNotice(onKeepPairing) }
 }
 
 @Composable
@@ -2612,13 +2614,13 @@ private fun WaitingNotice(reason: WaitReason, onOpenDeveloperOptions: () -> Unit
             MaterialSymbols.Outlined.Hourglass,
             R.string.home_waiting_network_title,
             R.string.home_waiting_network_text,
-        ) { OpenDeveloperOptionsButton(onOpenDeveloperOptions) }
+        ) { NoticeButton(R.string.home_waiting_open_developer_options, onOpenDeveloperOptions) }
     }
 }
 
 /** One UI's is a pill in the notice's own tint: the scheme's button colours are not made to sit on amber. */
 @Composable
-private fun OpenDeveloperOptionsButton(onClick: () -> Unit) {
+private fun NoticeButton(@StringRes label: Int, onClick: () -> Unit) {
     val colors = burkanStatusColors
     BurkanTonalButton(
         onClick = onClick,
@@ -2631,7 +2633,7 @@ private fun OpenDeveloperOptionsButton(onClick: () -> Unit) {
             burkanTonalButtonColors()
         },
     ) {
-        Text(stringResource(R.string.home_waiting_open_developer_options))
+        Text(stringResource(label))
     }
 }
 
@@ -2640,11 +2642,11 @@ private fun NextLockNotice() {
     Notice(MaterialSymbols.Outlined.Lock, R.string.home_next_lock_title, R.string.home_next_lock_text)
 }
 
-/** Android forgets a pairing that goes unused for a while, unless its timeout is switched off. */
+/** Android ends a pairing some days after it was made, unless that limit is switched off. */
 @Composable
-private fun PairingLapseNotice(onOpenDeveloperOptions: () -> Unit) {
-    Notice(MaterialSymbols.Outlined.Link, R.string.home_pairing_lapse_title, R.string.home_pairing_lapse_text) {
-        OpenDeveloperOptionsButton(onOpenDeveloperOptions)
+private fun PairingLapseNotice(onKeepPairing: () -> Unit) {
+    Notice(MaterialSymbols.Outlined.Link, R.string.home_pairing_lapse_title, R.string.pairing_limit_text) {
+        NoticeButton(R.string.pairing_limit_action, onKeepPairing)
     }
 }
 

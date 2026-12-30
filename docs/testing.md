@@ -150,13 +150,16 @@ When you check one, tick it here and record what you saw in the device notes.
       connection has closed. (It used to stay on until the next restart. Covered by tests only.)
       On Android 17, force-stopped with `am force-stop` in the middle of Restart all apps instead: wireless
       debugging was off about five seconds after Burkan was opened again (device notes, section 12).
-- [ ] `settings get global adb_allowed_connection_time` on the S23: with Developer options' "Disable adb
-      authorization timeout" off, does Burkan's entry under Paired devices lapse after that long without a
-      connection, and does the next run then send setup back to Pair? Home now warns while the timeout is on;
-      check that the notice shows, that the switch in Developer options takes it away, and that Android lets the
-      app read the key at all (if not, the notice never shows).
-      On the S23 with Android 17 the key read 0 over adb: the timeout was switched off, so the lapse could not be
-      tried there.
+- [ ] Android's limit on pairings, on the S23. Turn Developer options' "Disable adb authorization timeout" off: Home
+      says "Burkan's pairing will end", and Turn off the limit takes the notice away and leaves that switch on in
+      Developer options. Then turn Developer options off and open Burkan: the notice is back. (Seen on the Android 17
+      emulator, 30 Dec 2026, with the setting written over adb in place of the switch.)
+- [ ] With the limit left on, 7 days after pairing the next run says the phone no longer accepts Burkan's pairing, and
+      Setup opens at Pair, however often Burkan connected in between. (The key was dropped on the emulator with its
+      clock put 8 days on; it accepts any key, so the refusal was not seen. Device notes, section 9.)
+- [ ] Setup's Keep Burkan paired, after pairing: Turn off the limit shows its tick and moves on to Battery; Skip leaves
+      the limit as it is; on a phone whose limit is off already it only shows its tick. (The first two seen on the
+      Android 14 and Android 17 emulators, 30 Dec 2026. Not on the S23.)
 - [x] On Android 17, Start pairing asks for the nearby devices permission first, and allowing it goes on to
       Developer options. Pairing, Connect and Home then bring up no "choose a device" picker. (Device notes,
       section 15.)

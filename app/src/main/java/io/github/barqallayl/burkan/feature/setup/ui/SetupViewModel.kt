@@ -231,6 +231,7 @@ class SetupViewModel(
         SetupStep.WirelessDebugging -> wirelessDebugging.isOn()
         SetupStep.Pair -> paired
         SetupStep.Finishing -> connected && wirelessDebugging.canSwitch()
+        SetupStep.KeepPairing -> !wirelessDebugging.forgetsPairings()
         SetupStep.Battery -> checks.batteryExempt()
         SetupStep.Shizuku -> shizuku.isAllowed()
     }
@@ -269,6 +270,12 @@ class SetupViewModel(
                 postSideEffect(SetupSideEffect.OpenShizuku)
             }
             SetupStep.Finishing -> finish()
+            // Finishing got the permission this takes. Without it, the switch is the user's own to find.
+            SetupStep.KeepPairing -> if (wirelessDebugging.keepPairings()) {
+                refresh()
+            } else {
+                postSideEffect(SetupSideEffect.OpenDeveloperOptions)
+            }
             SetupStep.Battery -> postSideEffect(SetupSideEffect.RequestBatteryExemption)
         }
     }
@@ -308,12 +315,12 @@ class SetupViewModel(
     }
 
     /**
-     * The way past a step without its check: Battery's Skip, and "Already on" for the two switches in Settings, for a
-     * phone that tells the app they are off when they are on.
+     * The way past a step without its check: KeepPairing's and Battery's Skip, and "Already on" for the two switches
+     * in Settings, for a phone that tells the app they are off when they are on.
      */
     fun passStep(step: SetupStep) = intent {
         val passable = when (step) {
-            SetupStep.Battery, SetupStep.DeveloperOptions, SetupStep.WirelessDebugging -> true
+            SetupStep.KeepPairing, SetupStep.Battery, SetupStep.DeveloperOptions, SetupStep.WirelessDebugging -> true
             else -> false
         }
         if (passable && state.current == step) deviceState.setSetupStepsDone(state.steps.indexOf(step) + 1)

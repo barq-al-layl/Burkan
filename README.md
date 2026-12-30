@@ -115,7 +115,7 @@ Setup takes under two minutes and is done once.
 1. Download the APK from [Releases](https://github.com/barq-al-layl/Burkan/releases/latest) and install it. Every Galaxy S23 takes `Burkan-<version>-arm64-v8a.apk`; the `universal` one works on any phone.
 2. Follow the guide. Burkan walks you through allowing notifications and turning on *Developer options* and *Wireless debugging*, one step at a time. If Shizuku is installed, it first asks how Burkan should connect. With Shizuku you start Shizuku and allow Burkan in it instead of turning on Wireless debugging, and there is nothing to pair, so skip step 3.
 3. Tap *Pair device with pairing code* in Developer options, pull down the notification shade, and type the 6-digit code into Burkan's prompt there.
-4. Burkan then grants itself the secure settings permission and asks to be exempt from battery optimization, so runs after a restart are not cut short. From then on it applies Vulkan after each restart.
+4. Burkan then grants itself the secure settings permission, offers to turn off Android's 7-day limit on pairings, and asks to be exempt from battery optimization, so runs after a restart are not cut short. From then on it applies Vulkan after each restart.
 
 ## Safe by design
 
@@ -165,7 +165,13 @@ Android only runs the Wireless Debugging daemon while the phone is on a Wi-Fi ne
 <details>
 <summary><b>Do Developer options and Wireless Debugging have to stay on?</b></summary>
 <br>
-No. Burkan switches Wireless Debugging on only for the few seconds a run takes, after a restart or when you open the app to read the status. By default it switches it off again afterwards. Once setup is done you can turn Developer options off too, because Burkan holds the permission to switch Wireless Debugging on by itself and keeps its pairing.
+No. Burkan switches Wireless Debugging on only for the few seconds a run takes, after a restart or when you open the app to read the status. By default it switches it off again afterwards. Once setup is done you can turn Developer options off too, because Burkan holds the permission to switch Wireless Debugging on by itself. Open Burkan once afterwards: turning them off puts back Android's 7-day limit on pairings, and Home then offers to turn the limit off again.
+</details>
+
+<details>
+<summary><b>Why does Burkan ask to turn off a limit on pairings?</b></summary>
+<br>
+Android ends a Wireless Debugging pairing 7 days after it was made, even if it is used every day. Without the limit turned off, you would have to pair Burkan again every week. It is one setting for the whole phone, so it also covers any computer you have paired with it, which is why Burkan asks first. It is the same switch as <i>Disable adb authorization timeout</i> in Developer options, where you can turn the limit back on. You can remove a paired computer at any time under <i>Wireless debugging</i>.
 </details>
 
 <details>

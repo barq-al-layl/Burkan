@@ -60,6 +60,7 @@ import com.composables.icons.materialsymbols.outlined.Link
 import com.composables.icons.materialsymbols.outlined.More_vert
 import com.composables.icons.materialsymbols.outlined.Notifications
 import com.composables.icons.materialsymbols.outlined.Notifications_active
+import com.composables.icons.materialsymbols.outlined.Timer_off
 import com.composables.icons.materialsymbols.outlined.Wifi
 import com.composables.icons.materialsymbols.outlined.Wifi_off
 import dev.zacsweers.metrox.viewmodel.metroViewModel
@@ -449,7 +450,7 @@ private val SetupStep.picture: Illustration?
         SetupStep.WirelessDebugging -> Illustration.Wireless
         SetupStep.Pair -> Illustration.Pair
         SetupStep.Battery -> Illustration.Restart
-        SetupStep.Shizuku, SetupStep.Finishing -> null
+        SetupStep.Shizuku, SetupStep.Finishing, SetupStep.KeepPairing -> null
     }
 
 /** Keep the heading in place as the prompt gives way to a working mark, a failure or the tick. */
@@ -532,7 +533,8 @@ private fun SetupState.dock(step: SetupStep, finishing: Boolean): Pair<Int?, Int
         PairingStatus.Pairing, PairingStatus.Paired -> null
     } to null
 
-    step == SetupStep.Battery -> R.string.setup_battery_action to R.string.setup_battery_skip
+    step == SetupStep.KeepPairing -> R.string.pairing_limit_action to R.string.setup_skip
+    step == SetupStep.Battery -> R.string.setup_battery_action to R.string.setup_skip
     step == SetupStep.DeveloperOptions -> step.action(this) to R.string.setup_already_on
     // Without Wi-Fi it cannot be on.
     step == SetupStep.WirelessDebugging && !isWifiMissing -> step.action(this) to R.string.setup_already_on
@@ -650,6 +652,7 @@ private val SetupStep.icon: ImageVector
         SetupStep.DeveloperOptions -> MaterialSymbols.Outlined.Developer_mode
         SetupStep.WirelessDebugging -> MaterialSymbols.Outlined.Wifi
         SetupStep.Pair, SetupStep.Finishing -> MaterialSymbols.Outlined.Link
+        SetupStep.KeepPairing -> MaterialSymbols.Outlined.Timer_off
         SetupStep.Battery -> MaterialSymbols.Outlined.Battery_charging_full
         SetupStep.Shizuku -> MaterialSymbols.Outlined.Key
     }
@@ -661,6 +664,7 @@ private val SetupStep.title: Int
         SetupStep.WirelessDebugging -> R.string.setup_wireless_debugging_title
         SetupStep.Pair -> R.string.setup_pair_title
         SetupStep.Finishing -> R.string.setup_finishing_title
+        SetupStep.KeepPairing -> R.string.setup_keep_pairing_title
         SetupStep.Battery -> R.string.setup_battery_title
         SetupStep.Shizuku -> R.string.setup_shizuku_title
     }
@@ -676,6 +680,7 @@ private fun SetupStep.text(backend: ShellBackend): Int? = when (this) {
     SetupStep.DeveloperOptions -> null // The highlighted Build number row already says how many times to tap.
     SetupStep.WirelessDebugging -> R.string.setup_wireless_debugging_short
     SetupStep.Pair, SetupStep.Finishing -> R.string.setup_pair_text
+    SetupStep.KeepPairing -> R.string.pairing_limit_text
     SetupStep.Battery -> R.string.setup_battery_text
     SetupStep.Shizuku -> R.string.setup_shizuku_text
 }
@@ -688,11 +693,12 @@ private val SetupStep.met: Int
         SetupStep.WirelessDebugging -> R.string.setup_wireless_debugging_met
         SetupStep.Pair -> R.string.setup_pair_met
         SetupStep.Finishing -> R.string.setup_finishing_met
+        SetupStep.KeepPairing -> R.string.setup_keep_pairing_met
         SetupStep.Battery -> R.string.setup_battery_met
         SetupStep.Shizuku -> R.string.setup_shizuku_met
     }
 
-/** The single action of a step that has one button; Pair and Battery build their own. */
+/** The single action of a step that has one button; Pair, KeepPairing and Battery build their own. */
 private fun SetupStep.action(state: SetupState): Int = when (this) {
     SetupStep.Notifications -> R.string.setup_notifications_action
     SetupStep.DeveloperOptions -> R.string.setup_developer_options_action
@@ -862,6 +868,19 @@ private fun SetupFinishingRefusedPreview() =
 @Composable
 private fun SetupGrantFailedPreview() =
     SetupPreviewContent(sample(SetupStep.Finishing, failure = SetupError.GrantFailed))
+
+@PreviewWrapper(BurkanPreviewWrapper::class)
+@BurkanPreview
+@Composable
+private fun SetupKeepPairingPreview() = SetupPreviewContent(sample(SetupStep.KeepPairing))
+
+@Preview(showBackground = true, widthDp = 320, heightDp = 640)
+@Composable
+private fun SetupKeepPairingOneUiLargeTextPreview() {
+    BurkanPreviewTheme(appStyle = AppStyle.OneUi, fontScale = 2f) {
+        SetupPreviewContent(sample(SetupStep.KeepPairing))
+    }
+}
 
 @PreviewWrapper(BurkanPreviewWrapper::class)
 @BurkanPreview

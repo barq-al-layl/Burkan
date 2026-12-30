@@ -156,11 +156,11 @@ class SetupContentTest {
         show()
         rule.onNodeWithText("Burkan is connected").assertIsDisplayed()
         rule.mainClock.autoAdvance = false
-        state = SetupState(done = before(SetupStep.Battery))
+        state = SetupState(done = before(SetupStep.KeepPairing))
         rule.waitForIdle()
         // Far enough for the next page to be on its way in, and the last not yet out.
         repeat(4) { rule.mainClock.advanceTimeByFrame() }
-        rule.onNodeWithText("Let Burkan run after a restart").assertExists()
+        rule.onNodeWithText("Keep Burkan paired").assertExists()
         rule.onNodeWithText("Burkan is connected").assertExists()
         rule.onNodeWithText("Burkan is paired").assertDoesNotExist()
     }

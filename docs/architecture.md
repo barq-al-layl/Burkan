@@ -97,12 +97,12 @@ Shizuku's row says that it has to be running before Burkan after every restart. 
 
 ### Setup (`SetupRoute`)
 
-Each step has its own page with a back arrow, a menu and a progress bar. Below them are the step's mark,
-its heading and what to do. The action stays at the foot. On Welcome, Connection and Setup, a lone button
-fills the row in Material. One UI centres a pill that grows with the label. A second action can be a quiet
-way past the step (Battery's Skip or "Already on" for the two switches in Settings). First apply gives Later
-and Apply now equal room, with the warning about locking the screen above them.
-The same frame (`GettingStartedPage.kt`) holds the choice of connection.
+Each step has its own page with a back arrow, a menu and a progress bar. Below them are the step's mark, its
+heading and what to do. The action stays at the foot. On Welcome, Connection and Setup, a lone button fills the row
+in Material. One UI centres a pill that grows with the label. A second action can be a quiet way past the step
+(Keep Burkan paired's and Battery's Skip, or "Already on" for the two switches in Settings). First apply gives
+Later and Apply now equal room, with the warning about locking the screen above them. The same frame
+(`GettingStartedPage.kt`) holds the choice of connection.
 
 On steps that ask for action, a drawing shows what to look for. The pairing notification fills with six
 dots, for example. Shizuku keeps its key. The drawing gives way to a working mark, a failure or a tick
@@ -115,6 +115,7 @@ without moving the heading. Completed steps keep their ticks when the user goes 
 | Wireless debugging | Open Developer options; ask the user to switch Wireless debugging on and tick "Always allow on this network" | `adb_wifi_enabled` is 1. It can also be passed with "Already on", for the same reason, while the phone is on Wi-Fi |
 | Pair | On Android 17, ask for the nearby devices permission first if it is not held. Start the pairing service and open Developer options. The page says to tap that row, to type the code into Burkan's notification, and to keep the pairing dialog open until then. The rows show the path to "Pair device with pairing code" | Pairing succeeded |
 | Finishing setup | Automatic: a shell command, then the app grants itself `WRITE_SECURE_SETTINGS` over the connection if it does not hold it. It has no page of its own: pairing's page (or Shizuku's) goes on to say it is connecting, and offers Try again if that fails | The command returned and the permission is held |
+| Keep Burkan paired | Android ends a pairing 7 days after it was made, however often Burkan connects. Offer to switch that limit off (`adb_allowed_connection_time` to 0), saying that it covers any computer paired with the phone too. If the app may not write it, open Developer options | The limit is off. It can also be skipped |
 | Battery | Ask to be exempt from battery optimisation, with one sentence saying why | Exempt. It can also be skipped |
 
 - A step is looked at only once it is the current one. Nothing further down is checked, or done, ahead of time:
@@ -137,8 +138,9 @@ without moving the heading. Completed steps keep their ticks when the user goes 
   stays with the finger to the middle of the screen and goes on slower. Let go early, the page is put back.
 - How far the user has got is stored as a count of finished steps, with the phone's own state, which is never
   backed up, and the version of the step list it counts in. A count from version 1, which had Connect and
-  Permission as two steps, is translated once: someone who had connected lands on Finishing setup. Redoing setup
-  puts the count back to none.
+  Permission as two steps, is translated once: someone who had connected lands on Finishing setup. So is one from
+  version 2, which had no Keep Burkan paired: someone who had reached Battery lands on it, and someone who had
+  finished has still finished. Redoing setup puts the count back to none.
 - A failed step shows what failed and how to retry. Wrong code, pairing timed out, no Wi-Fi and "the pairing
   dialog was closed" are distinct messages.
 - On the two steps done in the Wireless debugging screen, a phone that is not on Wi-Fi is told so before it goes
@@ -298,10 +300,12 @@ The status, and the two actions. The two styles lay it out differently; what it 
   headline says it instead.
   Restarting the open apps changes neither: it applies nothing, so whatever the run after a restart waits for, it
   still waits for.
-- While Android would forget a paired device that has not connected for a while (`adb_allowed_connection_time`,
-  7 days unless Developer options' "Disable adb authorization timeout" is on), a card says so and opens Developer
-  options. A phone neither restarted nor opened in Burkan for that long would otherwise need pairing again before
-  the next run after a restart could apply anything.
+- While Android's limit on pairings is on (`adb_allowed_connection_time`, 7 days unless it was switched off), a card
+  says that the pairing will end and offers to switch the limit off, as setup does. The 7 days are counted from the
+  pairing: connecting over Wi-Fi does not start them again (device notes, section 9), so without this every phone
+  would need pairing again a week after setup. It is looked at each time Home comes back to the front, which takes no
+  connection, as turning Developer options off puts the limit back. It is never switched off unasked, since it covers
+  every computer the phone trusts. With Shizuku there is no pairing of Burkan's, and no card.
 - After a run, Home shows the status the run read at its end, without connecting again. It reads the status when
   the screen resumes, unless it read it in the last 30 seconds or the user is only back from Log or Settings:
   while the user stays in the app nothing else starts, so the status cannot have moved, and each new connection
