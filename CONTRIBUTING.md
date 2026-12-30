@@ -174,6 +174,10 @@ Three functions, in `feature/<feature>/ui/<Name>Screen.kt`:
    reads: everything arrives as a parameter, so a preview can supply it.
 3. **A preview** of the content composable with sample state.
 
+**A screen too large for one file** keeps those three in `<Name>Screen.kt`, and gives each part of it a file of its own
+beside it, named after the screen: `HomeNotices.kt`, `HomeSurfaces.kt`. What only one file uses stays `private` in it.
+The previews stay with the screen, also those of a part: a screenshot is named after the file its preview is in.
+
 ```kotlin
 @Composable
 fun SettingsScreen() {
