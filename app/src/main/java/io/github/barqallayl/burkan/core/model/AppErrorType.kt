@@ -24,6 +24,10 @@ enum class AppErrorType(@StringRes val resource: Int, @StringRes val logResource
     NoWifi(R.string.error_no_wifi, R.string.log_error_no_wifi),
     WirelessDebuggingOff(R.string.error_wireless_debugging_off, R.string.log_error_wireless_debugging_off),
     WirelessDebuggingRefused(R.string.error_wireless_debugging_refused, R.string.log_error_wireless_debugging_refused),
+    WirelessDebuggingNotStarted(
+        R.string.error_wireless_debugging_not_started,
+        R.string.log_error_wireless_debugging_not_started,
+    ),
     LocalNetworkDenied(R.string.error_local_network_denied, R.string.log_error_local_network_denied),
     DaemonNotFound(R.string.error_daemon_not_found, R.string.log_error_daemon_not_found),
     NotAuthorised(R.string.error_not_authorised, R.string.log_error_not_authorised),
@@ -61,6 +65,7 @@ fun AppError.type(): AppErrorType = when (this) {
     ConnectionError.NoWifi -> AppErrorType.NoWifi
     ConnectionError.WirelessDebuggingOff -> AppErrorType.WirelessDebuggingOff
     ConnectionError.WirelessDebuggingRefused -> AppErrorType.WirelessDebuggingRefused
+    ConnectionError.WirelessDebuggingNotStarted -> AppErrorType.WirelessDebuggingNotStarted
     ConnectionError.LocalNetworkDenied, PairingError.LocalNetworkDenied -> AppErrorType.LocalNetworkDenied
     ConnectionError.DaemonNotFound -> AppErrorType.DaemonNotFound
     ConnectionError.NotAuthorised -> AppErrorType.NotAuthorised

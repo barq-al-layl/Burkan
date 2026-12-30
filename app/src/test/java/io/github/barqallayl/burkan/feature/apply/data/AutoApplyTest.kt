@@ -402,6 +402,44 @@ class AutoApplyTest {
     }
 
     @Test
+    fun `on Android 17 wireless debugging that never started waits for another network too`() = runTest {
+        autoApply.onRunFinished(
+            RunTrigger.Boot,
+            RunOutcome(RunResult.Failed, ConnectionError.WirelessDebuggingNotStarted),
+        )
+
+        // Not that this one is not allowed: Android does not say.
+        assertEquals(AutoApplyState(WaitReason.AnotherNetwork, triedNetwork = HOME_NETWORK), storage.state.value)
+        assertTrue(wifiWatch.watching)
+        assertEquals(listOf<AppError?>(ConnectionError.WirelessDebuggingNotStarted), alerts.failures)
+    }
+
+    @Test
+    fun `a restart away from Wi-Fi with the switch left on, as Android 17 leaves it, waits for Wi-Fi`() = runTest {
+        wirelessDebugging.on = true
+        wirelessDebugging.wifi = false
+
+        autoApply.onBoot()
+
+        assertEquals(0, launcher.automaticStarts)
+        assertEquals(AutoApplyState(WaitReason.Wifi), storage.state.value)
+        assertTrue(wifiWatch.watching)
+    }
+
+    @Test
+    fun `at the lock, wireless debugging that has not started yet is tried again`() = runTest {
+        storage.state.value = AutoApplyState(systemUiAtNextLock = true)
+
+        autoApply.onRunFinished(
+            RunTrigger.AtLock,
+            RunOutcome(RunResult.Failed, ConnectionError.WirelessDebuggingNotStarted),
+        )
+
+        assertEquals(AutoApplyState(systemUiAtNextLock = true, lockRetries = 1), storage.state.value)
+        assertTrue(alerts.failures.isEmpty())
+    }
+
+    @Test
     fun `any other failure is reported once and nothing waits`() = runTest {
         wifiWatch.watching = true
 

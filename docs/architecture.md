@@ -499,6 +499,11 @@ A flow is a function that returns the list of steps, and a runner that executes 
   result is a specific error, not a retry loop, unless adbd is found all the same: then it was on already and Android
   hides that (device notes, section 15), so it is used and left on. A run cancelled in those two seconds switches it
   off again.
+  From Android 17 the system may leave the switch on where it does not start wireless debugging, and start it later on
+  a network it allows (device notes, section 15). So Wi-Fi is asked for first, whatever the switch says, and a switch
+  that is on with no adbd found is "did not start", not "did not answer": as after a refusal, the run after a restart
+  waits for another network. Android does not say whether the network is not allowed or starting failed, so Home does
+  not either: its card says it waits for another network, and what to do if this one is not allowed yet.
   "On Wi-Fi" means connected to a Wi-Fi network, whether or not the phone reaches the internet through it: for a
   moment after Wi-Fi connects, and for as long as it has no internet behind it, that is still mobile data.
 - **One connection at a time**, owned by a single class, behind a mutex. A run holds it from start to finish.
@@ -571,7 +576,7 @@ A flow is a function that returns the list of steps, and a runner that executes 
 4. Without Wi-Fi, do not start the service: leave the Home card saying it is waiting, and register a network
    callback (with a `PendingIntent`, so it outlives the process) that starts the run when Wi-Fi connects later in
    the same boot. The callback covers the rest of the boot without holding a
-   foreground service. A network the system refused wireless debugging on
+   foreground service. A network the system refused wireless debugging on, or did not start it on,
    is remembered and not tried again until a different network connects. If Android does not let the callback
    start the service from the background, a notification with an "Apply" action starts it instead. Android tells
    such a callback of one network, the one already up when there is one, and then lets go of it. So while the app

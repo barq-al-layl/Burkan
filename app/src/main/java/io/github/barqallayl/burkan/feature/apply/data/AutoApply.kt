@@ -94,13 +94,14 @@ class AutoApply(
             return
         }
         if (boot != null) storage.setLastBoot(boot)
-        // A restart switches wireless debugging off, so whatever the app had switched on is off already. Still on,
-        // this was no restart after all (on a Galaxy S23, a force-stop with no boot count kept yet), and what the app
-        // switched on is still its own to switch off.
+        // Up to Android 16 a restart switches wireless debugging off, so whatever the app had switched on is off
+        // already. Still on, this was no restart after all (on a Galaxy S23, a force-stop with no boot count kept
+        // yet), or Android 17 kept the switch as it was: what the app switched on is still its own to switch off.
         if (!wirelessDebugging.isOn()) deviceState.setSwitchedOnWirelessDebugging(false)
         forget()
         if (!isEnabled()) return
-        if (needsWifi() && !wirelessDebugging.isOn() && !wirelessDebugging.isWifiConnected()) {
+        // Whatever the switch says: from Android 17 it can be on with no Wi-Fi, and nothing answers then.
+        if (needsWifi() && !wirelessDebugging.isWifiConnected()) {
             waitFor(WaitReason.Wifi, triedNetwork = null)
             return
         }
@@ -141,6 +142,7 @@ class AutoApply(
         // that one sent later in it, after a force-stop, is not taken for a restart.
         if (storage.lastBoot() == null) bootCount.current()?.let { storage.setLastBoot(it) }
         val tried = storage.state.first().triedNetwork
+        val waitReason = outcome.error.waitReason
         // The apply after a restart works unseen, so it says when it is done. While System UI is still left for
         // the lock, the service's own notification says that, and this waits for the run at the lock.
         val automatic = trigger == RunTrigger.Boot || trigger == RunTrigger.AtLock
@@ -163,9 +165,9 @@ class AutoApply(
             // Not the apply after a restart, so there is nothing of it to wait for again: the failure is only said.
             trigger == RunTrigger.Manual || trigger.isUnattended ->
                 if (outcome.result == RunResult.Failed) alerts.showFailure(outcome.error)
-            outcome.error == ConnectionError.NoWifi -> waitFor(WaitReason.Wifi, tried)
-            outcome.error == ConnectionError.WirelessDebuggingRefused -> {
-                waitFor(WaitReason.TrustedNetwork, tried ?: wifiWatch.wifiNetwork())
+            waitReason == WaitReason.Wifi -> waitFor(waitReason, tried)
+            waitReason != null -> {
+                waitFor(waitReason, tried ?: wifiWatch.wifiNetwork())
                 alerts.showFailure(outcome.error)
             }
             outcome.result == RunResult.Failed -> {
@@ -259,10 +261,19 @@ class AutoApply(
 
     private suspend fun retries(): Int = storage.state.first().lockRetries
 
+    /** What has to change before an apply that failed so can go through by itself; null when waiting is no help. */
+    private val AppError?.waitReason: WaitReason?
+        get() = when (this) {
+            ConnectionError.NoWifi -> WaitReason.Wifi
+            ConnectionError.WirelessDebuggingRefused -> WaitReason.TrustedNetwork
+            ConnectionError.WirelessDebuggingNotStarted -> WaitReason.AnotherNetwork
+            else -> null
+        }
+
     /** A failure of the connection, which a later try may not meet, as against one the phone would give again. */
     private fun AppError?.isPassing(): Boolean = when (this?.type()) {
-        AppErrorType.DaemonNotFound, AppErrorType.ConnectFailed, AppErrorType.ConnectionLost,
-        AppErrorType.CommandTimedOut,
+        AppErrorType.DaemonNotFound, AppErrorType.WirelessDebuggingNotStarted, AppErrorType.ConnectFailed,
+        AppErrorType.ConnectionLost, AppErrorType.CommandTimedOut,
             -> true
 
         else -> false

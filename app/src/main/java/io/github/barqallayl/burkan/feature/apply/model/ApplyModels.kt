@@ -120,6 +120,12 @@ enum class WaitReason {
 
     /** Android refused wireless debugging on this network until the user allows it. */
     TrustedNetwork,
+
+    /**
+     * Wireless debugging did not start on this network, as from Android 17 on. The network may not be allowed, or it is
+     * and starting failed: Android does not say which.
+     */
+    AnotherNetwork,
 }
 
 /**

@@ -219,6 +219,7 @@
     <string name="error_no_wifi">Wireless debugging needs Wi-Fi. Connect to a Wi-Fi network.</string>
     <string name="error_wireless_debugging_off">Wireless debugging is off. Turn it on in Developer options.</string>
     <string name="error_wireless_debugging_refused">The phone turned Wireless debugging back off. Turn it on by hand once on this network and tick “Always allow on this network”.</string>
+    <string name="error_wireless_debugging_not_started">Wireless debugging did not start. On a new network, turn it on by hand once and tick “Always allow on this network”.</string>
     <string name="error_local_network_denied">Burkan needs the Nearby devices permission to find Wireless debugging on Wi-Fi.</string>
     <string name="error_daemon_not_found">Wireless debugging did not answer. Check that it is on.</string>
     <string name="error_not_authorised">The phone no longer accepts Burkan’s pairing. Pair again.</string>
@@ -253,6 +254,7 @@
     <string name="log_error_no_wifi">The phone was not on Wi-Fi, which Wireless debugging needs.</string>
     <string name="log_error_wireless_debugging_off">Wireless debugging was off.</string>
     <string name="log_error_wireless_debugging_refused">The phone turned Wireless debugging back off.</string>
+    <string name="log_error_wireless_debugging_not_started">Wireless debugging was on but did not start.</string>
     <string name="log_error_local_network_denied">Burkan was not allowed to find nearby devices.</string>
     <string name="log_error_daemon_not_found">Wireless debugging did not answer.</string>
     <string name="log_error_not_authorised">The phone no longer accepted Burkan’s pairing.</string>
@@ -405,7 +407,10 @@
     <string name="home_waiting_wifi_text">Vulkan is applied when the phone connects to Wi-Fi.</string>
     <string name="home_waiting_network_title">Wi-Fi network not allowed</string>
     <string name="home_network_refused">The phone turned Wireless debugging back off on this network.</string>
+    <string name="home_network_not_started">Wireless debugging did not start on this network.</string>
     <string name="home_waiting_network_text">Turn on Wireless debugging and tick “Always allow on this network”.</string>
+    <string name="home_waiting_another_network_title">Waiting for another network</string>
+    <string name="home_waiting_another_network_text">If this one is not allowed yet, turn on Wireless debugging and tick “Always allow on this network”.</string>
     <string name="home_waiting_open_developer_options">Open Developer options</string>
     <string name="home_next_lock_title">System UI switches at the next lock</string>
     <string name="home_next_lock_text">System UI restarts the next time you lock the phone, so the screen does not lock on you now.</string>

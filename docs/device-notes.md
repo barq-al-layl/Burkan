@@ -589,6 +589,18 @@ On 21 Oct 2026 a release build of `main` with the fix (6bdcd4a, ahead of 1.1.1) 
 UI 9, and the app worked as it does on Android 16. Which checks that use covered was not recorded, so it ticks
 none in `testing.md` beyond the ones above.
 
+**The switch on, and nothing behind it.** Up to Android 16 the system puts `adb_wifi_enabled` back to 0 where it does
+not start wireless debugging. Android 17 has a flag (`allowAdbWifiReconnect`, read in its source) that leaves it at 1
+and starts adbd when an allowed network appears. Which way the S23 behaves has not been looked at. Measured with the
+flag on, on an Android 17 emulator (`CE4A.260930.018`) on 30 Dec 2026, with Burkan as it is now:
+
+| Fact | Status |
+|---|---|
+| On a network not allowed yet, the switch reads 1 while the "Allow wireless debugging on this network?" dialog is still up, and no port is open | Measured |
+| The switch stays 1 with Wi-Fi off, and through a restart | Measured |
+| Restarted with the switch on and Wi-Fi off, Burkan starts no run and waits; 8 seconds after Wi-Fi came on Vulkan was applied, with no tap | Measured |
+| Restarted on a network that was never allowed, the run ends after its 30 second search with "Wireless debugging did not start", the notification says so, and Home waits for another network | Measured |
+
 The same day the 1.1.1 release build, with Conscrypt 2.8.0, was installed over it, with the USB cable plugged in,
 and its connections counted from adbd's log, where each new one is a line `New TLS connection`:
 

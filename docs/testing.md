@@ -350,7 +350,12 @@ checks.
 - [ ] Reboot with Wi-Fi off, then switch Wi-Fi on later: it applies then.
 - [ ] The same with mobile data on: it applies as Wi-Fi connects, and does not fail with "not on Wi-Fi" in the
       moment before Wi-Fi becomes the phone's way to the internet.
-- [ ] Reboot on an untrusted network: the app explains instead of failing silently.
+- [ ] Reboot on an untrusted network: the app explains instead of failing silently. (Seen on the Android 17 emulator,
+      30 Dec 2026: "Wireless debugging did not start", and Home says the network is not allowed.)
+- [ ] On Android 17, turn wireless debugging on by hand, turn Wi-Fi off and look at `settings get global
+      adb_wifi_enabled`: 1 means the switch stays on with nothing behind it (device notes, section 15). Restart like
+      that: nothing fails, Home waits for Wi-Fi, and Vulkan is applied once it is on. (Seen on the emulator, 30 Dec
+      2026: 8 seconds after Wi-Fi came on.)
 - [ ] An apply after a restart that fails leaves "Vulkan was not applied" with what went wrong and a Try again
       action, which starts the apply again. The message itself no longer says to try again, on the notification or
       on Home's status card, where its button does. (Seen on the Android 17 emulator, 22 Dec 2026, with the Nearby

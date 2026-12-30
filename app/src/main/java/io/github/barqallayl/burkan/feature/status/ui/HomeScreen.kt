@@ -917,10 +917,9 @@ private fun statusNote(state: HomeState): String {
                 run.phase.label().text()
             }
         }
-        failed?.error?.type() == AppErrorType.WirelessDebuggingRefused &&
-            state.waitingFor == WaitReason.TrustedNetwork && !state.showsRun ->
-            stringResource(R.string.home_network_refused)
-        failed != null -> stringResource(failed.error.messageRes())
+        failed != null -> stringResource(
+            failed.error.networkNote?.takeIf { state.showsNetworkNotice } ?: failed.error.messageRes(),
+        )
         headline == null -> ""
         headline == Headline.VulkanActive && !state.behind.isNullOrEmpty() ->
             pluralStringResource(R.plurals.home_apps_still_open, state.behind.size, state.behind.size)
@@ -1213,6 +1212,17 @@ private const val HALF_TURN = 180f
 
 /** What the surfaces were before the run that is now changing them. */
 private const val STALE_ALPHA = 0.7f
+
+/** The notice about the network says what to do, so beside it the status only says what happened. */
+private val AppError.networkNote: Int?
+    @StringRes get() = when (type()) {
+        AppErrorType.WirelessDebuggingRefused -> R.string.home_network_refused
+        AppErrorType.WirelessDebuggingNotStarted -> R.string.home_network_not_started
+        else -> null
+    }
+
+private val HomeState.showsNetworkNotice: Boolean
+    get() = !showsRun && (waitingFor == WaitReason.TrustedNetwork || waitingFor == WaitReason.AnotherNetwork)
 
 /** False once the open apps have been read and none is behind: there is then nothing to warn of. */
 private val HomeState.mayHaveAppsBehind: Boolean get() = behind?.isEmpty() != true
@@ -2615,6 +2625,12 @@ private fun WaitingNotice(reason: WaitReason, onOpenDeveloperOptions: () -> Unit
             R.string.home_waiting_network_title,
             R.string.home_waiting_network_text,
         ) { NoticeButton(R.string.home_waiting_open_developer_options, onOpenDeveloperOptions) }
+
+        WaitReason.AnotherNetwork -> Notice(
+            MaterialSymbols.Outlined.Hourglass,
+            R.string.home_waiting_another_network_title,
+            R.string.home_waiting_another_network_text,
+        ) { NoticeButton(R.string.home_waiting_open_developer_options, onOpenDeveloperOptions) }
     }
 }
 
@@ -3262,6 +3278,21 @@ private fun HomeWaitingForTrustedNetworkPreview() = HomePreviewContent(
             error = AppErrorType.WirelessDebuggingRefused,
         ),
         waitingFor = WaitReason.TrustedNetwork,
+    ),
+)
+
+@PreviewWrapper(BurkanPreviewWrapper::class)
+@BurkanPreview
+@Composable
+private fun HomeWaitingForAnotherNetworkPreview() = HomePreviewContent(
+    sample(
+        status = StatusState.Failed(ConnectionError.WirelessDebuggingNotStarted),
+        lastRun = sampleLightRun.copy(
+            trigger = RunTrigger.Boot,
+            result = RunResult.Failed,
+            error = AppErrorType.WirelessDebuggingNotStarted,
+        ),
+        waitingFor = WaitReason.AnotherNetwork,
     ),
 )
 

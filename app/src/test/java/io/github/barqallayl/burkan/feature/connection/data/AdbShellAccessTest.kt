@@ -154,6 +154,25 @@ class AdbShellAccessTest {
     }
 
     @Test
+    fun `a switch that is on with no Wi-Fi, as Android 17 can leave it, is no Wi-Fi all the same`() = runTest {
+        wirelessDebugging.on = true
+        wirelessDebugging.wifi = false
+
+        assertEquals(ConnectionError.NoWifi.left(), access().withShell { })
+        assertEquals(emptyList(), wirelessDebugging.writes)
+        assertEquals(emptyList(), discovery.searches, "nothing is searched for")
+    }
+
+    @Test
+    fun `where the switch stays on though refused, a daemon that never comes is not started, not missing`() = runTest {
+        wirelessDebugging.staysOnWhereRefused = true
+        discovery.endpoints.clear()
+
+        assertEquals(ConnectionError.WirelessDebuggingNotStarted.left(), access().withShell { })
+        assertEquals(listOf(true, false), wirelessDebugging.writes)
+    }
+
+    @Test
     fun `no Wi-Fi is reported before touching the switch`() = runTest {
         wirelessDebugging.wifi = false
 

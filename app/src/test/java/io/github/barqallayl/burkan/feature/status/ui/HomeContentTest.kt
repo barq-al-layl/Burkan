@@ -350,4 +350,16 @@ class HomeContentTest {
         rule.onNodeWithText("Open Developer options").assertExists()
         rule.onNodeWithText("Try again").assertIsDisplayed()
     }
+
+    @Test
+    fun `where wireless debugging only did not start, the network is not said to be refused`() {
+        state = idle.copy(
+            status = StatusState.Failed(ConnectionError.WirelessDebuggingNotStarted),
+            waitingFor = WaitReason.AnotherNetwork,
+        )
+        show(AppStyle.Material)
+        rule.onNodeWithText("Waiting for another network").assertExists()
+        rule.onNodeWithText("Wi-Fi network not allowed").assertDoesNotExist()
+        rule.onNodeWithText("Always allow", substring = true, useUnmergedTree = true).assertExists()
+    }
 }

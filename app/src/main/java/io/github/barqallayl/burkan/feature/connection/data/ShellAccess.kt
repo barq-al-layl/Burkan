@@ -153,7 +153,7 @@ class AdbShellAccess(
                 discovery.find(AdbService.Connect, RECONNECT_DISCOVERY_TIMEOUT)
                     ?: raise(ConnectionError.WirelessDebuggingOff)
             } else {
-                findDaemon(alreadyOn) ?: raise(ConnectionError.DaemonNotFound)
+                findDaemon(alreadyOn) ?: raise(notFound())
             }
             connectFirst(endpoint).bind()
             switchHidden = !wirelessDebugging.isOn()
@@ -175,6 +175,13 @@ class AdbShellAccess(
         discovery.find(AdbService.Connect, RECONNECT_DISCOVERY_TIMEOUT)?.let { return it }
         restartWirelessDebugging()
         return discovery.find(AdbService.Connect, DISCOVERY_TIMEOUT)
+    }
+
+    /** What it means that the switch is on and no adbd was found. */
+    private fun notFound(): ConnectionError = if (wirelessDebugging.staysOnWhereRefused) {
+        ConnectionError.WirelessDebuggingNotStarted
+    } else {
+        ConnectionError.DaemonNotFound
     }
 
     /**
@@ -205,8 +212,9 @@ class AdbShellAccess(
      * an earlier process that died before it could switch it off: what it switched on is still the app's.
      */
     private suspend fun Raise<ConnectionError>.switchOn(): Boolean {
-        if (wirelessDebugging.isOn()) return deviceState.switchedOnWirelessDebugging.first()
+        // Asked first, also of a switch that is on: from Android 17 it can be on with no Wi-Fi, and nothing behind it.
         ensure(wirelessDebugging.isWifiConnected()) { ConnectionError.NoWifi }
+        if (wirelessDebugging.isOn()) return deviceState.switchedOnWirelessDebugging.first()
         // Written down first, so that a process dying from here on still leaves the switch to be put back.
         deviceState.setSwitchedOnWirelessDebugging(true)
         if (!wirelessDebugging.set(true)) {

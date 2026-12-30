@@ -7,6 +7,7 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import android.os.Build
 import android.provider.Settings
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -25,6 +26,12 @@ interface WirelessDebugging {
     fun set(on: Boolean): Boolean
 
     fun canSwitch(): Boolean
+
+    /**
+     * Whether the switch can stay on where Android does not start wireless debugging: without Wi-Fi, or on a network
+     * the user has not allowed. Up to Android 16 the system puts it back to off there.
+     */
+    val staysOnWhereRefused: Boolean
 
     /** Whether the phone is connected to a Wi-Fi network, which need not be the one it reaches the internet through. */
     fun isWifiConnected(): Boolean
@@ -63,6 +70,8 @@ class SettingsWirelessDebugging(private val application: Application) : Wireless
 
     override fun canSwitch(): Boolean =
         application.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
+
+    override val staysOnWhereRefused: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN
 
     override fun isWifiConnected(): Boolean =
         application.getSystemService(ConnectivityManager::class.java).wifiNetwork() != null

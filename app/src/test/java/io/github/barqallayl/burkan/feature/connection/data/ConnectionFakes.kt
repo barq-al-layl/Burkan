@@ -74,7 +74,8 @@ class FakeAdbDiscovery : AdbDiscovery {
 
 /**
  * A switch that holds what is written, unless the system "refuses" by resetting it, and reads as off while [hidden].
- * [onSwitchedOn] runs on each write that leaves it on, as adbd starting when the switch is written.
+ * With [staysOnWhereRefused] it is Android 17's, which stays on with nothing behind it. [onSwitchedOn] runs on each
+ * write that leaves it on, as adbd starting when the switch is written.
  */
 class FakeWirelessDebugging(
     var on: Boolean = false,
@@ -83,6 +84,7 @@ class FakeWirelessDebugging(
     var systemRefuses: Boolean = false,
     var forgetsPairings: Boolean = false,
     var hidden: Boolean = false,
+    override var staysOnWhereRefused: Boolean = false,
 ) : WirelessDebugging {
     val writes = mutableListOf<Boolean>()
     var onSwitchedOn: () -> Unit = {}
