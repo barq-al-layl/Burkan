@@ -246,6 +246,11 @@
     <string name="error_system_ui_restarted_recently">System UI restarted less than a minute ago. Try again in a minute; restarting it sooner turns off One UI’s add-ons.</string>
     <string name="error_system_ui_not_on_vulkan">System UI came back, but not on Vulkan.</string>
     <string name="error_system_ui_still_on_vulkan">System UI came back, but still on Vulkan.</string>
+    <string name="error_trial_crashed">Drawing with Vulkan crashes on this phone, so Burkan left it on OpenGL. Apply after restart is off.</string>
+    <string name="error_crashes_on_vulkan">Parts of the phone kept crashing on Vulkan, so Burkan went back to OpenGL. Apply after restart is off.</string>
+    <string name="error_not_back_on_opengl">Vulkan keeps crashing, and Apply after restart is off. Restart the phone to go back to OpenGL.</string>
+    <string name="error_system_ui_left_on_vulkan">Parts of the phone kept crashing on Vulkan, so Burkan went back to OpenGL and turned Apply after restart off. System UI goes back when you restart the phone.</string>
+    <string name="error_restarted_during_runs">The phone restarted twice while Burkan was applying Vulkan. Apply after restart is off.</string>
     <string name="error_keyboard_not_restored">The default keyboard changed and could not be put back. Choose it again in Keyboard settings.</string>
     <string name="error_settings_not_kept">The phone’s settings could not be saved first, so nothing was changed. If it keeps failing, free up storage.</string>
     <string name="error_apps_not_listed">Android did not answer when asked for the installed apps.</string>
@@ -267,6 +272,11 @@
     <string name="log_error_shell_failed">Shizuku could not run a command for Burkan.</string>
     <string name="log_error_grant_failed">Burkan could not give itself the permission it needs.</string>
     <string name="log_error_recent_apps_unknown">Android did not say which apps were used recently, so nothing was restarted.</string>
+    <string name="log_error_trial_crashed">A test drawing with Vulkan crashed.</string>
+    <string name="log_error_crashes_on_vulkan">Parts of the phone kept crashing on Vulkan.</string>
+    <string name="log_error_not_back_on_opengl">Burkan could not go back to OpenGL.</string>
+    <string name="log_error_system_ui_left_on_vulkan">System UI had not crashed and stayed on Vulkan until the next restart.</string>
+    <string name="log_error_restarted_during_runs">Skipped: the phone had restarted twice during a run.</string>
     <string name="log_error_system_ui_restarted_recently">Skipped: System UI had restarted less than a minute before.</string>
     <string name="log_error_settings_not_kept">The phone’s settings could not be saved first, so nothing was changed.</string>
 
@@ -294,6 +304,7 @@
         <item quantity="other">Reopen %d apps</item>
     </plurals>
     <string name="step_restart_keyboard">Restart the keyboard</string>
+    <string name="step_go_back">Go back to OpenGL</string>
     <!-- How far a step over many apps has got: 120 of 612. -->
     <string name="home_step_progress">%1$d of %2$d</string>
     <string name="home_closing_apps">Closing apps · %1$d of %2$d</string>
@@ -325,6 +336,7 @@
         <item quantity="other">Opening %d apps again</item>
     </plurals>
     <string name="phase_restart_keyboard">Restarting the keyboard</string>
+    <string name="phase_go_back">Going back to OpenGL</string>
     <string name="phase_restore_auto_rotation">Putting auto-rotation back</string>
     <string name="phase_restore_accessibility">Putting accessibility services back</string>
     <string name="phase_restore_edge_enabled">Putting Edge panels back</string>

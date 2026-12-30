@@ -15,6 +15,7 @@ import io.github.barqallayl.burkan.feature.apply.model.AppProgress
 import io.github.barqallayl.burkan.feature.apply.model.ApplyError
 import io.github.barqallayl.burkan.feature.apply.model.StepKind
 import io.github.barqallayl.burkan.feature.apply.model.StepRecord
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -27,13 +28,23 @@ import kotlin.time.Duration.Companion.seconds
  * lock screen, which restarts adbd under the run. [mayRestartSystemUi] is asked immediately before System UI is
  * crashed; the run at the lock passes whether the phone is still locked. [captured] keeps what the plan has to put
  * back until it is back, and writes it back where the shell no longer can.
+ *
+ * [vulkanProbe] and [crashWatch] are for a plan that moves parts of the phone to Vulkan, and null for any other, which
+ * the caller has to say. The probe is asked once a run, when new processes get Vulkan and before any part is restarted
+ * on it. The watch is asked after each step whether parts of the phone keep crashing. Either stops the run as a failed
+ * step does. One runner is for one run.
  */
 class ApplyRunner(
     private val shell: ShellExecutor,
     private val cooldown: SystemUiCooldown,
     private val captured: CapturedSettings,
+    private val vulkanProbe: VulkanProbe?,
+    private val crashWatch: CrashWatch?,
     private val mayRestartSystemUi: () -> Boolean = { true },
 ) {
+
+    /** The trial of Vulkan has been made, or none is due. */
+    private var tried = vulkanProbe == null
 
     /**
      * Runs [plan], reporting each step to [onStepStarted] as it begins and to [onStep] once it has finished. A step
@@ -41,6 +52,9 @@ class ApplyRunner(
      * last. Stops at the first failed step. The restore steps run afterwards in every case: after success, after a
      * failure, and after cancellation, which is rethrown once the settings are back. System UI is restarted last, and
      * only when nothing failed.
+     *
+     * A run cancelled while Vulkan crashes the phone is not rethrown: its step ends in that, as it would have, for the
+     * caller to go back to OpenGL.
      *
      * Returns true when System UI was due but [mayRestartSystemUi] said no: it was left alone, and no step recorded.
      */
@@ -63,11 +77,7 @@ class ApplyRunner(
         try {
             for (step in plan.steps) {
                 onStepStarted(step.kind)
-                val failure = if (step.kind == StepKind.RestartKeyboard) {
-                    keepingDefaultKeyboard(step)
-                } else {
-                    execute(step) { onProgress(step.kind, it) }
-                }
+                val failure = watched { perform(step) { onProgress(step.kind, it) } }
                 onStep(StepRecord(step.kind, failure))
                 if (failure != null) {
                     failed = true
@@ -83,18 +93,49 @@ class ApplyRunner(
                     if (failure != null) allBack = false
                     onStep(StepRecord(step.kind, failure))
                 }
-                // One that is not back stays kept, to be tried again when the app next opens or runs.
-                if (allBack) captured.letGo() else failed = true
+                // One that is not back stays kept, to be tried again when the app next opens or runs. A plan with
+                // nothing to put back kept nothing, and what another left is not its to let go of.
+                if (!allBack) failed = true else if (plan.restore.isNotEmpty()) captured.letGo()
             }
         }
         if (plan.restartSystemUi && !failed) {
             onStepStarted(StepKind.RestartSystemUi)
-            // As late as it can be asked. Between it and the crash there is only the cooldown, a local write.
-            if (!mayRestartSystemUi()) return true
-            val failure = if (cooldown.claim()) restartSystemUi(plan.target) else ApplyError.SystemUiRestartedRecently
+            var left = false
+            val failure = watched {
+                trial() ?: when {
+                    // As late as it can be asked. Between it and the crash there is only the cooldown, a local write.
+                    !mayRestartSystemUi() -> null.also { left = true }
+                    cooldown.claim() -> restartSystemUi(plan.target)
+                    else -> ApplyError.SystemUiRestartedRecently
+                }
+            }
+            if (left && failure == null) return true
             onStep(StepRecord(StepKind.RestartSystemUi, failure))
         }
         return false
+    }
+
+    /**
+     * Takes [step], with the trial of Vulkan where it belongs: as soon as the property is set, or, in a run that found
+     * it set, before anything is restarted on it.
+     */
+    private suspend fun perform(step: ApplyStep.Run, onProgress: (AppProgress) -> Unit): AppError? = when (step.kind) {
+        StepKind.SetRenderer -> {
+            currentCoroutineContext().ensureActive()
+            // Cancelled between the two, new processes would be left with a Vulkan nobody has tried.
+            withContext(NonCancellable) { execute(step) ?: trial() }
+        }
+
+        StepKind.RestartKeyboard -> trial() ?: keepingDefaultKeyboard(step)
+        else -> trial() ?: execute(step, onProgress)
+    }
+
+    /** What [step] came to, or that parts of the phone keep crashing after it. */
+    private suspend fun watched(step: suspend () -> AppError?): AppError? = try {
+        step() ?: crashes()
+    } catch (e: CancellationException) {
+        if (crashWatch?.crashingThoughCancelled().isNullOrEmpty()) throw e
+        ApplyError.CrashesOnVulkan
     }
 
     /**
@@ -109,15 +150,31 @@ class ApplyRunner(
                 if (result.exitCode != 0) return ApplyError.CommandFailed(result.exitCode, result.stderr)
             },
         )
+        return awaitSystemUi(target)
+    }
+
+    /** Asks until System UI, which is on its way down or up, answers on [target]. Null once it does. */
+    suspend fun awaitSystemUi(target: Renderer): AppError? {
         val reader = RendererReader(shell)
         repeat(VERIFY_ATTEMPTS) {
             delay(VERIFY_PAUSE)
             // Until the old process is gone it still answers, on its old renderer; until the new one is up, nothing
             // does.
             if (reader.rendererOf(ShellCommands.SystemUi).getOrElse { return it } == target) return null
+            crashes()?.let { return it }
         }
         return if (target == Renderer.Vulkan) ApplyError.SystemUiNotOnVulkan else ApplyError.SystemUiStillOnVulkan
     }
+
+    /** Not cancelled part way: what it finds is what the phone would be left with. */
+    private suspend fun trial(): AppError? {
+        if (tried) return null
+        tried = true
+        return if (withContext(NonCancellable) { vulkanProbe?.crashes() } == true) ApplyError.TrialCrashed else null
+    }
+
+    private suspend fun crashes(): AppError? =
+        if (crashWatch?.crashing().isNullOrEmpty()) null else ApplyError.CrashesOnVulkan
 
     /**
      * Runs [step], which restarts the keyboard, and puts the default keyboard back if the restart changed it: with

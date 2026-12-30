@@ -38,7 +38,13 @@ class ApplyFlowTest {
     }
     private val captured = CapturedSettings(FakeCapturedSettingsStorage(), FakeDeviceSettings(), FixedClock)
     private val reader = ApplyInputsReader(shell, captured)
-    private val runner = ApplyRunner(shell, SystemUiCooldown(FakeSystemUiRestarts(), FixedClock), captured)
+    private val runner = ApplyRunner(
+        shell,
+        SystemUiCooldown(FakeSystemUiRestarts(), FixedClock),
+        captured,
+        vulkanProbe = null,
+        crashWatch = null,
+    )
     private val records = mutableListOf<StepRecord>()
 
     @Test

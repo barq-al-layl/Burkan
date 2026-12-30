@@ -119,4 +119,20 @@ class RunLineTest {
             ended(RunResult.Cancelled, done, LoggedStep(StepKind.RestartLauncher)).runLine,
         )
     }
+
+    @Test
+    fun `a run that the check at the end failed says so, also with the step back after it`() {
+        val wentBack = ended(RunResult.Failed, LoggedStep(StepKind.SetRenderer), LoggedStep(StepKind.GoBack))
+            .copy(
+                runSteps = listOf(
+                    RunPhase.Connecting,
+                    RunPhase.Reading,
+                    RunPhase.Step(StepKind.SetRenderer),
+                    RunPhase.Checking,
+                    RunPhase.Step(StepKind.GoBack),
+                ),
+            )
+
+        assertEquals(RunLine.FailedAt(4), wentBack.runLine)
+    }
 }

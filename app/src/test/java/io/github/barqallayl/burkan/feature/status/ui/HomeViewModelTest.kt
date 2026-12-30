@@ -1,5 +1,7 @@
 package io.github.barqallayl.burkan.feature.status.ui
 
+import io.github.barqallayl.burkan.feature.apply.FakeUnfinishedRuns
+import io.github.barqallayl.burkan.feature.apply.FakeVulkanProbe
 import io.github.barqallayl.burkan.feature.status.model.BehindApp
 import io.github.barqallayl.burkan.core.shell.PackageName
 import io.github.barqallayl.burkan.feature.settings.data.FakeInstalledApps
@@ -93,6 +95,8 @@ class HomeViewModelTest {
         FixtureDevice.Self,
         announcer,
         FakeShizukuClient(),
+        FakeUnfinishedRuns(),
+        FakeVulkanProbe(),
     )
     private val launcher = FakeApplyLauncher()
     private val installedApps = FakeInstalledApps(mapOf("net.example.reader" to "Reader"))
@@ -118,6 +122,9 @@ class HomeViewModelTest {
             FakeRunAlerts(),
             FakeLockEvents(),
             FakeBootCount(),
+            FakeUnfinishedRuns(),
+            log,
+            clock,
         ),
         SettingsStore(settings, FakeDeviceStateStorage(), backgroundScope),
         clock,

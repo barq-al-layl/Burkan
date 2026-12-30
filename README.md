@@ -57,6 +57,7 @@ Burkan does it on the phone. It pairs once with the phone's own Wireless Debuggi
 - Applies Vulkan again once the phone is on Wi-Fi, with nothing to tap.
 - Restarts System UI at the next screen lock, so the phone never locks in front of you.
 - Turns Wireless Debugging back off afterwards, if Burkan was the one that turned it on.
+- Tries Vulkan on itself first. If that crashes, or parts of the phone keep crashing afterwards, Burkan goes back to OpenGL, stops applying Vulkan after restarts and tells you.
 - If the phone restarts without Wi-Fi, Burkan waits and applies as soon as a trusted network connects. It keeps the phone awake only for the short time a run takes.
 - Works with USB debugging off. Android then stops the Wireless Debugging daemon, and stops it again at every lock and unlock, though the switch still shows it on. Burkan starts it again by switching Wireless Debugging off and on.
 - Can connect through Shizuku instead of Wireless Debugging, on a phone where Shizuku already starts itself after a restart, such as with a fork that has start on boot. Setup offers the choice when Shizuku is installed, and *Connection* in Settings changes it later. With Shizuku, Burkan needs no pairing and no Wi-Fi of its own, and starts nothing: Shizuku has to be running.
@@ -148,7 +149,7 @@ Burkan was built for the Snapdragon 8 Gen 2 for Galaxy and verified on the Galax
 <br><br>
 Other phones on Android 13 or newer should work too, but none has been verified. Wireless Debugging, the renderer property and the status check are standard Android, and Burkan asks the phone which home app, keyboard and wallpaper it uses. On other phones it says it is tested on the S23 series, invites a report, and lets you carry on. What could go wrong there:
 <ul>
-<li>How well Vulkan works depends on the phone's graphics driver and its maker's Android version, and varies a lot between them. Burkan only turns it on. If something looks wrong, tap <i>Back to OpenGL</i> or restart the phone.</li>
+<li>How well Vulkan works depends on the phone's graphics driver and its maker's Android version, and varies a lot between them. Burkan only turns it on. Where it crashes, Burkan goes back to OpenGL by itself and turns <i>Apply after restart</i> off. If something only looks wrong, turn <i>Apply after restart</i> off and tap <i>Back to OpenGL</i>. A restart alone is not enough while it is on, because Burkan then applies Vulkan again.</li>
 <li><i>Restart all apps</i> leaves a fixed list of Samsung apps running so that Wi-Fi calling and VoLTE keep working. On another phone it would restart that maker's equivalents, which can drop Wi-Fi calling or VoLTE. <i>Apply now</i> and the apply after a restart leave those apps alone.</li>
 <li>Some makers block parts of the shell until a separate switch is turned on. Xiaomi's <i>USB debugging (Security settings)</i> is one, and Burkan needs it to grant itself the secure settings permission. Some phones also stop background work hard enough to cut the apply after a restart short.</li>
 <li>Setup is worded for One UI, and the Settings rows it points to may be named or placed differently elsewhere.</li>

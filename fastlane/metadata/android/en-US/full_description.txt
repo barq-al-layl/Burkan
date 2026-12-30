@@ -20,4 +20,4 @@ Normally, switching a phone to Vulkan means plugging it into a computer and typi
 
 * No root, no computer and no other apps are needed.
 * Burkan only talks to your own phone. It does not go online and collects nothing.
-* If anything looks odd, restart the phone and it is back to normal. Samsung and Google do not officially support forcing Vulkan.
+* If anything looks odd, turn off Apply after restart and tap Back to OpenGL. If Vulkan crashes on your phone, Burkan notices and goes back by itself. Samsung and Google do not officially support forcing Vulkan.

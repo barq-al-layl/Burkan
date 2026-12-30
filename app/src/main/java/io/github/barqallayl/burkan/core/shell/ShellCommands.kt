@@ -120,6 +120,16 @@ object ShellCommands {
             BulkTimeout,
         )
 
+    /**
+     * Why the processes of [packages] ended, the last few of each, from Android's own record: a crash in native code, as
+     * a graphics driver's is, is told apart there from `am crash` and `force-stop`.
+     */
+    fun exitInfo(packages: List<PackageName>): ShellCommand =
+        ShellCommand(
+            packages.joinToString(separator = "") { "dumpsys activity exit-info $it; " } + "true",
+            DumpTimeout,
+        )
+
     /** What new processes will render with: `skiavk` when Vulkan is set, an empty line when nothing is. */
     fun getRenderer(): ShellCommand = ShellCommand("getprop debug.hwui.renderer", ShortTimeout)
 

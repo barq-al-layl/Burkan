@@ -836,6 +836,35 @@ private fun HomeRunFailedOneUiPreview() {
     BurkanPreviewTheme(appStyle = AppStyle.OneUi) { HomePreviewContent(failedRunSample()) }
 }
 
+@PreviewWrapper(BurkanPreviewWrapper::class)
+@BurkanPreview
+@Composable
+private fun HomeWentBackPreview() = HomePreviewContent(wentBackSample())
+
+@BurkanPreview
+@Composable
+private fun HomeWentBackOneUiPreview() {
+    BurkanPreviewTheme(appStyle = AppStyle.OneUi) { HomePreviewContent(wentBackSample()) }
+}
+
+/** The launcher crashed on Vulkan, and the run went back to OpenGL. */
+private fun wentBackSample(): HomeState {
+    val wentBack = sampleLightRun.copy(
+        trigger = RunTrigger.Boot,
+        result = RunResult.Failed,
+        steps = listOf(
+            LoggedStep(StepKind.SetRenderer),
+            LoggedStep(StepKind.RestartLauncher, AppErrorType.CrashesOnVulkan),
+            LoggedStep(StepKind.GoBack),
+        ),
+    )
+    return sample(
+        lastRun = wentBack,
+        runSteps = sampleSteps + RunPhase.Step(StepKind.GoBack),
+        finishedRun = wentBack,
+    ).copy(applyOnBoot = false)
+}
+
 private fun failedRunSample(): HomeState {
     val failed = sampleLightRun.copy(
         result = RunResult.Failed,

@@ -476,6 +476,43 @@ A flow is a function that returns the list of steps, and a runner that executes 
   its exact name. Named by package, `am crash` takes whichever of the package's processes it comes to first,
   and System UI has helpers (`docs/device-notes.md`, section 2).
 
+### When Vulkan crashes
+
+How well Vulkan works is up to the phone's graphics driver. Where it is broken, the launcher and System UI crash as soon
+as they draw, start again and crash again, and Android's own core can go down with them (device notes, section 12).
+Applied after every restart, that would leave no way out but Android's safe mode. Three things stand against it, in this
+order:
+
+1. **A trial** (`VulkanProbe`). Once the property is set, and before anything of the phone is restarted, a process of
+   Burkan's own, `:probe`, draws one small picture nobody sees. If it crashes, the property is cleared again and the
+   run ends there: the launcher and System UI have not been touched. A run that finds the property set already makes the
+   trial too, before its first restart, unless one has worked since Burkan's process started. So the run at the lock,
+   which has to be quick, seldom waits for it.
+2. **A watch** (`CrashWatch`), for what the trial does not find. After each step, while System UI is coming up, and
+   once more at the end, the run compares Android's record of why processes ended (`dumpsys activity exit-info`) with
+   what it was before the first step. A native crash is told apart there from the restarts Burkan causes. When the
+   launcher, System UI or the keyboard has crashed twice, the run stops and goes back to OpenGL, whatever else had
+   failed in it. The way back is the light plan towards OpenGL, without System UI: when it is what crashes it starts
+   again by itself, and when it had come up well on Vulkan it is left there until the phone restarts, which the message
+   says. Restarting it once more would lock the phone again, and One UI takes two restarts within a minute badly.
+3. **A count** (`UnfinishedRuns`), for when there is no one left to go back: the phone froze, restarted or stopped
+   answering in the middle of a run. A run to Vulkan is marked on disk, with when it began, from before its first step
+   until it has ended with the phone still answering. When two restarts in a row find that mark, each within an hour of
+   the run's beginning, the apply after a restart does not start. The hour is there because a run can also lose its
+   connection for good on a phone that is well, and that phone is restarted days later for reasons of its own.
+
+**Cancel does not get round them.** The user may be cancelling because the phone is crashing. So setting the property
+and trying it are not parted, a cancelled run still looks for crashes before it lets go, and one that finds any goes
+back, ends as failed rather than cancelled, and switches Apply after restart off like any other.
+
+After any of them **Apply after restart is switched off**, the setting itself, so that Home and Settings show it and
+the user can switch it on again. A notification says why, without a Try again, and the Log keeps it. If Android's core
+did restart, taking every notification with it, the notice is shown again. The property outlives that, so where the
+run could not go back, or never got to, the notice asks for a restart of the phone; `BootCount.startedAt` tells the
+two kinds of restart apart. Apply now stays, and goes through the same three.
+
+A phone that does not give the record, or cannot do the trial, is not taken for a broken one: the run goes on without.
+
 ### Connection
 
 - **Key pair**: 2048-bit RSA and a self-signed certificate, generated on first use, stored in KSafe.
@@ -619,6 +656,9 @@ force-stop cancelled the network callback. An unknown count is taken as a restar
 run is limited to recent apps). `moe.shizuku.manager.permission.API_V23` comes from Shizuku's provider library, and
 the provider itself is declared, exported, behind `INTERACT_ACROSS_USERS_FULL`, which only Shizuku's server holds.
 
+Two processes besides the app's own: `:crash` for the screen after a crash, and `:probe` for the trial of Vulkan, which
+lives for one picture. Both are made without the graph.
+
 A `FileProvider` hands the exported log, written to the cache, to the app it is shared with; nothing else is
 reachable through it.
 
@@ -650,7 +690,8 @@ reachable through it.
 - The Quick Settings tile **Apply Vulkan** starts an apply. It distinguishes **Applied** from **Waiting for lock**.
   Its state comes from the log, and from whether System UI is still left for the next lock. Asking the phone needs
   a connection, too much for a tile redrawn whenever the shade opens. A run counts only if it began after the phone
-  started, and going back to OpenGL is the last word until the next apply. A long press opens the app.
+  started, and going back to OpenGL is the last word until the next apply, whether the user or Vulkan's crashes had it
+  done. A long press opens the app.
 - A run asked for by the tile, a shortcut or another app that Android will not let start from the background,
   which it may refuse while the app is held to battery optimisation, is not dropped: a notification, "Burkan could
   not start", offers to start it.

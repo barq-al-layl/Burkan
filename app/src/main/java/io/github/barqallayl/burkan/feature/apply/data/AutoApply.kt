@@ -1,6 +1,5 @@
 package io.github.barqallayl.burkan.feature.apply.data
 
-import io.github.barqallayl.burkan.feature.apply.model.isUnattended
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -11,13 +10,22 @@ import io.github.barqallayl.burkan.core.model.type
 import io.github.barqallayl.burkan.core.storage.DeviceStateStorage
 import io.github.barqallayl.burkan.core.storage.SettingsStorage
 import io.github.barqallayl.burkan.feature.apply.ApplyLauncher
+import io.github.barqallayl.burkan.feature.apply.model.ApplyError
 import io.github.barqallayl.burkan.feature.apply.model.ApplyKind
 import io.github.barqallayl.burkan.feature.apply.model.AutoApplyState
 import io.github.barqallayl.burkan.feature.apply.model.RunTrigger
 import io.github.barqallayl.burkan.feature.apply.model.WaitReason
+import io.github.barqallayl.burkan.feature.apply.model.isUnattended
 import io.github.barqallayl.burkan.feature.connection.data.WirelessDebugging
 import io.github.barqallayl.burkan.feature.connection.model.ConnectionError
+import io.github.barqallayl.burkan.feature.log.data.RunLogStorage
+import io.github.barqallayl.burkan.feature.log.model.RunLogEntry
 import io.github.barqallayl.burkan.feature.log.model.RunResult
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filter
@@ -26,7 +34,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.withContext
 
 /** The notifications a run's end can leave behind. */
 interface RunAlerts {
@@ -68,6 +76,9 @@ class AutoApply(
     private val alerts: RunAlerts,
     private val lockEvents: LockEvents,
     private val bootCount: BootCount,
+    private val unfinishedRuns: UnfinishedRuns,
+    private val runLog: RunLogStorage,
+    private val clock: Clock,
 ) {
 
     val state: Flow<AutoApplyState> = storage.state
@@ -88,6 +99,7 @@ class AutoApply(
     suspend fun onBoot() = changing.withLock { booted() }
 
     private suspend fun booted() {
+        sayTroubleAgain()
         val boot = bootCount.current()
         if (boot != null && boot == storage.lastBoot()) {
             resumeThisBoot()
@@ -99,7 +111,28 @@ class AutoApply(
         // yet), or Android 17 kept the switch as it was: what the app switched on is still its own to switch off.
         if (!wirelessDebugging.isOn()) deviceState.setSwitchedOnWirelessDebugging(false)
         forget()
+        val cutShort = unfinishedRuns.began()
+        val inARow = unfinishedRuns.countRestart(clock.now())
         if (!isEnabled()) return
+        if (inARow >= MAX_UNFINISHED) {
+            // Up since before that run, the phone has not restarted but Android's core has, and Vulkan is still set.
+            val stillSet = cutShort != null && bootCount.startedAt() < cutShort
+            val trouble = if (stillSet) ApplyError.NotBackOnOpenGl else ApplyError.RestartedDuringRuns
+            // Nothing runs, so nothing else would say in the log why the apply after a restart is off.
+            runLog.add(
+                RunLogEntry(
+                    startedAt = clock.now(),
+                    trigger = RunTrigger.Boot,
+                    kind = ApplyKind.Light,
+                    result = RunResult.Failed,
+                    duration = Duration.ZERO,
+                    steps = emptyList(),
+                    error = trouble.type(),
+                ),
+            )
+            giveUp(trouble)
+            return
+        }
         // Whatever the switch says: from Android 17 it can be on with no Wi-Fi, and nothing answers then.
         if (needsWifi() && !wirelessDebugging.isWifiConnected()) {
             waitFor(WaitReason.Wifi, triedNetwork = null)
@@ -133,14 +166,28 @@ class AutoApply(
         if (storage.state.first().waitingFor != null && isEnabled()) wifiWatch.start() else wifiWatch.stop()
     }
 
-    /** A run has ended. Decides what the automatic apply waits for next, and what the user is told. */
-    suspend fun onRunFinished(trigger: RunTrigger, outcome: RunOutcome) =
-        changing.withLock { runEnded(trigger, outcome) }
+    /**
+     * A run has ended. Decides what the automatic apply waits for next, and what the user is told. That Vulkan crashes
+     * the phone is dealt with also when the user has cancelled the run meanwhile, and the job this is called in with
+     * it: the next restart would bring the crashes back.
+     */
+    suspend fun onRunFinished(trigger: RunTrigger, outcome: RunOutcome) {
+        if (outcome.error is ApplyError.VulkanTrouble) {
+            withContext(NonCancellable) { changing.withLock { runEnded(trigger, outcome) } }
+        } else {
+            changing.withLock { runEnded(trigger, outcome) }
+        }
+    }
 
     private suspend fun runEnded(trigger: RunTrigger, outcome: RunOutcome) {
         // A run in a boot whose BOOT_COMPLETED the app never saw, the first after an install: keep the boot now, so
         // that one sent later in it, after a force-stop, is not taken for a restart.
         if (storage.lastBoot() == null) bootCount.current()?.let { storage.setLastBoot(it) }
+        val trouble = outcome.error
+        if (trouble is ApplyError.VulkanTrouble) {
+            giveUp(trouble)
+            return
+        }
         val tried = storage.state.first().triedNetwork
         val waitReason = outcome.error.waitReason
         // The apply after a restart works unseen, so it says when it is done. While System UI is still left for
@@ -199,8 +246,9 @@ class AutoApply(
      */
     suspend fun restartSystemUiAtLocks(goOn: () -> Boolean = { true }, atLock: suspend () -> RunOutcome?) {
         while (awaitLockWhilePending()) {
-            val outcome = atLock() ?: return
+            // Read before the run, as after one that was cancelled nothing more can be read here.
             val retries = retries()
+            val outcome = atLock() ?: return
             onRunFinished(RunTrigger.AtLock, outcome)
             // Tried again after a pause, not at once: the phone is still locked, and what failed needs a moment.
             if (retries() > retries) delay(LOCK_RETRY_PAUSE)
@@ -223,6 +271,46 @@ class AutoApply(
     suspend fun setEnabled(enabled: Boolean) {
         settings.setApplyOnBoot(enabled)
         if (!enabled) stopWaiting()
+    }
+
+    /**
+     * Vulkan does not work here: applied again after the next restart, it would leave the phone unusable again. The
+     * setting itself is switched off, where the user sees it and can switch it on again, and they are told why.
+     */
+    private suspend fun giveUp(trouble: ApplyError.VulkanTrouble) {
+        settings.setApplyOnBoot(false)
+        forget()
+        alerts.showFailure(trouble)
+    }
+
+    /**
+     * Parts of the phone that crash can take Android itself down with them, which starts again by itself with every
+     * notification gone. The one that says why Vulkan is off is shown again then.
+     */
+    private suspend fun sayTroubleAgain() {
+        if (settings.applyOnBoot.first()) return
+        val last = runLog.runs.first().firstOrNull() ?: return
+        val trouble = last.troubleNow() ?: return
+        if (clock.now() - (last.startedAt + last.duration) < TROUBLE_IS_NEWS) alerts.showFailure(trouble)
+    }
+
+    /**
+     * What there is to say of the trouble this run met, now that Android has started again; null when it met none. A
+     * restart of the phone brings it back to OpenGL. One of Android's core alone does not: the property outlives that,
+     * so a phone that could not go back is still on Vulkan (device notes, section 12).
+     */
+    private fun RunLogEntry.troubleNow(): ApplyError.VulkanTrouble? {
+        val errors = setOfNotNull(error) + steps.mapNotNull { it.error }
+        val restartedSince = bootCount.startedAt() > startedAt + duration
+        return when {
+            AppErrorType.NotBackOnOpenGl in errors && !restartedSince -> ApplyError.NotBackOnOpenGl
+            AppErrorType.RestartedDuringRuns in errors -> ApplyError.RestartedDuringRuns
+            AppErrorType.TrialCrashed in errors -> ApplyError.TrialCrashed
+            AppErrorType.CrashesOnVulkan in errors || AppErrorType.NotBackOnOpenGl in errors ->
+                ApplyError.CrashesOnVulkan
+
+            else -> null
+        }
     }
 
     /** Stops waiting: the user turned the automatic apply off, or setup starts again. */
@@ -283,5 +371,11 @@ class AutoApply(
         /** How many times a run at the lock that could not connect is tried again. */
         const val MAX_LOCK_RETRIES = 2
         val LOCK_RETRY_PAUSE = 15.seconds
+
+        /** Restarts in a row that cut a run to Vulkan short, before the apply after a restart is given up. */
+        const val MAX_UNFINISHED = 2
+
+        /** How long after a run that met trouble a restart is taken for its doing. */
+        val TROUBLE_IS_NEWS = 5.minutes
     }
 }

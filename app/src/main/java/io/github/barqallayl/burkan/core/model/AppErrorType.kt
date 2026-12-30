@@ -56,6 +56,11 @@ enum class AppErrorType(@StringRes val resource: Int, @StringRes val logResource
     SystemUiStillOnVulkan(R.string.error_system_ui_still_on_vulkan),
     KeyboardNotRestored(R.string.error_keyboard_not_restored),
     SettingsNotKept(R.string.error_settings_not_kept, R.string.log_error_settings_not_kept),
+    TrialCrashed(R.string.error_trial_crashed, R.string.log_error_trial_crashed),
+    CrashesOnVulkan(R.string.error_crashes_on_vulkan, R.string.log_error_crashes_on_vulkan),
+    NotBackOnOpenGl(R.string.error_not_back_on_opengl, R.string.log_error_not_back_on_opengl),
+    SystemUiLeftOnVulkan(R.string.error_system_ui_left_on_vulkan, R.string.log_error_system_ui_left_on_vulkan),
+    RestartedDuringRuns(R.string.error_restarted_during_runs, R.string.log_error_restarted_during_runs),
     AppsNotListed(R.string.error_apps_not_listed),
     LicencesUnreadable(R.string.error_licences_unreadable),
     Unexpected(R.string.error_unexpected),
@@ -91,6 +96,11 @@ fun AppError.type(): AppErrorType = when (this) {
     ApplyError.SystemUiStillOnVulkan -> AppErrorType.SystemUiStillOnVulkan
     ApplyError.KeyboardNotRestored -> AppErrorType.KeyboardNotRestored
     ApplyError.SettingsNotKept -> AppErrorType.SettingsNotKept
+    ApplyError.TrialCrashed -> AppErrorType.TrialCrashed
+    ApplyError.CrashesOnVulkan -> AppErrorType.CrashesOnVulkan
+    ApplyError.NotBackOnOpenGl -> AppErrorType.NotBackOnOpenGl
+    ApplyError.SystemUiLeftOnVulkan -> AppErrorType.SystemUiLeftOnVulkan
+    ApplyError.RestartedDuringRuns -> AppErrorType.RestartedDuringRuns
     SettingsError.AppsNotListed -> AppErrorType.AppsNotListed
     SettingsError.LicencesUnreadable -> AppErrorType.LicencesUnreadable
     else -> AppErrorType.Unexpected

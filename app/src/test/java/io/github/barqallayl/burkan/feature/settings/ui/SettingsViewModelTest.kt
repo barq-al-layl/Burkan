@@ -12,11 +12,14 @@ import io.github.barqallayl.burkan.feature.apply.FakeAutoApplyStorage
 import io.github.barqallayl.burkan.feature.apply.FakeBootCount
 import io.github.barqallayl.burkan.feature.apply.FakeLockEvents
 import io.github.barqallayl.burkan.feature.apply.FakeRunAlerts
+import io.github.barqallayl.burkan.feature.apply.FakeUnfinishedRuns
 import io.github.barqallayl.burkan.feature.apply.FakeWifiWatch
 import io.github.barqallayl.burkan.feature.apply.data.AutoApply
+import io.github.barqallayl.burkan.feature.apply.data.FixedClock
 import io.github.barqallayl.burkan.feature.apply.model.AutoApplyState
 import io.github.barqallayl.burkan.feature.apply.model.WaitReason
 import io.github.barqallayl.burkan.feature.connection.data.FakeWirelessDebugging
+import io.github.barqallayl.burkan.feature.log.data.FakeRunLogStorage
 import io.github.barqallayl.burkan.feature.settings.model.About
 import io.github.barqallayl.burkan.feature.setup.data.ShellBackendSwitcher
 import io.github.barqallayl.burkan.feature.setup.model.SHARED_STEPS
@@ -44,6 +47,9 @@ class SettingsViewModelTest {
         FakeRunAlerts(),
         FakeLockEvents(),
         FakeBootCount(),
+        FakeUnfinishedRuns(),
+        FakeRunLogStorage(),
+        FixedClock,
     )
 
     private fun TestScope.viewModel() = SettingsViewModel(

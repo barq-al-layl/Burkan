@@ -519,20 +519,26 @@ when the screen goes off on such a phone, as it does at a keyguard change, is no
 14 emulator with the lock switched off, 30 Dec 2026: the run started as the screen went off, and ten seconds later
 System UI had restarted on Vulkan.)
 
-**A phone whose Vulkan crashes.** Measured on an Android 14 emulator drawing in software, 30 Dec 2026, with 1.2.0 and
-with the code after it. Its System UI, launcher and keyboard crash as soon as they start on `skiavk`. No S23 has been
-seen to do this.
+**A phone whose Vulkan crashes.** Measured on an Android 14 emulator drawing in software, 30 Dec 2026. Its System UI,
+launcher and keyboard crash as soon as they draw on `skiavk`. No S23 has been seen to do this.
 
 | Fact | Status |
 |---|---|
-| After Apply now, System UI did not come back and the screen stayed black. The run failed after 18 seconds with "System UI came back, but not on Vulkan", and left the property on `skiavk` | Measured, 1.2.0 |
-| A restart of the phone clears the property, and the phone works. About ten seconds after the unlock the run after a restart sets it again and the crashes begin: System UI gone within seconds in 1.2.0, and the launcher crashing 68 times in half a minute in the code after it. It is the same after every restart while Apply after restart is on | Measured, both |
-
-So on such a phone restarting is not a way out by itself: Apply after restart has to be switched off, or Burkan removed,
-in those first seconds or in Android's safe mode, which starts without installed apps (expected, not tried).
+| In 1.2.0, after Apply now, System UI did not come back and the screen stayed black. The run failed after 18 seconds with "System UI came back, but not on Vulkan", and left the property on `skiavk` | Measured |
+| A restart of the phone clears the property, and the phone works. In 1.2.0 the run after the restart set it again about ten seconds after the unlock, and the crashes began again: with the launcher alone, 68 in half a minute. The same after every restart | Measured |
+| When a process crashes twice, Android's core, `system_server`, draws the "keeps stopping" dialog. Its own drawing then starts on `skiavk` too, and it crashed: everything of Android started again by itself, and all notifications were gone. The property outlives that | Measured: `Fatal signal 6 … RenderThread … system_server`, 3 seconds after the launcher's fourth crash |
+| Android's core starting again alone (`stop; start` as root) raises `boot_count` by one and sends `BOOT_COMPLETED`, as a restart does. System properties outlive it, and the time since the phone started goes on, which is what tells the two apart | Measured on Android 14, 30 Dec 2026 |
+| `dumpsys activity exit-info <package>` lists why a package's processes ended, and needs no more than the shell. A native crash is `reason=5`, `am crash` is `reason=4`, `force-stop` is `reason=10`. It takes 10 ms for three packages | Measured on Android 14 and 17 |
+| On Android 17, System UI ended by SIGABRT was listed as `reason=2 (SIGNALED)` with `status=6`, and the launcher ended the same way as `reason=5` | Measured |
+| With the property on `skiavk` already, or the run cancelled during the trial, the trial still came first and the property was cleared. The launcher and System UI kept their processes | Measured |
+| With the trial, only Burkan's `:probe` crashed. The property was cleared within 2 seconds, and the launcher and System UI kept their processes throughout | Measured |
+| Where Vulkan works, the trial draws on it and adds half a second to the step that sets the property: 0.7 seconds in all on Android 14, 0.45 on Android 17, with the minified release build there | Measured |
+| With the watch alone, before there was a trial, the property was cleared after four crashes of the launcher | Measured |
 
 What follows for the app:
 
+- Vulkan is tried in a process of Burkan's own before the launcher is restarted on it. Waiting for the launcher to crash
+  twice is late already, as Android's core may be drawing by then (`docs/architecture.md`, "When Vulkan crashes").
 - A second `BOOT_COMPLETED` in the same boot is not a restart. The app compares the boot count with the one it last
   handled. If it is the same, it applies nothing and only resumes what this boot was waiting for.
 - The run at the lock is logged as its own entry, "System UI at lock", after the "After restart" run it continues.

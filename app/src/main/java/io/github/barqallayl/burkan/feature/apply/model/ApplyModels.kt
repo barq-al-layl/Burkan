@@ -71,6 +71,9 @@ sealed interface StepKind {
     data class RelaunchApps(val count: Int) : StepKind
     data object RestartKeyboard : StepKind
     data class RestoreSetting(val setting: RestoredSetting) : StepKind
+
+    /** Everything back on OpenGL, after parts of the phone kept crashing on Vulkan. */
+    data object GoBack : StepKind
 }
 
 /** How far a step over many apps has got: [done] of its [total] apps. */
@@ -111,6 +114,27 @@ sealed interface ApplyError : AppError {
      * had its process died, nothing would have put them back.
      */
     data object SettingsNotKept : ApplyError
+
+    /** Vulkan does not work on this phone as it is now: applying it unasked, after a restart, is over with these. */
+    sealed interface VulkanTrouble : ApplyError
+
+    /** Burkan tried Vulkan on itself first, and that crashed. Nothing of the phone was moved to it. */
+    data object TrialCrashed : VulkanTrouble
+
+    /** Parts of the phone kept crashing on Vulkan. The run went back to OpenGL. */
+    data object CrashesOnVulkan : VulkanTrouble
+
+    /** They kept crashing, and the run could not go back to OpenGL. A restart of the phone does. */
+    data object NotBackOnOpenGl : VulkanTrouble
+
+    /**
+     * The run went back to OpenGL, but for System UI, which had come up well on Vulkan. Restarting it once more would
+     * lock the phone again, and One UI takes two restarts within a minute badly.
+     */
+    data object SystemUiLeftOnVulkan : VulkanTrouble
+
+    /** The phone restarted in the middle of a run to Vulkan, twice in a row. */
+    data object RestartedDuringRuns : VulkanTrouble
 }
 
 /** What the automatic apply after a restart is waiting for before it can connect. */

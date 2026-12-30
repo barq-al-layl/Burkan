@@ -64,10 +64,12 @@ internal val HomeState.showLastRunError: Boolean
 val HomeState.showsRun: Boolean
     get() = run is ApplyRunState.Running || runSteps.isNotEmpty()
 
-/** -1 unless the run failed. The last row when it failed before or after its steps. */
+/** -1 unless the run failed. The check at the end, or else the last row, when it failed before or after its steps. */
 internal fun List<RunPhase>.failedRow(finished: RunLogEntry?): Int {
     if (finished?.result != RunResult.Failed) return -1
     // The log's steps are the rows that are steps, in the same order.
     val failedStep = finished.steps.indexOfFirst { it.error != null }
-    return indices.filter { this[it] is RunPhase.Step }.getOrNull(failedStep) ?: lastIndex
+    indices.filter { this[it] is RunPhase.Step }.getOrNull(failedStep)?.let { return it }
+    // What the check found can have a step after it, the one back to OpenGL.
+    return lastIndexOf(RunPhase.Checking).takeIf { it >= 0 } ?: lastIndex
 }

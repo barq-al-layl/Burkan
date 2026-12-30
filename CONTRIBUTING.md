@@ -45,6 +45,9 @@ One UI cannot be tested without the device.
 - **Read device state before changing it and restore it afterwards**, including when a run fails or is cancelled.
   What was read is kept on the phone until it is back, so it also goes back when the connection is lost for good
   or the app's process dies under the run.
+- **Vulkan is tried before the phone is moved to it, and watched while it is** (`VulkanProbe`, `CrashWatch`). A phone
+  whose graphics driver crashes on it is unusable from the moment the launcher is restarted, so nothing of the phone is
+  restarted on Vulkan by a way that skips them.
 - **Wireless debugging is switched off again after a run** when the app was the one that switched it on.
 - **Shizuku is a choice, and the default stays wireless debugging.** A change that touches how the shell is got
   keeps the default's behaviour and its tests as they were. With Shizuku the app switches nothing on and starts

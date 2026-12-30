@@ -6,6 +6,7 @@ import android.provider.Settings
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
+import kotlin.time.Instant
 
 /** Which boot the phone is in, to tell a restart from a `BOOT_COMPLETED` sent without one. */
 interface BootCount {
@@ -14,6 +15,12 @@ interface BootCount {
      * phone has booted, or failing that the minute it last started. Null when neither can be told.
      */
     fun current(): Int?
+
+    /**
+     * When the phone last started, by its own clock. Android's core starting again by itself, as after a crash of its
+     * own, is no start of the phone: system properties outlive that.
+     */
+    fun startedAt(): Instant
 }
 
 /**
@@ -29,6 +36,9 @@ class SettingsBootCount(private val application: Application) : BootCount {
         Settings.Global.getInt(application.contentResolver, Settings.Global.BOOT_COUNT, UNKNOWN)
             .takeIf { it != UNKNOWN }
             ?: bootMinute(System.currentTimeMillis(), SystemClock.elapsedRealtime())
+
+    override fun startedAt(): Instant =
+        Instant.fromEpochMilliseconds(System.currentTimeMillis() - SystemClock.elapsedRealtime())
 
     private companion object {
         const val UNKNOWN = -1

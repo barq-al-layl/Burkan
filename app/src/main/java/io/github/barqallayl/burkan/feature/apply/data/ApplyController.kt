@@ -25,6 +25,8 @@ import io.github.barqallayl.burkan.feature.apply.model.ApplyError
 import io.github.barqallayl.burkan.feature.apply.model.ApplyKind
 import io.github.barqallayl.burkan.feature.apply.model.RestartScope
 import io.github.barqallayl.burkan.feature.apply.model.RunTrigger
+import io.github.barqallayl.burkan.feature.apply.model.StepKind
+import io.github.barqallayl.burkan.feature.apply.model.StepRecord
 import io.github.barqallayl.burkan.feature.apply.model.isUnattended
 import io.github.barqallayl.burkan.feature.connection.data.ShellAccess
 import io.github.barqallayl.burkan.feature.connection.data.ShizukuClient
@@ -62,6 +64,8 @@ class ApplyController(
     @Named(AppBindings.OWN_PACKAGE) private val ownPackage: PackageName,
     private val announcer: RunAnnouncer,
     private val shizukuClient: ShizukuClient,
+    private val unfinishedRuns: UnfinishedRuns,
+    private val vulkanProbe: VulkanProbe,
 ) {
 
     private val running = AtomicBoolean(false)
@@ -83,6 +87,9 @@ class ApplyController(
      *
      * [scope] says how many apps a full apply restarts; a light apply restarts none, whatever it is. [only] narrows
      * [ApplyKind.OpenApps] to those of the apps behind that it names: one app, restarted from its row.
+     *
+     * A run cancelled while Vulkan crashes the phone goes back to OpenGL all the same, and returns that as how it
+     * ended.
      *
      * The [trigger] decides System UI. After a restart ([RunTrigger.Boot]) it is left alone, and the outcome says so:
      * the user has just unlocked. At the lock ([RunTrigger.AtLock]) the run connects only once adbd has had
@@ -157,7 +164,7 @@ class ApplyController(
             run.alreadyApplied = true
             // At the lock only System UI was read; Home reads the rest itself.
             if (atLock) return
-            run.after = before.status
+            run.surfaces = before
             // Nothing was restarted, so the open apps are as they were: Home still has to be told.
             run.behind = OpenAppsReader(shell).behind(before, exclusions, ownPackage).getOrNull()
             return
@@ -166,7 +173,15 @@ class ApplyController(
         // the next lock, like the run after a restart.
         val mayRestartSystemUi: () -> Boolean =
             if (atLock || run.trigger.isUnattended) lockEvents::isLocked else ({ true })
-        run.systemUiLeft = ApplyRunner(shell, cooldown, captured, mayRestartSystemUi).run(
+        // Going back to OpenGL is safe, and restarting open apps touches no part of the phone itself.
+        val crashWatch = CrashWatch(shell, listOfNotNull(ShellCommands.SystemUi, before.launcher, before.keyboard))
+            .takeIf { plan.target == Renderer.Vulkan && run.kind != ApplyKind.OpenApps }
+        if (crashWatch != null) {
+            crashWatch.begin()
+            unfinishedRuns.begins(run.startedAt)
+        }
+        val probe = vulkanProbe.takeIf { crashWatch != null }
+        run.systemUiLeft = ApplyRunner(shell, cooldown, captured, probe, crashWatch, mayRestartSystemUi).run(
             plan,
             onStepStarted = {
                 run.stepStarted()
@@ -175,12 +190,77 @@ class ApplyController(
             onProgress = { step, progress -> run.show(RunPhase.Step(step, progress)) },
             onStep = run::stepEnded,
         )
-        run.show(RunPhase.Checking)
-        val after = RendererReader(shell).read().getOrNull() ?: return
-        run.after = after.status
+        // A step that met crashes says so itself. Those found by the check, once the steps are over, are said here,
+        // also when a step had failed for another reason: that the phone crashes is what matters then.
+        val metByStep = run.metCrashes
+        if (metByStep || crashesAtTheEnd(run, reader, crashWatch)) {
+            // Not to be stopped half way, nor kept from starting by a run already cancelled: the phone cannot be used
+            // until it is done.
+            withContext(NonCancellable) { goBack(run, shell, crashWatch, exclusions) }
+            ensure(metByStep) { ApplyError.CrashesOnVulkan }
+            return
+        }
+        val after = run.surfaces ?: return
         // Home, and the notice that the apply after a restart is done, say which open apps the run left behind, without
         // connecting again to ask.
         run.behind = OpenAppsReader(shell).behind(after, exclusions, ownPackage).getOrNull()
+    }
+
+    /**
+     * Reads what the phone ended on, and looks for crashes again now that what was restarted has had time to draw, for
+     * longer when it is not there on Vulkan. A run cancelled meanwhile is still told of any.
+     */
+    private suspend fun crashesAtTheEnd(
+        run: RunRecord,
+        reader: RendererReader,
+        crashWatch: CrashWatch?,
+    ): Boolean = try {
+        run.show(RunPhase.Checking)
+        val after = reader.read().getOrNull()
+        run.surfaces = after
+        after != null && crashWatch?.crashing(run.isMissing(after.status)).orEmpty().isNotEmpty()
+    } catch (e: CancellationException) {
+        if (crashWatch?.crashingThoughCancelled().isNullOrEmpty()) throw e
+        true
+    }
+
+    /**
+     * Parts of the phone keep crashing on Vulkan, or the trial of it did: new processes get OpenGL again, and what was
+     * moved to Vulkan is restarted on it. System UI starts again by itself when it is what crashes, and is only waited
+     * for. One that came up well on Vulkan is left there, which is said (see [ApplyError.SystemUiLeftOnVulkan]).
+     */
+    private suspend fun goBack(
+        run: RunRecord,
+        shell: ShellExecutor,
+        crashWatch: CrashWatch?,
+        exclusions: Set<PackageName>,
+    ) {
+        run.goingBack()
+        run.show(RunPhase.Step(StepKind.GoBack))
+        val runner = ApplyRunner(shell, cooldown, captured, vulkanProbe = null, crashWatch = null)
+        val reader = RendererReader(shell)
+        val back = either<AppError, Unit> {
+            // First, whatever the rest comes to: a part that crashes comes up again on what this says.
+            val cleared = shell.run(ShellCommands.clearRenderer()).bind()
+            ensure(cleared.exitCode == 0) { ApplyError.NotBackOnOpenGl }
+            val now = reader.read().bind()
+            val systemUiIsDown = now.status.systemUi == Renderer.Unknown ||
+                ShellCommands.SystemUi in crashWatch?.crashing().orEmpty()
+            var failed = false
+            runner.run(
+                LightApplyPlan.create(now, target = Renderer.OpenGL).copy(restartSystemUi = false),
+                onStep = { if (it.failure != null) failed = true },
+            )
+            if (systemUiIsDown && runner.awaitSystemUi(Renderer.OpenGL) != null) failed = true
+            ensure(!failed) { ApplyError.NotBackOnOpenGl }
+            ensure(systemUiIsDown || now.status.systemUi != Renderer.Vulkan) { ApplyError.SystemUiLeftOnVulkan }
+        }
+        val failure = back.leftOrNull()?.let { it as? ApplyError.VulkanTrouble ?: ApplyError.NotBackOnOpenGl }
+        run.stepEnded(StepRecord(StepKind.GoBack, failure))
+        val after = reader.read().getOrNull()
+        run.surfaces = after
+        // Apps that were opened again on Vulkan before the crashes were found are still on it.
+        run.behind = after?.let { OpenAppsReader(shell).behind(it, exclusions, ownPackage).getOrNull() }
     }
 
     private suspend fun Raise<AppError>.plan(
@@ -233,6 +313,7 @@ class ApplyController(
         // Home shows what the run read, so nothing needs the connection now: close it and put the switch back.
         shellAccess.release()
         val finishedAt = clock.now()
+        if (run.cameThrough) unfinishedRuns.ended()
         run.after?.let { mutableVerified.value = VerifiedStatus(it, finishedAt, run.behind) }
         // Idle before the log entry lands, so whoever reacts to the entry finds the connection free and the verified
         // status in place.

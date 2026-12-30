@@ -189,6 +189,7 @@ private val StepKind.storedName: String
         StepKind.ClearRenderer -> "ClearRenderer"
         is StepKind.StopApps -> "StopApps"
         StepKind.RestartSystemUi -> "RestartSystemUi"
+        StepKind.GoBack -> "GoBack"
         StepKind.RestartLauncher -> "RestartLauncher"
         is StepKind.RelaunchApps -> "RelaunchApps"
         StepKind.RestartKeyboard -> "RestartKeyboard"
@@ -200,6 +201,7 @@ private fun StoredStep.toKind(): StepKind? = when (kind) {
     "ClearRenderer" -> StepKind.ClearRenderer
     "StopApps" -> count?.let(StepKind::StopApps)
     "RestartSystemUi" -> StepKind.RestartSystemUi
+    "GoBack" -> StepKind.GoBack
     "RestartLauncher" -> StepKind.RestartLauncher
     "RelaunchApps" -> count?.let(StepKind::RelaunchApps)
     "RestartKeyboard" -> StepKind.RestartKeyboard

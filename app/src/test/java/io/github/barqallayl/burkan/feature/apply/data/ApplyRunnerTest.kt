@@ -9,6 +9,7 @@ import io.github.barqallayl.burkan.core.shell.ReconnectingShellExecutor
 import io.github.barqallayl.burkan.core.shell.SettingKey
 import io.github.barqallayl.burkan.core.shell.ShellCommands
 import io.github.barqallayl.burkan.core.shell.ShellError
+import io.github.barqallayl.burkan.core.shell.ShellExecutor
 import io.github.barqallayl.burkan.core.shell.Surfaces
 import io.github.barqallayl.burkan.core.shell.fixture
 import io.github.barqallayl.burkan.feature.apply.FakeCapturedSettingsStorage
@@ -20,16 +21,16 @@ import io.github.barqallayl.burkan.feature.apply.model.ApplyError
 import io.github.barqallayl.burkan.feature.apply.model.RestoredSetting
 import io.github.barqallayl.burkan.feature.apply.model.StepKind
 import io.github.barqallayl.burkan.feature.apply.model.StepRecord
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.test.fail
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
-import kotlin.test.fail
-import kotlin.time.Duration.Companion.seconds
 
 class ApplyRunnerTest {
 
@@ -42,8 +43,12 @@ class ApplyRunnerTest {
     private val deviceSettings = FakeDeviceSettings()
     private val kept = FakeCapturedSettingsStorage()
     private val captured = CapturedSettings(kept, deviceSettings, clock)
-    private val runner = ApplyRunner(shell, cooldown, captured)
+    private val runner = runner(shell)
     private val records = mutableListOf<StepRecord>()
+
+    /** What guards a phone whose Vulkan crashes is tried in `ApplyControllerTest`, with the way back it leads to. */
+    private fun runner(shell: ShellExecutor, cooldown: SystemUiCooldown = this.cooldown) =
+        ApplyRunner(shell, cooldown, captured, vulkanProbe = null, crashWatch = null)
 
     private val restoreLines = listOf(
         "settings put system accelerometer_rotation '1'",
@@ -64,7 +69,7 @@ class ApplyRunnerTest {
             }
             val records = mutableListOf<StepRecord>()
 
-            ApplyRunner(shell, cooldown, captured).run(plan) { records += it }
+            runner(shell).run(plan) { records += it }
 
             // Nothing after the restore: System UI is not restarted after a failure. The keyboard's restart reads
             // the default keyboard first.
@@ -207,7 +212,7 @@ class ApplyRunnerTest {
                 }
                 val records = mutableListOf<StepRecord>()
 
-                ApplyRunner(reconnecting, SystemUiCooldown(FakeSystemUiRestarts(), clock), captured).run(plan) {
+                runner(reconnecting, SystemUiCooldown(FakeSystemUiRestarts(), clock)).run(plan) {
                     records += it
                 }
 

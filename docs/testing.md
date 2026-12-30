@@ -1,11 +1,12 @@
 # Testing on a phone
 
 Unit tests and screenshot tests run on any machine (see `CONTRIBUTING.md`). What follows cannot: it needs a real
-Galaxy S23, and an emulator does not stand in for it. A ticked item was observed on an S23 (SM-S911B), unless it says
-otherwise; the results are recorded in [`device-notes.md`](device-notes.md). A tick marked "(reported in #…)" was
-reported by a contributor in that pull request instead, and has not been observed by the maintainer. An open item has
-not been checked yet. The last full pass was on One UI 8.5, with a debug build and the USB cable plugged in. The 1.0.0
-release build was then tried on an S23 (SM-S911) and an S23 Ultra (SM-S918).
+Galaxy S23, and an emulator does not stand in for it, but for the few items under "Seen on an emulator, which is
+enough". A ticked item was observed on an S23 (SM-S911B), unless it says otherwise; the results are recorded in
+[`device-notes.md`](device-notes.md). A tick marked "(reported in #…)" was reported by a contributor in that pull
+request instead, and has not been observed by the maintainer. An open item has not been checked yet. The last full
+pass was on One UI 8.5, with a debug build and the USB cable plugged in. The 1.0.0 release build was then tried on an
+S23 (SM-S911) and an S23 Ultra (SM-S918).
 
 When you check one, tick it here and record what you saw in the device notes.
 
@@ -26,6 +27,10 @@ In this order they take one sitting of about half an hour, with two or three res
       "Applied", a notification says the same, and wireless debugging is off. The Log has a run "After restart" and
       then one "System UI at lock" with that step alone, and says under both how the phone was reached. Record that in
       the device notes, section 9. (Seen on the Android 14 and 17 emulators, 30 Dec 2026.)
+- [ ] **The guard against a broken Vulkan stays out of the way.** In the Log, the step "Set new apps to Vulkan" of that
+      run took about a second, and nothing says that a test drawing crashed. Over adb, `dumpsys activity exit-info
+      com.android.systemui` lists ends with a `reason=`: without that, one of the guard's three parts sees nothing on
+      this phone. (Both so on the emulators, 30 Dec 2026.)
 - [ ] **A restart with Wi-Fi off and mobile data on.** Nothing fails, and Vulkan is applied within seconds of Wi-Fi
       coming on. Look first at `settings get global adb_wifi_enabled` with wireless debugging switched on by hand and
       Wi-Fi off: 1 means this phone keeps the switch on with nothing behind it, as Android 17 can (device notes,
@@ -76,6 +81,18 @@ With the minified release build, signed with a test key, on an Android 14 emulat
 - [x] After a restart, a lock and unlock within two seconds leaves System UI alone, still to be restarted at the next
       lock.
 - [x] A crash with the app in front shows the crash screen, in One UI too, and Open Burkan again opens it.
+- [x] On a phone whose Vulkan crashes, a restart leaves the launcher and System UI running on OpenGL, a notification
+      says that drawing with Vulkan crashes, and Apply after restart is off on Home. The next restart applies nothing.
+      Apply now by hand ends the same way, and the phone is not locked. (Debug build, with the emulator drawing in
+      software.)
+- [x] When Android's core restarts right after that, the notification comes back. (Debug build.)
+- [x] On the same phone, Apply now with Vulkan set already, and Apply now cancelled during the trial, both end on
+      OpenGL with the launcher and System UI untouched, and the tile reads "Not applied". (Debug build.)
+- [x] When Android's core restarts in the middle of a run for the second time, the notification asks for a restart of
+      the phone. (Debug build, with the first run's mark written by hand.)
+- [x] With Vulkan working, a run that lost its connection three days before a restart does not count against Apply after
+      restart: Vulkan is applied, and at the lock System UI follows without a second trial. (Debug build, with the
+      mark written by hand.)
 
 ## Setup and connection
 
@@ -439,8 +456,8 @@ checks.
       run lasted under three seconds and wireless debugging was off again after. (S23, 12 Oct 2026, with Vulkan
       already active and another app on the screen, which was not disturbed.)
 - [ ] The same from Tasker or another automation app on the phone itself.
-- [ ] `RUN_FINISHED` reaching a listener, with its four extras. (The run above should have sent one; nothing was
-      listening, and a broadcast nobody receives leaves no trace to check.)
+- [ ] `RUN_FINISHED` reaching a listener, with its five extras, `waits_for_lock` among them. (The run above should
+      have sent one; nothing was listening, and a broadcast nobody receives leaves no trace to check.)
 - [ ] The log after a run on the phone: each step with its time, the line for connecting, the surfaces before
       and after, and the open apps left behind; a run that was "Already applied" opens to show what it found;
       runs logged before the update still show. And the shared file carrying the same. (Previews and tests only.

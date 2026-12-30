@@ -77,6 +77,7 @@ class RunLogStorageTest {
                     duration = 3.seconds,
                     detail = "exit 1: Error: Activity not started",
                 ),
+                LoggedStep(StepKind.GoBack, AppErrorType.NotBackOnOpenGl, duration = 9.seconds),
             ),
             before = RendererStatus(Renderer.OpenGL, Renderer.OpenGL, Renderer.Unknown, Renderer.OpenGL),
             after = RendererStatus(Renderer.Vulkan, Renderer.OpenGL, Renderer.Unknown, Renderer.OpenGL),

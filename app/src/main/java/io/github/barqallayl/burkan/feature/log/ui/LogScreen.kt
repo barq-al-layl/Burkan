@@ -609,6 +609,28 @@ private fun LogExpandedPreview() {
     LogContent(state, ZoneOffset.UTC, onToggle = {}, onShare = {}, onBack = {})
 }
 
+/** Vulkan crashed the launcher after System UI had come up well on it, so the run went back but for System UI. */
+@PreviewWrapper(BurkanPreviewWrapper::class)
+@BurkanPreview
+@Composable
+private fun LogWentBackPreview() {
+    val run = sampleRuns.first().copy(
+        kind = ApplyKind.Light,
+        duration = 24.seconds,
+        steps = listOf(
+            LoggedStep(StepKind.SetRenderer, duration = 1.seconds),
+            LoggedStep(StepKind.RestartLauncher, duration = 3.seconds),
+            LoggedStep(StepKind.RestartSystemUi, duration = 6.seconds),
+            LoggedStep(StepKind.GoBack, AppErrorType.SystemUiLeftOnVulkan, duration = 5.seconds),
+        ),
+        error = AppErrorType.CrashesOnVulkan,
+        after = RendererStatus(Renderer.OpenGL, Renderer.Vulkan, Renderer.OpenGL, Renderer.OpenGL),
+        behind = null,
+    )
+    val state = LogState(listOf(run) + sampleRuns.drop(2), expanded = setOf(run.startedAt))
+    LogContent(state, ZoneOffset.UTC, onToggle = {}, onShare = {}, onBack = {})
+}
+
 @Preview(showBackground = true, widthDp = 320, heightDp = 900)
 @Composable
 private fun LogChangesLargeTextPreview() {

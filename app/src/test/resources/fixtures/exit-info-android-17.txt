@@ -1,0 +1,26 @@
+ACTIVITY MANAGER PROCESS EXIT INFO (dumpsys activity exit-info)
+Last Timestamp of Persistence Into Persistent Storage: 1970-01-01 02:00:00.000
+  package: com.android.systemui
+    Historical Process Exit for uid=10202
+        ApplicationExitInfo #0:
+          timestamp=2026-12-30 18:37:27.231 pid=1124 realUid=10202 packageUid=10202 definingUid=10202 user=0 startSeq=1
+          process=com.android.systemui reason=2 (SIGNALED) subreason=0 (UNKNOWN) status=6
+          importance=100 pss=0.00 rss=0.00 state=empty trace=null
+          description=null
+          anrInfo=null
+ACTIVITY MANAGER PROCESS EXIT INFO (dumpsys activity exit-info)
+Last Timestamp of Persistence Into Persistent Storage: 1970-01-01 02:00:00.000
+  package: com.google.android.apps.nexuslauncher
+    Historical Process Exit for uid=10191
+        ApplicationExitInfo #0:
+          timestamp=2026-12-30 18:37:30.788 pid=3939 realUid=10191 packageUid=10191 definingUid=10191 user=0 startSeq=71
+          process=com.google.android.apps.nexuslauncher reason=4 (APP CRASH(EXCEPTION)) subreason=0 (UNKNOWN) status=0
+          importance=100 pss=0.00 rss=0.00 state=empty trace=null
+          description=crash
+          anrInfo=null
+        ApplicationExitInfo #1:
+          timestamp=2026-12-30 18:37:25.156 pid=1409 realUid=10191 packageUid=10191 definingUid=10191 user=0 startSeq=11
+          process=com.google.android.apps.nexuslauncher reason=5 (APP CRASH(NATIVE)) subreason=0 (UNKNOWN) status=6
+          importance=100 pss=0.00 rss=0.00 state=empty trace=null
+          description=crash
+          anrInfo=null

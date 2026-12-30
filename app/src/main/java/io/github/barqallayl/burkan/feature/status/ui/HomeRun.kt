@@ -63,6 +63,7 @@ import com.composables.icons.materialsymbols.outlined.Settings
 import com.composables.icons.materialsymbols.outlined.Warning
 import io.github.barqallayl.burkan.R
 import io.github.barqallayl.burkan.designsystem.AppStyle
+import io.github.barqallayl.burkan.designsystem.BurkanIcons
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 import io.github.barqallayl.burkan.designsystem.burkanMotion
 import io.github.barqallayl.burkan.designsystem.burkanStatusColors
@@ -445,6 +446,7 @@ private val RunPhase.icon: ImageVector
             StepKind.RestartSystemUi -> MaterialSymbols.Outlined.Layers
             StepKind.RestartLauncher -> MaterialSymbols.Outlined.Home
             StepKind.RestartKeyboard -> MaterialSymbols.Outlined.Keyboard
+            StepKind.GoBack -> BurkanIcons.Undo
             is StepKind.RestoreSetting -> MaterialSymbols.Outlined.Settings
             StepKind.SetRenderer, StepKind.ClearRenderer, is StepKind.StopApps, is StepKind.RelaunchApps ->
                 MaterialSymbols.Outlined.Apps

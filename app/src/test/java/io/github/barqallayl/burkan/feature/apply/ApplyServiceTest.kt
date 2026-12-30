@@ -73,6 +73,8 @@ class ApplyServiceTest {
         FixtureDevice.Self,
         FakeRunAnnouncer(),
         FakeShizukuClient(),
+        FakeUnfinishedRuns(),
+        FakeVulkanProbe(),
     )
     private val autoApply = AutoApply(
         settings,
@@ -84,6 +86,9 @@ class ApplyServiceTest {
         FakeRunAlerts(),
         lockEvents,
         FakeBootCount(),
+        FakeUnfinishedRuns(),
+        log,
+        FixedClock,
     )
 
     private fun intent() = Intent(application, ApplyService::class.java)
@@ -145,6 +150,16 @@ class ApplyServiceTest {
         val retry = failed.actions.single()
         assertEquals(application.getString(R.string.apply_retry_action), retry.title.toString())
         assertEquals(ApplyService.ACTION_AUTOMATIC, shadowOf(retry.actionIntent).savedIntent.action)
+    }
+
+    @Test
+    fun `a run that Vulkan's crashes ended is not offered again from its notification`() {
+        notifications.showFailure(ApplyError.CrashesOnVulkan)
+        val shown = shadowOf(application.getSystemService(NotificationManager::class.java))
+            .getNotification(ApplyNotifications.FAILURE_ID)
+
+        assertEquals(application.getString(R.string.error_crashes_on_vulkan), shown.extras.getString(EXTRA_TEXT))
+        assertTrue(shown.actions.isNullOrEmpty())
     }
 
     @Test

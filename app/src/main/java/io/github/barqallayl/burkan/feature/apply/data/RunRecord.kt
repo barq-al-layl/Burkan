@@ -1,9 +1,13 @@
 package io.github.barqallayl.burkan.feature.apply.data
 
 import io.github.barqallayl.burkan.core.model.AppError
+import io.github.barqallayl.burkan.core.model.Renderer
 import io.github.barqallayl.burkan.core.model.RendererStatus
+import io.github.barqallayl.burkan.core.model.UnexpectedError
 import io.github.barqallayl.burkan.core.model.type
 import io.github.barqallayl.burkan.core.shell.PackageName
+import io.github.barqallayl.burkan.core.shell.Surfaces
+import io.github.barqallayl.burkan.feature.apply.model.ApplyError
 import io.github.barqallayl.burkan.feature.apply.model.ApplyKind
 import io.github.barqallayl.burkan.feature.apply.model.RunTrigger
 import io.github.barqallayl.burkan.feature.apply.model.StepKind
@@ -24,7 +28,7 @@ import kotlin.time.TimeSource
  *
  * How long things took is measured against a clock that only runs forwards, not the phone's.
  */
-internal class RunRecord(val kind: ApplyKind, val trigger: RunTrigger, private val startedAt: Instant) {
+internal class RunRecord(val kind: ApplyKind, val trigger: RunTrigger, val startedAt: Instant) {
 
     private val began = TimeSource.Monotonic.markNow()
     private var stepBegan = began
@@ -43,8 +47,10 @@ internal class RunRecord(val kind: ApplyKind, val trigger: RunTrigger, private v
     var before: RendererStatus? = null
 
     /** What it ran on at the end, when that was read, and the open apps found still on the other renderer. */
-    var after: RendererStatus? = null
+    var surfaces: Surfaces? = null
     var behind: Set<PackageName>? = null
+
+    val after: RendererStatus? get() = surfaces?.status
 
     /** The phone was on the target already, and nothing was done. */
     var alreadyApplied = false
@@ -52,6 +58,27 @@ internal class RunRecord(val kind: ApplyKind, val trigger: RunTrigger, private v
     /** System UI was never in the plan, as after a restart, or was due and left alone because the phone was in use. */
     var systemUiDeferred = false
     var systemUiLeft = false
+
+    /**
+     * The phone answered to the last, or the run was stopped or fell over by the app's own doing. One that stopped
+     * answering may have done so because its System UI keeps crashing, and its owner then restarts it.
+     */
+    val cameThrough: Boolean
+        get() = after != null || alreadyApplied || result == RunResult.Cancelled || error == UnexpectedError
+
+    /** A step was stopped by crashes, of parts of the phone or of the trial before them. */
+    val metCrashes: Boolean get() = steps.any { (step, _) -> step.failure is ApplyError.VulkanTrouble }
+
+    /** [now], something this run restarted for Vulkan is not up on it. Of a run that failed, that says nothing. */
+    fun isMissing(now: RendererStatus): Boolean = !hasFailedStep && (
+        StepKind.RestartLauncher in planned && now.launcher != Renderer.Vulkan ||
+            StepKind.RestartSystemUi in planned && !systemUiLeft && now.systemUi != Renderer.Vulkan
+        )
+
+    private val hasFailedStep: Boolean get() = stepError != null
+
+    private val stepError: AppError?
+        get() = steps.firstNotNullOfOrNull { (step, _) -> step.failure }
 
     private var result = RunResult.Cancelled
     private var error: AppError? = null
@@ -66,6 +93,12 @@ internal class RunRecord(val kind: ApplyKind, val trigger: RunTrigger, private v
         preparing = began.elapsedNow()
     }
 
+    /** Parts of the phone keep crashing: one more step, which nobody planned. */
+    fun goingBack() {
+        planned = planned + StepKind.GoBack
+        stepStarted()
+    }
+
     fun stepStarted() {
         stepBegan = TimeSource.Monotonic.markNow()
     }
@@ -76,7 +109,6 @@ internal class RunRecord(val kind: ApplyKind, val trigger: RunTrigger, private v
 
     /** The run went through to its end, which was [error] when it could not connect, read or plan. */
     fun ended(error: AppError?): RunOutcome {
-        val stepError = steps.firstNotNullOfOrNull { (step, _) -> step.failure }
         this.error = error
         result = when {
             alreadyApplied -> RunResult.AlreadyApplied
@@ -86,7 +118,9 @@ internal class RunRecord(val kind: ApplyKind, val trigger: RunTrigger, private v
         leftForLock = (systemUiDeferred || systemUiLeft) && result != RunResult.Failed
         return RunOutcome(
             result,
-            error ?: stepError,
+            // That the phone is still in trouble is the news then, not how it got there.
+            steps.firstNotNullOfOrNull { (step, _) -> step.failure.takeIf { step.kind == StepKind.GoBack } }
+                ?: error ?: stepError,
             after,
             leftForLock,
             behind,

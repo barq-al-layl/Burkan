@@ -121,9 +121,12 @@ class ApplyNotifications(private val application: Application) : RunAlerts {
             .setContentTitle(application.getString(R.string.apply_failed_title))
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            // The message says what went wrong; trying again is this button's, as it is the screen's.
-            .addAction(0, application.getString(R.string.apply_retry_action), applyAgain())
             .setAutoCancel(true)
+        // The message says what went wrong; trying again is this button's, as it is the screen's. Not where trying
+        // again is what would crash the phone: that is left to Apply now, in the app.
+        if (error !is ApplyError.VulkanTrouble) {
+            builder.addAction(0, application.getString(R.string.apply_retry_action), applyAgain())
+        }
         // A setting left as the run had it is looked at where it is set.
         (error as? ApplyError.SettingNotRestored)?.setting?.settingsPage?.let { page ->
             val open = PendingIntent.getActivity(application, 0, Intent(page), PendingIntent.FLAG_IMMUTABLE)

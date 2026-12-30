@@ -49,6 +49,8 @@ class ApplyTileServiceTest {
         FixtureDevice.Self,
         FakeRunAnnouncer(),
         FakeShizukuClient(),
+        FakeUnfinishedRuns(),
+        FakeVulkanProbe(),
     )
     private val trigger = ExternalTrigger(deviceState, launcher, FakeRunAlerts(), settings, log, FixedClock)
     private val service =

@@ -1,15 +1,18 @@
 package io.github.barqallayl.burkan.feature.apply.data
 
+import io.github.barqallayl.burkan.core.model.AppErrorType
 import io.github.barqallayl.burkan.feature.apply.model.ApplyKind
 import io.github.barqallayl.burkan.feature.apply.model.RunTrigger
+import io.github.barqallayl.burkan.feature.apply.model.StepKind
+import io.github.barqallayl.burkan.feature.log.model.LoggedStep
 import io.github.barqallayl.burkan.feature.log.model.RunLogEntry
 import io.github.barqallayl.burkan.feature.log.model.RunResult
-import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import org.junit.Test
 
 class TileStatusTest {
 
@@ -69,6 +72,22 @@ class TileStatusTest {
                 run(ApplyKind.Light, RunResult.Succeeded),
             ),
         )
+    }
+
+    @Test
+    fun `a run that Vulkan's crashes took back to OpenGL is the last word too, though it failed`() {
+        val applied = run(ApplyKind.Light, RunResult.Succeeded)
+        val takenBack = run(ApplyKind.Light, RunResult.Failed, at = bootedAt + 20.minutes).copy(
+            trigger = RunTrigger.AtLock,
+            steps = listOf(
+                LoggedStep(StepKind.RestartSystemUi, AppErrorType.CrashesOnVulkan),
+                LoggedStep(StepKind.GoBack),
+            ),
+        )
+        val again = run(ApplyKind.Light, RunResult.Succeeded, at = bootedAt + 30.minutes)
+
+        assertEquals(TileStatus.Inactive, status(takenBack, applied))
+        assertEquals(TileStatus.Active, status(again, takenBack, applied))
     }
 
     @Test

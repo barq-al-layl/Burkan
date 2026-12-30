@@ -20,6 +20,8 @@ import io.github.barqallayl.burkan.feature.apply.FakeLockEvents
 import io.github.barqallayl.burkan.feature.apply.FakeRecentApps
 import io.github.barqallayl.burkan.feature.apply.FakeRunAnnouncer
 import io.github.barqallayl.burkan.feature.apply.FakeSystemUiRestarts
+import io.github.barqallayl.burkan.feature.apply.FakeUnfinishedRuns
+import io.github.barqallayl.burkan.feature.apply.FakeVulkanProbe
 import io.github.barqallayl.burkan.feature.apply.data.FixtureDevice.replyLikeFixtureDevice
 import io.github.barqallayl.burkan.feature.apply.model.ApplyError
 import io.github.barqallayl.burkan.feature.apply.model.ApplyKind
@@ -34,23 +36,27 @@ import io.github.barqallayl.burkan.feature.connection.model.ConnectionRoute
 import io.github.barqallayl.burkan.feature.log.data.FakeRunLogStorage
 import io.github.barqallayl.burkan.feature.log.model.LoggedStep
 import io.github.barqallayl.burkan.feature.log.model.RunResult
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
-import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Test
 
 class ApplyControllerTest {
 
@@ -74,6 +80,8 @@ class ApplyControllerTest {
     private val kept = FakeCapturedSettingsStorage()
     private val announcer = FakeRunAnnouncer()
     private val shizuku = FakeShizukuClient()
+    private val unfinishedRuns = FakeUnfinishedRuns()
+    private val probe = FakeVulkanProbe()
     private val controller = ApplyController(
         access,
         log,
@@ -86,6 +94,8 @@ class ApplyControllerTest {
         FixtureDevice.Self,
         announcer,
         shizuku,
+        unfinishedRuns,
+        probe,
     )
 
     @Test
@@ -248,10 +258,13 @@ class ApplyControllerTest {
             listOf(
                 "getprop debug.hwui.renderer",
                 "dumpsys gfxinfo com.android.systemui",
+                // Which crashes there were before, to know the run's own.
+                "dumpsys activity exit-info com.android.systemui; true",
                 "setprop debug.hwui.renderer skiavk",
+                "dumpsys activity exit-info com.android.systemui; true",
                 "am crash \"\$(pidof -s com.android.systemui || echo com.android.systemui)\"",
             ),
-            shell.lines.take(4),
+            shell.lines.take(6),
         )
         val entry = log.runs.value.single()
         assertEquals(RunTrigger.AtLock, entry.trigger)
@@ -522,9 +535,11 @@ class ApplyControllerTest {
             listOf(
                 "getprop debug.hwui.renderer",
                 "dumpsys gfxinfo com.android.systemui",
+                // Which crashes there were before, to know the run's own.
+                "dumpsys activity exit-info com.android.systemui; true",
                 "am crash \"\$(pidof -s com.android.systemui || echo com.android.systemui)\"",
             ),
-            shell.lines.take(3),
+            shell.lines.take(4),
         )
         assertEquals(listOf(StepKind.RestartSystemUi), log.runs.value.single().steps.map { it.kind })
     }
@@ -776,5 +791,340 @@ class ApplyControllerTest {
         assertEquals(RunResult.AlreadyApplied, entry.result)
         assertEquals(RendererStatus(Renderer.Vulkan, Renderer.Vulkan, Renderer.Vulkan, Renderer.Vulkan), entry.before)
         assertEquals(entry.before, entry.after)
+    }
+
+    private val parts = listOf(ShellCommands.SystemUi, FixtureDevice.Launcher, FixtureDevice.Keyboard)
+
+    /** System UI answers on OpenGL each time, where [shell] has it on Vulkan from the second time on. */
+    private fun systemUiIsNotRestarted() =
+        shell.reply(ShellCommands.gfxInfo(ShellCommands.SystemUi), stdout = fixture("gfxinfo-opengl.txt"))
+
+    /** The launcher's crashes each time the phone is asked, the first before the run's first step. */
+    private fun launcherCrashes(vararg counts: Int) = counts.forEach {
+        shell.thenReply(ShellCommands.exitInfo(parts), stdout = exitInfo(FixtureDevice.Launcher to it))
+    }
+
+    @Test
+    fun `where a trial of Vulkan crashes, no part of the phone is restarted on it`() = runTest {
+        systemUiIsNotRestarted()
+        probe.breaks = true
+        shell.beforeEach = { command ->
+            // Tried with Vulkan set, or it would say nothing.
+            if (command.line == ShellCommands.setVulkanRenderer().line) assertEquals(0, probe.trials)
+        }
+
+        val outcome = assertNotNull(controller.run(ApplyKind.Light, RunTrigger.Boot))
+
+        assertEquals(RunResult.Failed to ApplyError.TrialCrashed, outcome.result to outcome.error)
+        assertEquals(1, probe.trials)
+        assertEquals(
+            listOf(LoggedStep(StepKind.SetRenderer, AppErrorType.TrialCrashed), LoggedStep(StepKind.GoBack)),
+            log.runs.value.single().steps.map { it.copy(duration = null) },
+        )
+        assertEquals(
+            listOf(ShellCommands.setVulkanRenderer().line, ShellCommands.clearRenderer().line),
+            shell.lines.filter { it.startsWith("setprop") },
+        )
+        assertFalse(shell.lines.any { it.startsWith("am crash") || it.startsWith("am force-stop") })
+        assertFalse(unfinishedRuns.unfinished)
+    }
+
+    @Test
+    fun `Vulkan is tried once by every run that moves a part of the phone to it, and by no other`() = runTest {
+        controller.run(ApplyKind.Light, RunTrigger.Manual)
+        assertEquals(1, probe.trials)
+
+        // Set already, by a run that was cancelled for one: that is no word on whether it works.
+        shell.reply(ShellCommands.getRenderer(), stdout = "skiavk\n")
+        controller.run(ApplyKind.Light, RunTrigger.Manual)
+        assertEquals(2, probe.trials)
+
+        controller.run(ApplyKind.Revert, RunTrigger.Manual)
+        controller.run(ApplyKind.OpenApps, RunTrigger.Manual)
+        assertEquals(2, probe.trials)
+    }
+
+    @Test
+    fun `with Vulkan set already, a trial that crashes still comes before anything is restarted`() = runTest {
+        systemUiIsNotRestarted()
+        probe.breaks = true
+        shell.reply(ShellCommands.getRenderer(), stdout = "skiavk\n")
+
+        val outcome = assertNotNull(controller.run(ApplyKind.Light, RunTrigger.Manual))
+
+        assertEquals(ApplyError.TrialCrashed, outcome.error)
+        assertEquals(
+            listOf(LoggedStep(StepKind.RestartLauncher, AppErrorType.TrialCrashed), LoggedStep(StepKind.GoBack)),
+            log.runs.value.single().steps.map { it.copy(duration = null) },
+        )
+        assertTrue(ShellCommands.clearRenderer().line in shell.lines)
+        assertFalse(shell.lines.any { it.startsWith("am crash") || it.startsWith("am force-stop") })
+    }
+
+    @Test
+    fun `at the lock too, System UI is not restarted on a Vulkan that a trial crashes on`() = runTest {
+        systemUiIsNotRestarted()
+        probe.breaks = true
+        lockEvents.locked = true
+        shell.reply(ShellCommands.getRenderer(), stdout = "skiavk\n")
+
+        val outcome = assertNotNull(controller.run(ApplyKind.Light, RunTrigger.AtLock))
+
+        assertEquals(ApplyError.TrialCrashed, outcome.error)
+        assertFalse(ShellCommands.crash(ShellCommands.SystemUi).line in shell.lines)
+        assertTrue(ShellCommands.clearRenderer().line in shell.lines)
+    }
+
+    @Test
+    fun `cancelled during the trial, a run hears it out and goes back where it crashed`() = runTest {
+        probe.breaks = true
+        val run = launch { controller.run(ApplyKind.Light, RunTrigger.Manual) }
+        probe.whileTrying = { run.cancel() }
+
+        run.join()
+
+        assertTrue(ShellCommands.clearRenderer().line in shell.lines)
+        val entry = log.runs.value.single()
+        assertEquals(RunResult.Failed, entry.result, "what the user has to know is that Vulkan crashes")
+        assertEquals(listOf(StepKind.SetRenderer, StepKind.GoBack), entry.steps.map { it.kind })
+    }
+
+    @Test
+    fun `cancelled during a trial that works, a run is cancelled and leaves the phone as any cancelled run does`() =
+        runTest {
+            val run = launch { controller.run(ApplyKind.Light, RunTrigger.Manual) }
+            probe.whileTrying = { run.cancel() }
+
+            run.join()
+
+            assertEquals(RunResult.Cancelled, log.runs.value.single().result)
+            assertFalse(ShellCommands.clearRenderer().line in shell.lines)
+            assertFalse(ShellCommands.restartLauncher(FixtureDevice.Launcher).line in shell.lines)
+            assertFalse(unfinishedRuns.unfinished)
+        }
+
+    @Test
+    fun `a run cancelled because the phone is crashing goes back all the same`() = runTest {
+        systemUiIsNotRestarted()
+        // Before the run and after the property was set. The launcher crashes as it is restarted, and the user cancels.
+        launcherCrashes(0, 0, 2)
+        val run = launch { controller.run(ApplyKind.Light, RunTrigger.Manual) }
+        val restart = ShellCommands.restartLauncher(FixtureDevice.Launcher).line
+        shell.beforeEach = { command ->
+            if (command.line == restart && ShellCommands.clearRenderer().line !in shell.lines) {
+                run.cancel()
+                currentCoroutineContext().ensureActive()
+            }
+        }
+
+        run.join()
+
+        val entry = log.runs.value.single()
+        assertEquals(RunResult.Failed, entry.result)
+        assertEquals(
+            listOf(
+                LoggedStep(StepKind.SetRenderer),
+                LoggedStep(StepKind.RestartLauncher, AppErrorType.CrashesOnVulkan),
+                LoggedStep(StepKind.GoBack),
+            ),
+            entry.steps.map { it.copy(duration = null) },
+        )
+    }
+
+    @Test
+    fun `cancelled during the check at the end, a run still goes back when the phone is crashing`() = runTest {
+        // Before the run, after each of its two steps, and at the end.
+        launcherCrashes(0, 0, 0, 2)
+        shell.reply(ShellCommands.gfxInfo(FixtureDevice.Keyboard), stdout = "No process found")
+        val run = launch { controller.run(ApplyKind.Light, RunTrigger.Boot) }
+        shell.beforeEach = { command ->
+            val restarted = ShellCommands.restartLauncher(FixtureDevice.Launcher).line in shell.lines
+            if (restarted && command.line == ShellCommands.getRenderer().line) {
+                run.cancel()
+                currentCoroutineContext().ensureActive()
+            }
+        }
+
+        run.join()
+
+        assertTrue(ShellCommands.clearRenderer().line in shell.lines)
+        assertEquals(AppErrorType.CrashesOnVulkan, log.runs.value.single().error)
+    }
+
+    @Test
+    fun `crashes are what the run ends in, also when a step had failed for another reason`() = runTest {
+        launcherCrashes(0, 0, 2)
+        shell.reply(ShellCommands.restartLauncher(FixtureDevice.Launcher), stderr = "Error", exitCode = 1)
+
+        val outcome = assertNotNull(controller.run(ApplyKind.Light, RunTrigger.Boot))
+
+        assertIs<ApplyError.VulkanTrouble>(outcome.error)
+        assertTrue(ShellCommands.clearRenderer().line in shell.lines)
+        assertEquals(AppErrorType.CrashesOnVulkan, log.runs.value.single().error)
+    }
+
+    @Test
+    fun `a launcher that keeps crashing on Vulkan stops the run and is taken back to OpenGL`() = runTest {
+        systemUiIsNotRestarted()
+        // Before the run, after the property was set, and after the launcher was restarted.
+        launcherCrashes(0, 0, 2)
+        shell.thenReply(ShellCommands.getRenderer(), stdout = "skiavk\n")
+        shell.reply(ShellCommands.gfxInfo(FixtureDevice.Launcher), stdout = "No process found")
+
+        val outcome = assertNotNull(controller.run(ApplyKind.Light, RunTrigger.Boot))
+
+        assertEquals(RunResult.Failed, outcome.result)
+        assertEquals(ApplyError.CrashesOnVulkan, outcome.error)
+        assertFalse(outcome.systemUiDeferred, "nothing is left for the lock")
+        assertEquals(
+            listOf(
+                LoggedStep(StepKind.SetRenderer),
+                LoggedStep(StepKind.RestartLauncher, AppErrorType.CrashesOnVulkan),
+                LoggedStep(StepKind.GoBack),
+            ),
+            log.runs.value.single().steps.map { it.copy(duration = null) },
+        )
+        assertFalse(shell.lines.any { it == ShellCommands.crash(ShellCommands.SystemUi).line })
+    }
+
+    @Test
+    fun `the way back is these commands, in this order`() = runTest {
+        systemUiIsNotRestarted()
+        launcherCrashes(0, 0, 2)
+        shell.reply(ShellCommands.gfxInfo(FixtureDevice.Launcher), stdout = "No process found")
+        val status = listOf(
+            ShellCommands.getRenderer(),
+            ShellCommands.resolveHomeActivity(),
+            ShellCommands.getSetting(SettingKey.DefaultInputMethod),
+            ShellCommands.gfxInfo(ShellCommands.SystemUi),
+            ShellCommands.gfxInfo(FixtureDevice.Launcher),
+            ShellCommands.gfxInfo(FixtureDevice.Keyboard),
+        )
+
+        controller.run(ApplyKind.Light, RunTrigger.Boot)
+
+        // OpenGL is set first of all, and only then is the launcher started on it. Then Home is told how things stand.
+        val expected = listOf(ShellCommands.clearRenderer()) + status + ShellCommands.exitInfo(parts) +
+            ShellCommands.restartLauncher(FixtureDevice.Launcher) + status + ShellCommands.gfxInfoAll()
+        assertEquals(
+            expected.map { it.line },
+            shell.lines.dropWhile { it != ShellCommands.clearRenderer().line }.take(expected.size),
+        )
+    }
+
+    @Test
+    fun `System UI that came up well on Vulkan is left there by the way back, which says so`() = runTest {
+        // Before the run, after each of its four steps, and at the end, when the launcher has begun to crash.
+        launcherCrashes(0, 0, 0, 0, 0, 2)
+
+        val outcome = assertNotNull(controller.run(ApplyKind.Light, RunTrigger.Manual))
+
+        assertEquals(Renderer.Vulkan, outcome.status?.systemUi)
+        assertEquals(ApplyError.SystemUiLeftOnVulkan, outcome.error)
+        val last = log.runs.value.single().steps.last()
+        assertEquals(StepKind.GoBack to AppErrorType.SystemUiLeftOnVulkan, last.kind to last.error)
+        assertEquals(1, shell.lines.count { it == ShellCommands.crash(ShellCommands.SystemUi).line })
+    }
+
+    @Test
+    fun `crashes that begin only after the last step are found by the check at the end`() = runTest {
+        systemUiIsNotRestarted()
+        // Before the run, after each of its three steps, and at the end.
+        launcherCrashes(0, 0, 0, 0, 2)
+
+        val outcome = assertNotNull(controller.run(ApplyKind.Light, RunTrigger.Boot))
+
+        assertEquals(ApplyError.CrashesOnVulkan, outcome.error)
+        val entry = log.runs.value.single()
+        assertEquals(AppErrorType.CrashesOnVulkan, entry.error)
+        assertEquals(StepKind.GoBack, entry.steps.last().kind)
+        assertTrue(entry.steps.all { it.error == null })
+    }
+
+    @Test
+    fun `System UI that keeps crashing is not waited for to the end, and comes back on OpenGL`() = runTest {
+        val crashed = ShellCommands.exitInfo(parts)
+        // Before the run, after each of its three steps, and while System UI should be coming up.
+        repeat(4) { shell.thenReply(crashed, stdout = exitInfo(ShellCommands.SystemUi to 0)) }
+        shell.thenReply(crashed, stdout = exitInfo(ShellCommands.SystemUi to 2))
+        val systemUi = ShellCommands.gfxInfo(ShellCommands.SystemUi)
+        shell.reply(systemUi, stdout = fixture("gfxinfo-opengl.txt"))
+        shell.beforeEach = { command ->
+            if (command.line == ShellCommands.crash(ShellCommands.SystemUi).line) shell.reply(systemUi, stdout = "")
+            if (command.line == ShellCommands.clearRenderer().line) {
+                shell.reply(systemUi, stdout = fixture("gfxinfo-opengl.txt"))
+            }
+        }
+
+        val outcome = assertNotNull(controller.run(ApplyKind.Light, RunTrigger.Manual))
+
+        assertEquals(ApplyError.CrashesOnVulkan, outcome.error)
+        val steps = log.runs.value.single().steps
+        assertEquals(StepKind.RestartSystemUi to AppErrorType.CrashesOnVulkan, steps[3].kind to steps[3].error)
+        assertEquals(StepKind.GoBack to null, steps[4].kind to steps[4].error)
+        assertEquals(1, shell.lines.count { it == ShellCommands.crash(ShellCommands.SystemUi).line })
+    }
+
+    @Test
+    fun `a phone that cannot be taken back is said to be still in trouble`() = runTest {
+        launcherCrashes(0, 0, 2)
+        shell.fail(ShellCommands.clearRenderer(), ShellError.ConnectionLost)
+
+        val outcome = assertNotNull(controller.run(ApplyKind.Light, RunTrigger.Boot))
+
+        assertEquals(ApplyError.NotBackOnOpenGl, outcome.error)
+        assertEquals(
+            AppErrorType.NotBackOnOpenGl,
+            log.runs.value.single().steps.single { it.kind == StepKind.GoBack }.error,
+        )
+    }
+
+    @Test
+    fun `cancelled while it goes back, a run finishes that first`() = runTest {
+        launcherCrashes(0, 0, 2)
+        shell.reply(ShellCommands.gfxInfo(FixtureDevice.Launcher), stdout = "No process found")
+        val run = launch { controller.run(ApplyKind.Light, RunTrigger.Manual) }
+        shell.beforeEach = { command -> if (command.line == ShellCommands.clearRenderer().line) run.cancel() }
+
+        run.join()
+
+        val restart = ShellCommands.restartLauncher(FixtureDevice.Launcher).line
+        assertEquals(2, shell.lines.count { it == restart }, "once onto Vulkan, and once back")
+        assertEquals(StepKind.GoBack, log.runs.value.single().steps.last().kind)
+    }
+
+    @Test
+    fun `going back to OpenGL and restarting open apps do not ask about crashes`() = runTest {
+        controller.run(ApplyKind.Revert, RunTrigger.Manual)
+        controller.run(ApplyKind.OpenApps, RunTrigger.Manual)
+
+        assertFalse(shell.lines.any { "exit-info" in it })
+        assertEquals(0, unfinishedRuns.begun)
+    }
+
+    @Test
+    fun `a run to Vulkan is unfinished until it has ended with the phone answering`() = runTest {
+        shell.beforeEach = { command ->
+            if (command.line == ShellCommands.setVulkanRenderer().line) assertTrue(unfinishedRuns.unfinished)
+        }
+        controller.run(ApplyKind.Light, RunTrigger.Manual)
+        assertEquals(1, unfinishedRuns.begun)
+        assertFalse(unfinishedRuns.unfinished)
+    }
+
+    @Test
+    fun `a run that lost the phone part way stays unfinished, also after one that could not connect`() = runTest {
+        shell.beforeEach = { command ->
+            if (command.line == ShellCommands.restartLauncher(FixtureDevice.Launcher).line) {
+                shell.fail(ShellCommands.restartLauncher(FixtureDevice.Launcher), ShellError.ConnectionLost)
+                shell.fail(ShellCommands.getRenderer(), ShellError.ConnectionLost)
+            }
+        }
+        controller.run(ApplyKind.Light, RunTrigger.Boot)
+        assertTrue(unfinishedRuns.unfinished)
+
+        access.failure = ConnectionError.DaemonNotFound
+        controller.run(ApplyKind.Light, RunTrigger.Manual)
+        assertTrue(unfinishedRuns.unfinished)
     }
 }

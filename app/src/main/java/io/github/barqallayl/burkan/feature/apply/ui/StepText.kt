@@ -20,6 +20,7 @@ fun StepKind.label(): StepLabel = when (this) {
     StepKind.RestartLauncher -> StepLabel(R.string.step_restart_launcher)
     is StepKind.RelaunchApps -> StepLabel(R.plurals.step_relaunch_apps, count)
     StepKind.RestartKeyboard -> StepLabel(R.string.step_restart_keyboard)
+    StepKind.GoBack -> StepLabel(R.string.step_go_back)
     is StepKind.RestoreSetting -> StepLabel(
         when (setting) {
             RestoredSetting.AutoRotation -> R.string.step_restore_auto_rotation
@@ -48,6 +49,7 @@ private fun StepKind.progressLabel(): StepLabel = when (this) {
     StepKind.RestartLauncher -> StepLabel(R.string.phase_restart_launcher)
     is StepKind.RelaunchApps -> StepLabel(R.plurals.phase_reopen_apps, count)
     StepKind.RestartKeyboard -> StepLabel(R.string.phase_restart_keyboard)
+    StepKind.GoBack -> StepLabel(R.string.phase_go_back)
     is StepKind.RestoreSetting -> StepLabel(
         when (setting) {
             RestoredSetting.AutoRotation -> R.string.phase_restore_auto_rotation
