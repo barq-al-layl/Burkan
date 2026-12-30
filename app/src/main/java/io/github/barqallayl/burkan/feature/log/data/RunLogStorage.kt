@@ -17,6 +17,7 @@ import io.github.barqallayl.burkan.feature.apply.model.ApplyKind
 import io.github.barqallayl.burkan.feature.apply.model.RestoredSetting
 import io.github.barqallayl.burkan.feature.apply.model.RunTrigger
 import io.github.barqallayl.burkan.feature.apply.model.StepKind
+import io.github.barqallayl.burkan.feature.connection.model.ConnectionRoute
 import io.github.barqallayl.burkan.feature.log.model.LoggedStep
 import io.github.barqallayl.burkan.feature.log.model.RunLogEntry
 import io.github.barqallayl.burkan.feature.log.model.RunResult
@@ -107,6 +108,7 @@ private data class StoredRun(
     val preparingMillis: Long? = null,
     val behind: Int? = null,
     val detail: String? = null,
+    val route: String? = null,
 )
 
 @Serializable
@@ -142,6 +144,7 @@ private fun RunLogEntry.toStored() = StoredRun(
     preparingMillis = preparing?.inWholeMilliseconds,
     behind = behind,
     detail = detail,
+    route = route?.name,
 )
 
 private fun RendererStatus.toStored(): List<String> = listOf(newApps, systemUi, launcher, keyboard).map { it.name }
@@ -176,6 +179,7 @@ private fun StoredRun.toEntry(): RunLogEntry? {
         preparing = preparingMillis?.milliseconds,
         behind = behind,
         detail = detail,
+        route = enumOrNull<ConnectionRoute>(route),
     )
 }
 

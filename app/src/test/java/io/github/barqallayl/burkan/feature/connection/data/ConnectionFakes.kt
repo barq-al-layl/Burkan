@@ -16,6 +16,7 @@ import io.github.barqallayl.burkan.core.shell.ShellStream
 import io.github.barqallayl.burkan.core.shell.exit
 import io.github.barqallayl.burkan.core.shell.packet
 import io.github.barqallayl.burkan.feature.connection.model.ConnectionError
+import io.github.barqallayl.burkan.feature.connection.model.ConnectionRoute
 import io.github.barqallayl.burkan.feature.connection.model.PairingError
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -168,6 +169,7 @@ class FakeShellAccess(private val shell: ShellExecutor) : ShellAccess {
     val settles = mutableListOf<Duration>()
     val patiences = mutableListOf<Duration>()
     val backends = mutableListOf<ShellBackend?>()
+    var route: ConnectionRoute? = ConnectionRoute.Loopback
 
     override suspend fun <T> withShell(
         settle: Duration,
@@ -182,6 +184,8 @@ class FakeShellAccess(private val shell: ShellExecutor) : ShellAccess {
         delay(settle)
         return failure?.left() ?: block(shell).right()
     }
+
+    override fun route(backend: ShellBackend): ConnectionRoute? = route
 
     override suspend fun release() {
         releases++

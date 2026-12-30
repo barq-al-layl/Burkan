@@ -17,6 +17,7 @@ import io.github.barqallayl.burkan.core.shell.ShellExecutor
 import io.github.barqallayl.burkan.core.storage.DeviceStateStorage
 import io.github.barqallayl.burkan.core.storage.SettingsStorage
 import io.github.barqallayl.burkan.feature.connection.model.ConnectionError
+import io.github.barqallayl.burkan.feature.connection.model.ConnectionRoute
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -57,6 +58,12 @@ interface ShellAccess {
         block: suspend (ShellExecutor) -> T,
     ): Either<AppError, T>
 
+    /**
+     * How the shell of [backend] now open was reached, for the block running with it to ask; null while none is open.
+     * As with [withShell], only [BackendShellAccess] reads [backend].
+     */
+    fun route(backend: ShellBackend): ConnectionRoute?
+
     /** Closes the connection now instead of keeping it for the next block, and switches wireless debugging back. */
     suspend fun release()
 }
@@ -90,6 +97,8 @@ class AdbShellAccess(
 
     /** The open connection was made while the switch read as off: Android hides it, and it says nothing. */
     private var switchHidden = false
+
+    override fun route(backend: ShellBackend): ConnectionRoute? = connection?.route
 
     init {
         // What the app switched on is the app's to switch off, and the flag that says so outlives the process. But
@@ -155,9 +164,9 @@ class AdbShellAccess(
             } else {
                 findDaemon(alreadyOn) ?: raise(notFound())
             }
-            connectFirst(endpoint).bind()
+            val route = connectFirst(endpoint).bind()
             switchHidden = !wirelessDebugging.isOn()
-            OpenConnection(switchedOn)
+            OpenConnection(switchedOn, route)
         } catch (e: Throwable) {
             if (switchedOn) withContext(NonCancellable) { switchOff() }
             throw e
@@ -189,7 +198,7 @@ class AdbShellAccess(
      * right after a cancelled run, Android can still answer with the old port, where nothing listens. So a port that
      * refuses is looked up again every [RECONNECT_PAUSE], up to [CONNECT_RETRIES] times.
      */
-    private suspend fun connectFirst(endpoint: AdbEndpoint): Either<ConnectionError, Unit> {
+    private suspend fun connectFirst(endpoint: AdbEndpoint): Either<ConnectionError, ConnectionRoute> {
         var result = connect(endpoint)
         var retries = CONNECT_RETRIES
         while (result == Either.Left(ConnectionError.ConnectFailed) && retries-- > 0) {
@@ -270,10 +279,13 @@ class AdbShellAccess(
                 }
                 continue
             }
-            when (connect(endpoint).leftOrNull()) {
-                null -> return true
-                ConnectionError.NotAuthorised -> return false
-                else -> Unit
+            when (val result = connect(endpoint)) {
+                is Either.Right -> {
+                    if (result.value == ConnectionRoute.WifiAddress) connection?.route = ConnectionRoute.WifiAddress
+                    return true
+                }
+
+                is Either.Left -> if (result.value == ConnectionError.NotAuthorised) return false
             }
         }
     }
@@ -289,10 +301,10 @@ class AdbShellAccess(
         wirelessDebugging.set(true)
     }
 
-    private suspend fun connect(endpoint: AdbEndpoint): Either<ConnectionError, Unit> {
-        val loopback = client.connect(LOOPBACK, endpoint.port)
+    private suspend fun connect(endpoint: AdbEndpoint): Either<ConnectionError, ConnectionRoute> {
+        val loopback = client.connect(LOOPBACK, endpoint.port).map { ConnectionRoute.Loopback }
         val result = if (loopback == Either.Left(ConnectionError.ConnectFailed)) {
-            client.connect(endpoint.host, endpoint.port)
+            client.connect(endpoint.host, endpoint.port).map { ConnectionRoute.WifiAddress }
         } else {
             loopback
         }
@@ -305,8 +317,11 @@ class AdbShellAccess(
         return result
     }
 
-    /** [switchedOn]: this app switched wireless debugging on for the connection, so it switches it off after. */
-    private class OpenConnection(val switchedOn: Boolean)
+    /**
+     * [switchedOn]: this app switched wireless debugging on for the connection, so it switches it off after. [route] is
+     * how it was made, or made again when it was lost: once loopback has not answered, it stays the Wi-Fi address.
+     */
+    private class OpenConnection(val switchedOn: Boolean, var route: ConnectionRoute)
 
     companion object {
         const val LOOPBACK = "127.0.0.1"

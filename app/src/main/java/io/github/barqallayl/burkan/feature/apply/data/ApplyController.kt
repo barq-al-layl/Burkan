@@ -31,6 +31,7 @@ import io.github.barqallayl.burkan.feature.apply.model.StepKind
 import io.github.barqallayl.burkan.feature.apply.model.StepRecord
 import io.github.barqallayl.burkan.feature.connection.data.ShellAccess
 import io.github.barqallayl.burkan.feature.connection.data.ShizukuClient
+import io.github.barqallayl.burkan.feature.connection.model.ConnectionRoute
 import io.github.barqallayl.burkan.feature.log.data.RunLogStorage
 import io.github.barqallayl.burkan.feature.log.model.LoggedStep
 import io.github.barqallayl.burkan.feature.log.model.RunLogEntry
@@ -174,6 +175,7 @@ class ApplyController(
         var systemUiDeferred = false
         var systemUiLeft = false
         var leftForLock = false
+        var route: ConnectionRoute? = null
         var status: RendererStatus? = null
         var behind: Set<PackageName>? = null
         fun show(phase: RunPhase) {
@@ -195,6 +197,7 @@ class ApplyController(
                 patience = if (trigger == RunTrigger.Boot) SHELL_PATIENCE_AFTER_BOOT else Duration.ZERO,
                 backend = backend,
             ) { shell ->
+                route = shellAccess.route(backend)
                 either {
                     show(RunPhase.Reading)
                     val reader = RendererReader(shell)
@@ -273,6 +276,8 @@ class ApplyController(
                         behind = OpenAppsReader(shell).behind(after, userExclusions, ownPackage).getOrNull()
                     }
                 }
+                    // Asked again at the end: a connection lost part way may have come back by the other address.
+                    .also { route = shellAccess.route(backend) }
             }.flatten()
             runError = outcome.leftOrNull()
             val stepError = records.firstNotNullOfOrNull { it.failure }
@@ -330,6 +335,7 @@ class ApplyController(
                     preparing = preparing,
                     behind = behind?.size,
                     detail = commandDetail(runError),
+                    route = route,
                 )
                 runLog.add(entry)
                 // Last, once the log has it: whoever hears of the run can read all of it.

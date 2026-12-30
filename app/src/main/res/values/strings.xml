@@ -536,6 +536,9 @@
     <string name="log_unreadable_text">It may have been written by another version of Burkan. The next run starts a new log.</string>
     <string name="log_run_detail">%1$s · %2$s · %3$s</string>
     <string name="log_preparing">Connecting and reading the phone: %1$s</string>
+    <string name="log_route_loopback">Connected on the phone itself (127.0.0.1)</string>
+    <string name="log_route_wifi">Connected through the phone’s Wi-Fi address</string>
+    <string name="log_route_shizuku">Connected through Shizuku</string>
     <string name="log_before">Before: %1$s</string>
     <string name="log_after">After: %1$s</string>
     <string name="log_surfaces">new apps %1$s, System UI %2$s, launcher %3$s, keyboard %4$s</string>

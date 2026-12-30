@@ -30,6 +30,7 @@ import io.github.barqallayl.burkan.feature.apply.model.StepKind
 import io.github.barqallayl.burkan.feature.connection.data.FakeShellAccess
 import io.github.barqallayl.burkan.feature.connection.data.FakeShizukuClient
 import io.github.barqallayl.burkan.feature.connection.model.ConnectionError
+import io.github.barqallayl.burkan.feature.connection.model.ConnectionRoute
 import io.github.barqallayl.burkan.feature.log.data.FakeRunLogStorage
 import io.github.barqallayl.burkan.feature.log.model.LoggedStep
 import io.github.barqallayl.burkan.feature.log.model.RunResult
@@ -714,6 +715,16 @@ class ApplyControllerTest {
 
         assertEquals(RunResult.Succeeded, announcer.finished.single().result)
         assertEquals(listOf(true), announcer.waitsForLock)
+    }
+
+    @Test
+    fun `the log keeps how the run reached the shell, when it did`() = runTest {
+        access.route = ConnectionRoute.WifiAddress
+        controller.run(ApplyKind.Light, RunTrigger.Manual)
+        access.failure = ConnectionError.NoWifi
+        controller.run(ApplyKind.Light, RunTrigger.Manual)
+
+        assertEquals(listOf(null, ConnectionRoute.WifiAddress), log.runs.value.map { it.route })
     }
 
     @Test

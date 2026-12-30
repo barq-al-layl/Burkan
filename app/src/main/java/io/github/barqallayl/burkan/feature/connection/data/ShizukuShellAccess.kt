@@ -14,6 +14,7 @@ import io.github.barqallayl.burkan.core.model.ShellBackend
 import io.github.barqallayl.burkan.core.shell.ReconnectingShellExecutor
 import io.github.barqallayl.burkan.core.shell.ShellExecutor
 import io.github.barqallayl.burkan.feature.connection.model.ConnectionError
+import io.github.barqallayl.burkan.feature.connection.model.ConnectionRoute
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -50,6 +51,8 @@ class ShizukuShellAccess(
     /** Whether the shell is up, also while it lingers between blocks. Guarded by [mutex]. */
     private var connected = false
     private var closing: Job? = null
+
+    override fun route(backend: ShellBackend): ConnectionRoute? = ConnectionRoute.Shizuku.takeIf { connected }
 
     override suspend fun <T> withShell(
         settle: Duration,

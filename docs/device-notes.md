@@ -410,7 +410,8 @@ pairing dialog, pulls down the shade, and types the code into the notification. 
 **The app can grant itself `WRITE_SECURE_SETTINGS`** once it has a shell connection, so first-time setup needs no
 computer: pair, connect, then run the `pm grant` above. (Measured.)
 
-**Not yet known:** whether the app connected on `127.0.0.1` or fell back to the Wi-Fi address.
+**Not yet known on the S23:** whether the app connected on `127.0.0.1` or fell back to the Wi-Fi address. The log now
+says so for each run, under its steps. On an Android 17 emulator it was `127.0.0.1` (30 Dec 2026).
 
 ---
 

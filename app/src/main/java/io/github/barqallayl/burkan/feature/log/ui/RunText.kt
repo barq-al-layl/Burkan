@@ -9,6 +9,7 @@ import io.github.barqallayl.burkan.core.ui.durationText
 import io.github.barqallayl.burkan.feature.apply.model.ApplyKind
 import io.github.barqallayl.burkan.feature.apply.model.RunTrigger
 import io.github.barqallayl.burkan.feature.apply.model.StepKind
+import io.github.barqallayl.burkan.feature.connection.model.ConnectionRoute
 import io.github.barqallayl.burkan.feature.log.model.RunLogEntry
 import io.github.barqallayl.burkan.feature.log.model.RunResult
 
@@ -73,6 +74,15 @@ val Renderer.label: Int
         Renderer.Unknown -> R.string.renderer_unknown
     }
 
+/** How a run reached the shell. The Wi-Fi address itself is left out: the log is shared. */
+@get:StringRes
+private val ConnectionRoute.label: Int
+    get() = when (this) {
+        ConnectionRoute.Loopback -> R.string.log_route_loopback
+        ConnectionRoute.WifiAddress -> R.string.log_route_wifi
+        ConnectionRoute.Shizuku -> R.string.log_route_shizuku
+    }
+
 private data class Reading(@param:StringRes val name: Int, val before: Renderer, val after: Renderer) {
     val changed get() = before != after
     val comparable get() = before.known && after.known
@@ -117,6 +127,7 @@ internal fun Resources.runReadings(run: RunLogEntry): List<String> = buildList {
 /** The file always includes the exact readings. On screen they open separately under Details. */
 fun Resources.runDetailLines(run: RunLogEntry, includeReadings: Boolean = true): List<String> = buildList {
     run.preparing?.let { add(getString(R.string.log_preparing, durationText(it))) }
+    run.route?.let { add(getString(it.label)) }
     if (includeReadings) addAll(runReadings(run))
     run.behind?.let { count ->
         // Left on the renderer new apps were moved off, named where the run read where they went.

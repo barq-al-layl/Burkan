@@ -383,7 +383,8 @@ Four groups: Applying, Connection, Appearance and About.
   said of a run that restarted apps, since they may have moved while the four readings stayed. **Details** shows the
   exact readings, even if only one was recorded.
 - Each step shows how long it took, with the durations lined up and any error beside its step. Under the steps
-  are the time taken to connect and read the phone and the count of open apps left on the old renderer.
+  are the time taken to connect and read the phone, how it was reached (on the phone itself, through its Wi-Fi
+  address, or through Shizuku) and the count of open apps left on the old renderer.
 - A command that failed leaves its own words in the log: its exit status and the first line of its error
   output, cut to 200 characters.
 - **Share** exports the runs matching the current filter. All exports the whole log. The `.log` file starts
@@ -482,7 +483,9 @@ A flow is a function that returns the list of steps, and a runner that executes 
   `_adb-tls-pairing._tcp` on the local host, pairs with the code the user types, and reports the result in the
   notification and to the Setup screen.
 - **Connecting**: discover `_adb-tls-connect._tcp`, connect to `127.0.0.1` on that port, with the device's Wi-Fi
-  address as fallback. Retry discovery for up to 30 seconds after wireless debugging is switched on. A port that
+  address as fallback. The log keeps which of the two answered, or that it was Shizuku, without the address itself. A
+  connection that was lost and made again counts too: once loopback has not answered, it is the Wi-Fi address.
+  Retry discovery for up to 30 seconds after wireless debugging is switched on. A port that
   refuses is looked up again each second, up to 12 times: for some seconds after the switch went off and on, Android
   can answer with the old one.
 - **Local network access**: on Android 17, an app that targets it may look for services on the network only with

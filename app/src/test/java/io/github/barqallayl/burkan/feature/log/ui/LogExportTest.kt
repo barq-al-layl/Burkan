@@ -7,6 +7,7 @@ import io.github.barqallayl.burkan.core.model.RendererStatus
 import io.github.barqallayl.burkan.feature.apply.model.ApplyKind
 import io.github.barqallayl.burkan.feature.apply.model.RunTrigger
 import io.github.barqallayl.burkan.feature.apply.model.StepKind
+import io.github.barqallayl.burkan.feature.connection.model.ConnectionRoute
 import io.github.barqallayl.burkan.feature.log.model.LoggedStep
 import io.github.barqallayl.burkan.feature.log.model.RunLogEntry
 import io.github.barqallayl.burkan.feature.log.model.RunResult
@@ -113,6 +114,7 @@ class LogExportTest {
                 after = opengl.copy(newApps = Renderer.Vulkan),
                 preparing = 4.seconds,
                 behind = 2,
+                route = ConnectionRoute.Loopback,
             ),
         )
 
@@ -129,6 +131,7 @@ class LogExportTest {
                        ${resources.getString(AppErrorType.CommandFailed.logResource)}
                        exit 1: Error: Activity not started
                 [info] Connecting and reading the phone: 4 s
+                [info] Connected on the phone itself (127.0.0.1)
                 [info] Before: new apps OpenGL, System UI OpenGL, launcher OpenGL, keyboard OpenGL
                 [info] After: new apps Vulkan, System UI OpenGL, launcher OpenGL, keyboard OpenGL
                 [info] 2 open apps left on OpenGL

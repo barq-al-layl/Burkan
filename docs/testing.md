@@ -359,6 +359,8 @@ checks.
 - [ ] After a restart, before the first lock, the Quick Settings tile says "Waiting for lock", and "Applied" once the
       phone has locked; cancelling the wait from its notification turns it to "Applied" as well. (The first two seen on
       the Android 17 emulator, 30 Dec 2026. The third is covered by a test only.)
+- [ ] The log says under a run's steps how the phone was reached. Record in the device notes, section 9, which it is on
+      the S23. (`127.0.0.1` on the Android 17 emulator.)
 - [ ] An apply after a restart that fails leaves "Vulkan was not applied" with what went wrong and a Try again
       action, which starts the apply again. The message itself no longer says to try again, on the notification or
       on Home's status card, where its button does. (Seen on the Android 17 emulator, 22 Dec 2026, with the Nearby

@@ -2,12 +2,14 @@ package io.github.barqallayl.burkan.feature.connection.data
 
 import arrow.core.left
 import arrow.core.right
+import io.github.barqallayl.burkan.core.model.ShellBackend
 import io.github.barqallayl.burkan.core.shell.ShellCommands
 import io.github.barqallayl.burkan.core.shell.ShellError
 import io.github.barqallayl.burkan.core.shell.ShellResult
 import io.github.barqallayl.burkan.core.storage.FakeDeviceStateStorage
 import io.github.barqallayl.burkan.core.storage.FakeSettingsStorage
 import io.github.barqallayl.burkan.feature.connection.model.ConnectionError
+import io.github.barqallayl.burkan.feature.connection.model.ConnectionRoute
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
@@ -170,6 +172,38 @@ class AdbShellAccessTest {
 
         assertEquals(ConnectionError.WirelessDebuggingNotStarted.left(), access().withShell { })
         assertEquals(listOf(true, false), wirelessDebugging.writes)
+    }
+
+    @Test
+    fun `the block can ask how its shell was reached, and nobody can once it is closed`() = runTest {
+        wirelessDebugging.on = true
+        val access = access()
+        val ask = { access.route(ShellBackend.WirelessDebugging) }
+
+        assertEquals(ConnectionRoute.Loopback.right(), access.withShell { ask() })
+        access.release()
+        assertEquals(null, ask())
+
+        client.connectResults["127.0.0.1"] = ConnectionError.ConnectFailed.left()
+        assertEquals(ConnectionRoute.WifiAddress.right(), access.withShell { ask() })
+    }
+
+    @Test
+    fun `a connection made again by the Wi-Fi address says so, and goes on saying so`() = runTest {
+        wirelessDebugging.on = true
+        val access = access()
+
+        val routes = access.withShell { shell ->
+            client.dropOpens = 1
+            client.connectResults["127.0.0.1"] = ConnectionError.ConnectFailed.left()
+            val lostOnce = shell.run(ShellCommands.echoOk()).map { access.route(ShellBackend.WirelessDebugging) }
+            client.dropOpens = 1
+            client.connectResults.clear()
+            val lostTwice = shell.run(ShellCommands.echoOk()).map { access.route(ShellBackend.WirelessDebugging) }
+            listOf(lostOnce, lostTwice)
+        }
+
+        assertEquals(List(2) { ConnectionRoute.WifiAddress.right() }.right(), routes)
     }
 
     @Test
