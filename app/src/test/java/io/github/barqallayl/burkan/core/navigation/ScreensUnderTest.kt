@@ -154,6 +154,8 @@ class ScreensUnderTest(private val rule: ComposeContentTestRule) {
     companion object {
         const val WIDTH = 1080f
         private const val START_Y = 900f
-        private const val FINGER_PAUSE = 40L
+
+        /** Milliseconds. Compose takes a finger for stopped once more than 40 have passed since it last moved. */
+        private const val FINGER_PAUSE = 60L
     }
 }
