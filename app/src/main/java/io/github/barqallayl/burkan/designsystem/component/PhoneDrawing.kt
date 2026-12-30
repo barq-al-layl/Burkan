@@ -127,7 +127,7 @@ internal fun PhoneDrawing(
     val screen = remember { Path().apply { addRoundRect(RoundRect(0f, 0f, 120f, 256f, CornerRadius(17f))) } }
     Canvas(modifier) {
         val progress = sweep()
-        val paper = Paper(this, colors.paper, paths, progress)
+        val paper = Paper(this, paths, progress)
         val clock = PhoneSweep(progress, scanning = from == to)
         // A 132 × 268 body around a 120 × 256 screen, plus room for the buttons.
         val factor = minOf(size.height / 268f, size.width / 138f)

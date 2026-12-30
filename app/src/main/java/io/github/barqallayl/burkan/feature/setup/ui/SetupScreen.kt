@@ -478,7 +478,7 @@ private fun StepMark(step: SetupStep, state: MarkState) {
                     contentDescription = doneLabel,
                     shape = MaterialShapes.SoftBurst,
                 )
-                mark == MarkState.Prompt && picture != null -> BurkanIllustration(picture, room)
+                mark == MarkState.Prompt && picture != null -> BurkanIllustration(picture, room, inLine = true)
                 else -> BurkanIconBadge(
                     step.icon,
                     tone = if (mark == MarkState.Failed) Tone.Bad else Tone.Accent,
@@ -605,7 +605,7 @@ private fun CompletePage(onApply: () -> Unit, onLater: () -> Unit) {
         },
     ) {
         PageHeader(
-            icon = { BurkanIllustration(Illustration.Ready, illustrationSize(140.dp, 96.dp)) },
+            icon = { BurkanIllustration(Illustration.Ready, illustrationSize(140.dp, 96.dp), inLine = true) },
             title = stringResource(R.string.setup_complete_title),
             text = stringResource(R.string.setup_first_apply_text),
         )

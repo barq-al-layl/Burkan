@@ -104,9 +104,10 @@ in Material. One UI centres a pill that grows with the label. A second action ca
 Later and Apply now equal room, with the warning about locking the screen above them. The same frame
 (`GettingStartedPage.kt`) holds the choice of connection.
 
-On steps that ask for action, a drawing shows what to look for. The pairing notification fills with six
-dots, for example. Shizuku keeps its key. The drawing gives way to a working mark, a failure or a tick
-without moving the heading. Completed steps keep their ticks when the user goes back.
+On steps that ask for action, a drawing stands for the step: a bell for notifications, waves for Wireless
+debugging, a code of six digits for pairing. Each style has its own drawing of it, on one of Material's shapes
+or on One UI's rounded tile. Shizuku keeps its key. The drawing gives way to a working mark, a failure or a
+tick without moving the heading. Completed steps keep their ticks when the user goes back.
 
 | Step | Action | Its check passes when |
 |---|---|---|
