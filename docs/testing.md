@@ -1,13 +1,81 @@
 # Testing on a phone
 
 Unit tests and screenshot tests run on any machine (see `CONTRIBUTING.md`). What follows cannot: it needs a real
-Galaxy S23, and an emulator does not stand in for it. A ticked item was observed on an S23 (SM-S911B, Android 16);
-the results are recorded in [`device-notes.md`](device-notes.md). A tick marked "(reported in #…)" was reported by
-a contributor in that pull request instead, and has not been observed by the maintainer. An open item has not been
-checked yet. The last full pass was on One UI 8.5, with a debug build and the USB cable plugged in. The 1.0.0
+Galaxy S23, and an emulator does not stand in for it. A ticked item was observed on an S23 (SM-S911B), unless it says
+otherwise; the results are recorded in [`device-notes.md`](device-notes.md). A tick marked "(reported in #…)" was
+reported by a contributor in that pull request instead, and has not been observed by the maintainer. An open item has
+not been checked yet. The last full pass was on One UI 8.5, with a debug build and the USB cable plugged in. The 1.0.0
 release build was then tried on an S23 (SM-S911) and an S23 Ultra (SM-S918).
 
 When you check one, tick it here and record what you saw in the device notes.
+
+## Before 1.3.0
+
+A check blocks the release when a failure would cost someone Vulkan after a restart, a setting of their phone, their
+pairing, or the way through setup, and the code behind it has changed since 1.2.0 or has never been seen working on an
+S23. Looks, wording, TalkBack and rare set-ups do not block. The open items in the sections below can all wait.
+
+### On the S23, with the release build
+
+In this order they take one sitting of about half an hour, with two or three restarts.
+
+- [ ] **The update.** Installed over the version on the phone, Burkan opens on Home with no setup, reads the status,
+      and has its log, its settings and its style as they were.
+- [ ] **A restart on your own Wi-Fi.** Vulkan is applied with no tap. Before the first lock Home says "Waiting for the
+      lock" and the Quick Settings tile "Waiting for lock". Lock and unlock: Home says "Vulkan is active", the tile
+      "Applied", a notification says the same, and wireless debugging is off. The Log has a run "After restart" and
+      then one "System UI at lock" with that step alone, and says under both how the phone was reached. Record that in
+      the device notes, section 9. (Seen on the Android 14 and 17 emulators, 30 Dec 2026.)
+- [ ] **A restart with Wi-Fi off and mobile data on.** Nothing fails, and Vulkan is applied within seconds of Wi-Fi
+      coming on. Look first at `settings get global adb_wifi_enabled` with wireless debugging switched on by hand and
+      Wi-Fi off: 1 means this phone keeps the switch on with nothing behind it, as Android 17 can (device notes,
+      section 15). (8 seconds on both emulators, 30 Dec 2026.)
+- [ ] **A restart on a network never allowed**, such as a guest network. A notification says what to do, Home says it
+      is waiting for another network, and back on your own Wi-Fi Vulkan is applied by itself: at once when the phone
+      was off Wi-Fi in between, otherwise within about a quarter of an hour of the phone being awake. (The first two
+      seen on the Android 17 emulator, 30 Dec 2026. The wait used to end with the first network it was told of.)
+- [ ] **The limit on pairings.** With Developer options' "Disable adb authorization timeout" off, Home says "Burkan's
+      pairing will end", and Turn off the limit takes the notice away and switches that option on. With Developer
+      options turned off, the notice is back the next time Burkan opens. After Redo setup, Keep Burkan paired shows
+      its tick and moves on, and Skip leaves the limit as it is. (Seen on the Android 14 and 17 emulators, 30 Dec
+      2026, with the setting written over adb in place of the option.)
+- [ ] **Restart all apps leaves the phone as it was.** Set an alarm a few minutes ahead first. Afterwards the alarm
+      rings, the widgets show their contents, the live wallpaper is the same, Wi-Fi calling is registered, typing
+      works, and auto-rotate, the accessibility services and Edge panels are as before. The run takes about a minute.
+      (On the emulators the alarm was kept, the open apps were opened again, and the keyboard stayed the default and
+      came up. 43 seconds on the S23 for 612 apps.)
+- [ ] **Wi-Fi switched off in the middle of Restart all apps.** The same settings are put back, by the app itself.
+      Look at Edge panels in particular: `edge_enable` is Samsung's own key, and whether the app may write it is
+      expected, not measured (device notes, section 4). (Auto-rotate came back on the Android 14 emulator, 30 Dec
+      2026.)
+- [ ] **Back to OpenGL, then Apply now** a minute later. The screen locks once each time; Home says "Vulkan is not
+      applied" with everything on OpenGL, then "Vulkan is active". (The first half seen on the Android 14 emulator, 30
+      Dec 2026.)
+- [ ] **The tile and the icon's shortcut** each start an apply with another app in front, which stays there with
+      nothing shown over it. The tile says "Applying…" during it. (The shortcut seen on the Android 14 emulator, 30
+      Dec 2026.)
+- [ ] **Every screen once**, in Material and in One UI, light and dark: Home, Log, Settings, Never restart these apps,
+      the licences and one licence. Nothing is cut off, and going back with the gesture does not flash or freeze.
+
+### Seen on an emulator, which is enough
+
+With the minified release build, signed with a test key, on an Android 14 emulator, 30 Dec 2026.
+
+- [x] An update from 1.2.0 keeps the pairing, the log, the apps never to restart, the colour and the palette style,
+      and the style it was showing. Setup does not come back, and the status reads with the key 1.2.0 made.
+- [x] An update from 1.2.0 with setup left at its last step, Battery, opens on Keep Burkan paired, then Battery.
+- [x] Force-stopped in the middle of Restart all apps, Burkan puts auto-rotate back when it is opened again.
+- [x] An app ticked in Never restart these apps is not closed by Restart all apps.
+- [x] Apply now, cancelled within two seconds with wireless debugging off before it: Home reads the status again, and
+      wireless debugging is off again within twenty seconds.
+- [x] Apply now less than a minute after a run that restarted System UI leaves it alone and says why. The keyboard,
+      crashed twice in that minute, brings up Android's "keeps stopping" dialog; it opens again, on Vulkan, and is
+      still the default.
+- [x] With no screen lock, System UI is restarted a few seconds after the screen goes off, and the notification about
+      the wait goes.
+- [x] After a restart, a lock and unlock within two seconds leaves System UI alone, still to be restarted at the next
+      lock.
+- [x] A crash with the app in front shows the crash screen, in One UI too, and Open Burkan again opens it.
 
 ## Setup and connection
 
@@ -49,15 +117,8 @@ When you check one, tick it here and record what you saw in the device notes.
       past the point, it lands on the page before, with Next. In Material both pages shrink and follow the
       finger, the page before dimmed behind; the back button and the arrow slide and fade. In Material and in One UI.
       (Material seen on the Android 14 emulator, 27 Dec 2026, in light: held, let go, and a second swipe given up; One UI
-      in dark: held and let go. Not tried on an S23.) (What follows was the earlier motion in Material, which pulled the page away whole. Seen on the Android 14 emulator,
-      5 Dec 2026, dark and light: held half way from Pair, the Pair page covered the page before, which sat shaded;
-      let go early it went back to Pair, and let go past the point it played out to Wireless debugging with Next.
-      Not yet on a phone. Before the pull-away, seen in Material on the Android 14 emulator, 5 Dec 2026, in a build
-      that opted in to predictive back before the app did: held half way it showed Wireless debugging's page with
-      its tick and Next coming in, let go early it went back to Pair, and a full gesture landed on Wireless
-      debugging. Held again with the app's own opt-in, from Developer options to Allow notifications. One UI and
-      Android 16 not tried.) (Seen on the Android 17 emulator, 22 Dec 2026, in Material in light and in One UI: let
-      go early the page went back, let go late it landed on the page before, with Next.)
+      in dark: held and let go. Not tried on an S23.) (Seen on the Android 17 emulator, 22 Dec 2026, in Material in
+      light and in One UI: let go early the page went back, let go late it landed on the page before, with Next.)
 - [ ] Each row of the Settings path opens the same screen as the page's button, on Developer options, Wireless
       debugging and Pair. (Seen on Pair on the Android 14 emulator, 5 Dec 2026: Wireless debugging opened, and the
       page was waiting for the code on the way back.) (Seen on the Android 17 emulator, 22 Dec 2026, on Developer
@@ -118,12 +179,9 @@ When you check one, tick it here and record what you saw in the device notes.
       which is gone: they now move on by themselves.)
 - [x] Allow raises the system's notification prompt, and the battery step raises "Stop optimising battery usage?".
 - [x] Pairing succeeds from the notification, on the phone alone.
-- [ ] The app connects on `127.0.0.1`. If only the Wi-Fi address works, record it in the device notes. (It
-      connected; which address it used was not recorded.)
 - [ ] `echo ok` returns through `ShellExecutor` with exit code 0, and a failing command returns its real code.
 - [x] `pm grant … WRITE_SECURE_SETTINGS` succeeds on One UI.
 - [x] With the permission, the app switches wireless debugging on and off.
-- [ ] What happens on a Wi-Fi network not marked "Always allow", and with Wi-Fi off. Record both.
 - [x] After a reboot, the earlier pairing still authorises the app.
 - [ ] Pairing works on `127.0.0.1`. If only the Wi-Fi address works, record it.
 - [ ] A wrong code shows the wrong-code message. (In the last pass it showed "Pairing failed" instead: the library
@@ -143,23 +201,14 @@ When you check one, tick it here and record what you saw in the device notes.
       Home. (Covered by tests only.)
 - [ ] Type a code that is not six digits into the notification twice in a row: the reply field stops waiting both
       times. (It used to go on waiting the second time. Seen on an emulator with Android 17; not on a phone.)
-- [ ] With wireless debugging off, tap Apply now and then Cancel within two seconds: wireless debugging is off
-      again afterwards. (It used to stay on. Covered by a test only.)
 - [ ] With wireless debugging off, open Home and force-stop Burkan from Settings within ten seconds, while the
       connection is still kept: wireless debugging stays on until Burkan is opened again, and is off once that
       connection has closed. (It used to stay on until the next restart. Covered by tests only.)
       On Android 17, force-stopped with `am force-stop` in the middle of Restart all apps instead: wireless
       debugging was off about five seconds after Burkan was opened again (device notes, section 12).
-- [ ] Android's limit on pairings, on the S23. Turn Developer options' "Disable adb authorization timeout" off: Home
-      says "Burkan's pairing will end", and Turn off the limit takes the notice away and leaves that switch on in
-      Developer options. Then turn Developer options off and open Burkan: the notice is back. (Seen on the Android 17
-      emulator, 30 Dec 2026, with the setting written over adb in place of the switch.)
 - [ ] With the limit left on, 7 days after pairing the next run says the phone no longer accepts Burkan's pairing, and
       Setup opens at Pair, however often Burkan connected in between. (The key was dropped on the emulator with its
       clock put 8 days on; it accepts any key, so the refusal was not seen. Device notes, section 9.)
-- [ ] Setup's Keep Burkan paired, after pairing: Turn off the limit shows its tick and moves on to Battery; Skip leaves
-      the limit as it is; on a phone whose limit is off already it only shows its tick. (The first two seen on the
-      Android 14 and Android 17 emulators, 30 Dec 2026. Not on the S23.)
 - [x] On Android 17, Start pairing asks for the nearby devices permission first, and allowing it goes on to
       Developer options. Pairing, Connect and Home then bring up no "choose a device" picker. (Device notes,
       section 15.)
@@ -235,10 +284,8 @@ checks.
 - [x] Apply now with everything already on Vulkan starts at once, without the question about the lock, lists
       its two steps and ends "Already applied".
 - [x] `am crash` on Samsung Keyboard leaves it as the default keyboard.
-- [ ] Typing still works after the keyboard restart.
 - [x] Full apply: auto-rotation, accessibility services, the Edge panel setting and the default keyboard are
       unchanged afterwards. (42 seconds for 605 apps stopped and 106 reopened.)
-- [ ] Full apply: the live wallpaper is still selected, and Wi-Fi calling is still registered.
 - [x] Restart all apps limited to the 30 most recent stops 30 apps and takes about 7 seconds.
 - [x] Cancelling a full apply midway restores the settings: cancelled while stopping apps, the three "put back"
       steps still ran and the settings read as before.
@@ -246,19 +293,9 @@ checks.
 - [x] After Restart all apps, Burkan is the app left in front, with one copy of its screen and the whole list of
       the run's steps.
 - [x] The question before Restart all apps mentions the lock only when System UI is to be restarted.
-- [ ] Home-screen widgets work after a full apply. The app reads the widget providers and hosts before stopping
-      anything, where the script read them after; check that nothing is missed.
 - [ ] What `am crash` exits with for a package that is not running. (0 on an Android 14 emulator, which also
       answers `dumpsys gfxinfo` for it with "No process found". A keyboard that reports nothing is no longer
       restarted at all; check that a keyboard not yet shown after a restart comes up on Vulkan.)
-- [ ] Restart all apps sent 25 apps to a command: the whole run takes no longer than in one command (about a minute
-      for some 600 apps), Home's bar moves every second or two through closing and reopening, and Cancel stops the
-      run within a batch. TalkBack reads the share on the step's row. (The time is seen: 43 seconds on the S23,
-      closing 612 apps in 24 and reopening 95 in 9, so the confirmation's "about a minute" holds. The bar, Cancel
-      and TalkBack are not yet seen.) (Seen on the Android 17 emulator, 22 Dec 2026, with 258 apps in 11 seconds:
-      the step's row counted up, and Cancel stopped the run 2 seconds in and put auto-rotate back. Home
-      marked "Close 258 apps" as cancelled, and kept the step under way in view above the button. TalkBack not
-      tried.)
 - [ ] The run's notification, on the S23 under One UI 9: one segment for each step, the bar moving through closing
       and reopening apps, the text "Closing 612 apps · 125 of 612", and Cancel. (Checked only in Robolectric at
       Android 16, which builds the platform's ProgressStyle with the segments.) (Seen on the Android 17 emulator,
@@ -275,13 +312,7 @@ checks.
       colourised notification, so the test checks the released rules one by one.) (Seen on the Android 17 emulator,
       22 Dec 2026: Android marked it as promoted and it sat at the top of the shade. The chip, the lock screen and
       One UI not looked at.)
-- [ ] Full apply with `am stop-app`: every app it stops is reopened on Vulkan, and an alarm set in Clock beforehand
-      is still listed by `dumpsys alarm` afterwards, and rings. (Seen on an Android 14 emulator only: `stop-app`
-      kept Clock's alarm where `force-stop` lost it. Device notes, section 2.) Also whether the apps it stops keep
-      their notifications, and whether accessibility services still need putting back.
-      On Android 17: Clock, stopped on its own with `stop-app`, kept its alarm, and so did every app with alarms
-      that a full apply stopped; all open apps but the live wallpaper and `system` ended on Vulkan. Whether the
-      alarm rings, and the notifications, are still to check.
+- [ ] Whether the apps that Restart all apps stops keep their notifications.
 - [ ] Restart all apps warns about unsaved work. Try all eligible apps and both recent limits. Check the
       usage access notice stays visible when selecting a limit with large text.
 - [x] What `pm list packages` exits with on a phone with Secure Folder. (0, with an error about the other user
@@ -292,17 +323,9 @@ checks.
       the log records it.
 - [x] Cancel from Home stops the run and the settings are put back.
 - [ ] Cancel from the notification does the same.
-- [ ] Switch Wi-Fi off in the middle of Restart all apps: auto-rotation, the accessibility services and the Edge
-      panel setting are still put back, by the app itself, and the log shows their steps as done. Check
-      `edge_enable` in particular: it is Samsung's own key, and whether the app may write it is expected, not
-      measured (device notes, section 4).
 - [ ] A run that cannot put a setting back names it, and Home's Open settings (or the notification's) lands where it
       is set: Accessibility for the services, and on the S23 Display for Edge panels. Auto-rotate offers no button.
       Not seen: no run has failed this way on a phone. (Tests only.)
-- [ ] Force-stop Burkan from Settings in the middle of Restart all apps, then open it again: the same settings
-      are put back as Home opens.
-      On Android 17 the kept settings were put back and cleared, but none had been changed on that phone, so
-      the values themselves showed nothing.
 - [ ] Opening Home with wireless debugging off refreshes the status, and wireless debugging is off again after.
 - [x] In One UI, a run shows as a list of steps in place of the surfaces, each ticked as it ends, and Done puts
       the surfaces back.
@@ -334,9 +357,6 @@ checks.
       readings and Material gives one line about what is unknown. Apply now and Restart all apps are unavailable.
       In Material the menu opens with both its actions disabled and the reason under each. No other card repeats
       the reason. (Seen on the Android 17 emulator, 22 Dec 2026, without Wi-Fi, in Material, from a cold start.)
-- [ ] After a restart that left System UI for the next lock, the headline reads "Waiting for the lock" with a lock
-      symbol, the notice about the next lock is not shown, and locking then unlocking turns it into "Vulkan is
-      active".
 - [ ] During Restart all apps, One UI and the notification name the number of apps being closed or reopened.
       Material shows the count as it changes, for example "Closing apps · 125 of 612".
 - [ ] TalkBack reads a change of status once, headline and note together.
@@ -347,20 +367,6 @@ checks.
       again afterwards.
 - [x] Turn Developer options off after setup: opening the app reads the status, and a reboot applies Vulkan.
       (S23, 24 Oct 2026; device notes, section 9.)
-- [ ] Reboot with Wi-Fi off, then switch Wi-Fi on later: it applies then.
-- [ ] The same with mobile data on: it applies as Wi-Fi connects, and does not fail with "not on Wi-Fi" in the
-      moment before Wi-Fi becomes the phone's way to the internet.
-- [ ] Reboot on an untrusted network: the app explains instead of failing silently. (Seen on the Android 17 emulator,
-      30 Dec 2026: "Wireless debugging did not start", and Home says the network is not allowed.)
-- [ ] On Android 17, turn wireless debugging on by hand, turn Wi-Fi off and look at `settings get global
-      adb_wifi_enabled`: 1 means the switch stays on with nothing behind it (device notes, section 15). Restart like
-      that: nothing fails, Home waits for Wi-Fi, and Vulkan is applied once it is on. (Seen on the emulator, 30 Dec
-      2026: 8 seconds after Wi-Fi came on.)
-- [ ] After a restart, before the first lock, the Quick Settings tile says "Waiting for lock", and "Applied" once the
-      phone has locked; cancelling the wait from its notification turns it to "Applied" as well. (The first two seen on
-      the Android 17 emulator, 30 Dec 2026. The third is covered by a test only.)
-- [ ] The log says under a run's steps how the phone was reached. Record in the device notes, section 9, which it is on
-      the S23. (`127.0.0.1` on the Android 17 emulator.)
 - [ ] An apply after a restart that fails leaves "Vulkan was not applied" with what went wrong and a Try again
       action, which starts the apply again. The message itself no longer says to try again, on the notification or
       on Home's status card, where its button does. (Seen on the Android 17 emulator, 22 Dec 2026, with the Nearby
@@ -372,28 +378,18 @@ checks.
 - [ ] Wi-Fi connecting after boot: does the network callback start the foreground service from the background, or
       does it fall back to the "Wi-Fi is connected" notification? Record which, with and without the battery
       exemption.
-- [ ] On a refused network, the notification explains and the Home card shows; connecting to a trusted network
-      afterwards applies by itself: at once when the phone was off Wi-Fi in between, and otherwise within about a
-      quarter of an hour of the phone being awake. Record how long it took. (The wait used to end with the first
-      network it was told of. Expected from Android's source, device notes section 12; not seen on a phone.)
 - [ ] While it waits, `dumpsys alarm` lists one alarm of Burkan's that does not wake the phone, and none once it
       has applied or the automatic apply is switched off.
 - [ ] An automatic run when Vulkan is already active logs "Already applied" and restarts nothing.
 - [ ] After a restart, with System UI left for the lock, confirm a restart of the apps on Home's checklist. System UI is still
       restarted at the next lock. (It used not to be. Covered by tests only.)
-- [ ] With the screen lock set to None: the run after a restart restarts System UI once the screen goes off, and
-      the "waiting for the lock" notification goes. A tile, shortcut or Tasker run with the screen on leaves
-      System UI for the screen going off. (It used to wait for ever. Expected from Android's documentation.)
 - [ ] With the battery exemption refused, a Tasker broadcast or the tile shows "Burkan could not start", and its
       Start action starts the run. Its Remove restriction action raises "Stop optimising battery usage?", and is
       not there once the exemption is held, when the message no longer speaks of the restriction. (Seen on the
       Android 17 emulator, 22 Dec 2026, with the broadcast: Start ran the apply, Remove restriction raised the
       dialog, and with the exemption held no notice came. The notice stays up while the run Start began goes on.
       The tile not tried.)
-- [ ] A shortcut on the app's icon starts its run with nothing shown, now that its activity's window is
-      translucent rather than `Theme.NoDisplay`.
 - [x] The exclusions picker lists the installed apps, with their icons.
-- [ ] An app ticked there survives Restart all apps.
 - [x] Redo setup returns to Setup at its first step, and pairing again works.
 
 ## Release build and appearance
@@ -417,7 +413,6 @@ checks.
       style reads "Set by the phone" and does not open. TalkBack reads each swatch as a radio button with its name.
       (Seen on the Android 17 emulator, 22 Dec 2026, all nine swatches in all three. For Wallpaper the system
       palette was changed by command. TalkBack not tried.)
-- [ ] A phone that had chosen a colour and palette style in version 1.2.0 shows them again after the update.
 - [x] Tapping a dark theme button in the Material style: the button draws no ripple and stays as it was, the new
       look spreads from the tap in a circle, and the button turns on as the circle reaches it. (Seen frame by frame
       on an S23 with a release build, 5 Dec 2026, covering the screen in about half a second.)
@@ -436,14 +431,8 @@ checks.
       "Restart N apps" restarting only the ticked apps, with the settings put back after. (The dump it is read from was
       taken from an S23 by hand, 12 Oct 2026, and showed two such apps. The row, the sheet and the run were
       seen in previews and tests only.)
-- [ ] "Back to OpenGL": the confirmation, the screen locking once, then Home reading "Vulkan is not applied"
-      with every surface on OpenGL, and "Open apps" counting what is still on Vulkan. Then "Apply now" bringing
-      Vulkan back. (Clearing the property was tried on the Android 17 emulator only. Nothing of this has run
-      on a phone.)
-- [ ] The two shortcuts, "Apply now" and "Restart all apps", from a long press on the app's icon: each run starts, with System UI left for
-      the next lock if the phone is in use. And whether Samsung's Modes and Routines offers them as actions
-      of the app, which is how a restart of every app each night is meant to be set up. ("Apply now" was registered on the Android 17 emulator, and the shell is refused when it tries to
-      start the shortcut's activity directly. It was not started from a launcher anywhere.)
+- [ ] Whether Samsung's Modes and Routines offers the icon's two shortcuts, "Apply now" and "Restart all apps", as
+      actions of the app, which is how a restart of every app each night is meant to be set up.
 - [x] A broadcast starts a run with the app not running: `am broadcast -a
       io.github.barqallayl.burkan.action.APPLY -n io.github.barqallayl.burkan/.feature.apply.TriggerReceiver`
       from a computer started the app's process, Android allowed the foreground service from the background, the
@@ -452,11 +441,6 @@ checks.
 - [ ] The same from Tasker or another automation app on the phone itself.
 - [ ] `RUN_FINISHED` reaching a listener, with its four extras. (The run above should have sent one; nothing was
       listening, and a broadcast nobody receives leaves no trace to check.)
-- [ ] The "Apply Vulkan" tile shows "Not applied" after a restart, "Applied" after success or "Waiting for lock" if deferred,
-      "Applying…" during a run, and a long press opening the app. (On the Android 17 emulator the tile binds,
-      draws dimmed as "Finish setup first", and a tap does nothing, as it should there.)
-- [ ] After a restart of the phone: the notification "Vulkan is active" once the apply is done, after the run
-      at the lock when System UI was left for it, and not before. (Tests only.)
 - [ ] The log after a run on the phone: each step with its time, the line for connecting, the surfaces before
       and after, and the open apps left behind; a run that was "Already applied" opens to show what it found;
       runs logged before the update still show. And the shared file carrying the same. (Previews and tests only.
@@ -495,33 +479,23 @@ checks.
 - [ ] With no browser on the phone, or every browser disabled, the links in Settings and on a library's screen do
       nothing and the app goes on. (It used to stop.) (Seen on the Android 17 emulator, 22 Dec 2026 with Chrome
       disabled, for the links in Settings; a library's Website not tried.)
-- [ ] The question before Restart all apps says that Burkan gives itself usage access. (Seen in previews only.)
 - [x] A crash with the app in front shows the crash screen with the report; Share opens the share sheet and
       Report a problem the browser. (On an emulator, with `am crash`; not yet on a phone, nor in a minified
       release build.)
 - [x] A crash with the app in the background shows nothing and is left to Android; the report is still written.
       (On an emulator.)
-- [ ] The crash screen on a Galaxy, where it is drawn in the One UI style.
-- [ ] In the Material style: buttons turn squarer while pressed, and Restart all apps turns a progress ring where
-      Apply now turns the loading shape.
+- [ ] In the Material style buttons turn squarer while pressed.
 - [x] In the Material style the top bar is frosted glass: content scrolling under it shows through blurred. (On
       an emulator, on Setup and the crash screen.)
 - [x] The bar of buttons at the bottom is frosted too, the frost coming in over its upper edge. (On an emulator,
       on the crash screen only.)
 - [ ] The same on Home, Log, Settings and the two lists, on a phone: the bars stay readable over every card and
       the notice's amber, in both themes, and scrolling stays smooth with the blur on.
-- [ ] Home in the Material style: the surfaces as a list, Restart all apps as its last row, and Apply now alone
-      at the bottom, turning into Cancel during a run. A second tap on Apply now does not cancel the run it
-      started. (Seen in previews only.)
 - [ ] The phone held sideways: every screen's content is centred at a readable width, and the bars span the
       screen. (Seen in one preview of Home only.)
 - [x] Home held sideways in the Material style: both panes scroll under the frosted bar, the answer with no fade
       at its edge, Apply now docked at the foot of its pane, and nothing in the camera cutout's strip on either
       side. (Seen on an S23 with a release build, 5 Dec 2026.)
-- [ ] In the Material style, going from one screen to the next slides a fifth of the width and fades, and the back
-      gesture shrinks both screens, which follow the finger; a notice, a step and a run's steps open and close on Material's
-      spring without the content jumping. (Seen on the Android 17 emulator, 22 Dec 2026,
-      between Home and Settings and with the back gesture, before the change of screen was Material's newer one.)
 - [ ] In battery saver, and with Accessibility › Vision enhancements › Reduce transparency and blur on, the bars,
       the floating pieces and the screens behind a sheet are the all but solid wash, in both styles and both
       themes; turning either off brings the blur back without leaving the screen. (The switch's key was read on the
@@ -590,17 +564,13 @@ checks.
 
 ## The lock screen, the launcher and the screens
 
-- [ ] Apply now with System UI on OpenGL: the warning shows, the screen locks, and after unlocking the run has
-      finished and Home shows System UI on Vulkan.
 - [x] With the USB cable unplugged (with it, locking does not restart adbd), the run reconnects after the lock
       screen restarted adbd: the log shows the System UI step as succeeded. (Android 17, 12 Nov 2026)
 - [x] mDNS reports the new port after adbd restarts, rather than the old one, within the 30 seconds. (Android 17,
       12 Nov 2026: about a second after the restart)
 - [x] With USB debugging off and wireless debugging on, Apply connects, and reconnects under the lock screen, by
       turning wireless debugging off and on; the log shows it as succeeded. (Android 17, 12 Nov 2026, #2)
-- [ ] Apply now twice within a minute: the second run leaves System UI alone and says why.
 - [x] Reboot: the launcher and keyboard switch at once, and the phone is not locked.
-- [ ] After the reboot, Home says System UI switches at the next lock.
 - [x] Lock the phone: System UI is on Vulkan when it is unlocked, and wireless debugging is off again.
 - [x] The same with System UI's edge lighting helper process running. (The restart used to take the helper and
       leave System UI on OpenGL, and the run failed with "System UI came back, but not on Vulkan". The command
@@ -613,12 +583,8 @@ checks.
       locking and restarted System UI each time (device notes, section 11). Through wireless debugging, the
       power button and the lock set to None are still to try.
 - [ ] The foreground notification while waiting for the lock, and its Cancel.
-- [ ] Lock, then unlock within a few seconds: System UI is not restarted in front of the user, the log shows
-      "System UI at lock · Left for the next lock", wireless debugging is off again, and the next lock restarts it.
 - [x] The time from the lock to `am crash` at the lock. (5 seconds.)
 - [ ] With "keep wireless debugging on" set, the run at the lock connects after the 3-second settle without failing.
-- [ ] The log shows the run after a restart as "After restart", then the run at the lock as "System UI at lock".
-- [ ] The run at the lock lists only "Restart System UI": the property, set by the first part, is not set again.
 - [x] Install with no reboot: no run starts, and the log gains no "After restart" entry.
 - [x] `Settings.Global.BOOT_COUNT` reads on the phone.
 - [x] It goes up by one across a reboot.
@@ -691,14 +657,6 @@ checks.
       under its scrim. Both put right since, and measured on the emulator: it slows to its place, and never goes
       darker than under the finger, now that Navigation 3 is 1.3. The fix not seen on an S23 yet, and the right-hand edge
       not tried.)
-      (What follows were earlier motions. The one that shared the tap's fade, seen on an S23, Android 17, release build, Material in dark, 5 Dec 2026,
-      recorded at 120 fps: Home to Settings and Log, Settings to Never restart these apps, and back by the arrow,
-      each about a quarter of a second, the old screen fading as the new one fades in with a short slide, no blank
-      frame. The back gesture follows the finger, settles back when let go early and finishes when let go late,
-      but the screen being left stays still and is gone by about a third of the swipe, so what the finger moves is
-      mostly the screen behind fading in. Light and One UI not tried.) (The pull-away seen on the Android 17
-      emulator, 22 Dec 2026, from a library's screen in light: early it slid back, late it went, with no dark
-      frame.)
 - [ ] In the One UI style, screens change as the phone's own apps do: the new one slides in over the old, which gives
       way and dims. Under the back gesture the screen stays with the finger to the middle and goes on slower, the one
       behind stays dim, and let go it leaves by the edge with no jump. Compare with a page of the phone's Settings,

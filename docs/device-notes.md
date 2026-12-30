@@ -515,7 +515,21 @@ the next lock.
 `KeyguardManager.isKeyguardLocked()` is never true, and a wait for it never ends. On a phone whose lock is not
 secure (`isDeviceSecure()` false: None or Swipe) the app takes the screen going off as the lock, and "still locked"
 as the screen still being off. (Expected, from Android's documentation; not seen on a phone. Whether adbd restarts
-when the screen goes off on such a phone, as it does at a keyguard change, is not known either.)
+when the screen goes off on such a phone, as it does at a keyguard change, is not known either. Measured on an Android
+14 emulator with the lock switched off, 30 Dec 2026: the run started as the screen went off, and ten seconds later
+System UI had restarted on Vulkan.)
+
+**A phone whose Vulkan crashes.** Measured on an Android 14 emulator drawing in software, 30 Dec 2026, with 1.2.0 and
+with the code after it. Its System UI, launcher and keyboard crash as soon as they start on `skiavk`. No S23 has been
+seen to do this.
+
+| Fact | Status |
+|---|---|
+| After Apply now, System UI did not come back and the screen stayed black. The run failed after 18 seconds with "System UI came back, but not on Vulkan", and left the property on `skiavk` | Measured, 1.2.0 |
+| A restart of the phone clears the property, and the phone works. About ten seconds after the unlock the run after a restart sets it again and the crashes begin: System UI gone within seconds in 1.2.0, and the launcher crashing 68 times in half a minute in the code after it. It is the same after every restart while Apply after restart is on | Measured, both |
+
+So on such a phone restarting is not a way out by itself: Apply after restart has to be switched off, or Burkan removed,
+in those first seconds or in Android's safe mode, which starts without installed apps (expected, not tried).
 
 What follows for the app:
 
@@ -523,7 +537,9 @@ What follows for the app:
   handled. If it is the same, it applies nothing and only resumes what this boot was waiting for.
 - The run at the lock is logged as its own entry, "System UI at lock", after the "After restart" run it continues.
 
-**Waiting for Wi-Fi.** None of this has been seen on the phone yet.
+**Waiting for Wi-Fi.** None of this has been seen on the phone yet. On Android 14 and 17 emulators restarted with Wi-Fi
+off, with mobile data on in Android 14, no run failed and Vulkan was applied 8 seconds after Wi-Fi came on (30 Dec
+2026).
 
 | Fact | Status |
 |---|---|
