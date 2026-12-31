@@ -58,6 +58,7 @@ import com.composables.icons.materialsymbols.outlined.Error
 import com.composables.icons.materialsymbols.outlined.Key
 import com.composables.icons.materialsymbols.outlined.Link
 import com.composables.icons.materialsymbols.outlined.More_vert
+import com.composables.icons.materialsymbols.outlined.Nearby
 import com.composables.icons.materialsymbols.outlined.Notifications
 import com.composables.icons.materialsymbols.outlined.Notifications_active
 import com.composables.icons.materialsymbols.outlined.Timer_off
@@ -341,6 +342,15 @@ private fun StepPage(
                 text = stringResource(R.string.setup_no_wifi),
             )
         }
+        // Said before Android asks: its question speaks of the position of other devices, and Burkan wants none of
+        // that.
+        AnimatedVisibility(
+            visible = state.asksForNearbyDevices && !state.isWifiMissing,
+            enter = motion.expandInPlace(),
+            exit = motion.shrinkInPlace(),
+        ) {
+            GuideHint(MaterialSymbols.Outlined.Nearby, stringResource(R.string.setup_pair_nearby))
+        }
         // What the step found, or the work under way: each gives way to the next, and is read out as it comes.
         AnimatedContent(
             targetState = note,
@@ -384,7 +394,7 @@ private fun StepGuide(step: SetupStep, softwareInformation: Boolean, onOpen: () 
                 onClick = onOpen,
             )
             FindHelp(stringResource(R.string.setup_developer_options_help))
-            GuideHint()
+            GuideHint(MaterialSymbols.Outlined.Notifications, stringResource(R.string.setup_guide_hint))
         }
 
         SetupStep.WirelessDebugging -> {
@@ -397,7 +407,7 @@ private fun StepGuide(step: SetupStep, softwareInformation: Boolean, onOpen: () 
                 act = stringResource(R.string.setup_path_wireless_debugging_tap),
                 onClick = onOpen,
             )
-            GuideHint()
+            GuideHint(MaterialSymbols.Outlined.Notifications, stringResource(R.string.setup_guide_hint))
             FindHelp(stringResource(R.string.setup_wireless_debugging_help))
         }
 
@@ -418,22 +428,24 @@ private fun StepGuide(step: SetupStep, softwareInformation: Boolean, onOpen: () 
     }
 }
 
-/** That the instructions go along into Settings, in a notification, so the user knows where to look for them. */
+/**
+ * What to expect on the way: that the instructions go along in a notification, or that Android asks something first.
+ */
 @Composable
-private fun GuideHint() {
+private fun GuideHint(icon: ImageVector, text: String) {
     Row(
         modifier = Modifier.padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            MaterialSymbols.Outlined.Notifications,
+            icon,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(20.dp),
         )
         Text(
-            stringResource(R.string.setup_guide_hint),
+            text,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -809,6 +821,13 @@ private fun SetupWirelessDebuggingNoWifiPreview() =
 @BurkanPreview
 @Composable
 private fun SetupPairPreview() = SetupPreviewContent(sample(SetupStep.Pair))
+
+/** From Android 17 on, before its question about nearby devices. */
+@PreviewWrapper(BurkanPreviewWrapper::class)
+@BurkanPreview
+@Composable
+private fun SetupPairNearbyPreview() =
+    SetupPreviewContent(sample(SetupStep.Pair).copy(asksForNearbyDevices = true))
 
 @PreviewWrapper(BurkanPreviewWrapper::class)
 @BurkanPreview

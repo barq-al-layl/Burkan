@@ -31,24 +31,31 @@ class PairingNotifications(private val application: Application) {
         manager.createNotificationChannel(channel)
     }
 
-    /** The ongoing notification for [status]; a failure keeps the reply field so the code can be typed again. */
+    /**
+     * The ongoing notification for [status]; a failure keeps the reply field so the code can be typed again. Tapping it
+     * opens nothing: that would leave Settings, and the pairing dialog closes with it. Folded, as it is under another
+     * notification, it has no button to be seen, so what it says then is how to get to it.
+     *
+     * Every one of them has the reply field, and the same layout. That is how System UI, up to Android 14 at least,
+     * learns that a reply has arrived and closes the field: with neither, it takes the reply for one still being typed,
+     * and goes on showing the notification once it has been taken away.
+     */
     fun forStatus(status: PairingStatus): Notification {
-        val builder = base().setOngoing(true)
+        val builder = base().setOngoing(true).addAction(replyAction())
         when (status) {
             PairingStatus.Idle, PairingStatus.WaitingForCode -> builder
                 .setContentTitle(application.getString(R.string.pairing_waiting_title))
-                .setStyledText(application.getString(R.string.pairing_waiting_text))
-                .addAction(replyAction())
-            PairingStatus.Paired -> builder
-                .setContentTitle(application.getString(R.string.pairing_done_title))
-                .setStyledText(application.getString(R.string.pairing_done_text))
-            PairingStatus.Pairing -> builder
+                .setStyledText(
+                    application.getString(R.string.pairing_waiting_text),
+                    folded = application.getString(R.string.pairing_waiting_folded),
+                )
+            // Paired is for the outcome to say, in a moment.
+            PairingStatus.Pairing, PairingStatus.Paired -> builder
                 .setContentTitle(application.getString(R.string.pairing_in_progress_title))
-                .setProgress(0, 0, true)
+                .setStyledText(application.getString(R.string.pairing_in_progress_text))
             is PairingStatus.Failed -> builder
                 .setContentTitle(application.getString(R.string.pairing_failed_title))
                 .setStyledText(application.getString(status.error.messageRes()))
-                .addAction(replyAction())
         }
         return builder.build()
     }
@@ -60,7 +67,7 @@ class PairingNotifications(private val application: Application) {
 
     /** The notification left behind once the session is over: paired, or why not. */
     fun showOutcome(status: PairingStatus) {
-        val builder = base().setAutoCancel(true)
+        val builder = base().setAutoCancel(true).setContentIntent(openApp())
         if (status == PairingStatus.Paired) {
             builder.setContentTitle(application.getString(R.string.pairing_done_title))
                 .setStyledText(application.getString(R.string.pairing_done_text))
@@ -79,10 +86,9 @@ class PairingNotifications(private val application: Application) {
     private fun base(): NotificationCompat.Builder = NotificationCompat.Builder(application, CHANNEL_ID)
         .setSmallIcon(R.drawable.ic_notification)
         .setOnlyAlertOnce(true)
-        .setContentIntent(openApp())
 
-    private fun NotificationCompat.Builder.setStyledText(text: String): NotificationCompat.Builder =
-        setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))
+    private fun NotificationCompat.Builder.setStyledText(text: String, folded: String = text) =
+        setContentText(folded).setStyle(NotificationCompat.BigTextStyle().bigText(text))
 
     private fun replyAction(): NotificationCompat.Action {
         val input = RemoteInput.Builder(KEY_CODE)

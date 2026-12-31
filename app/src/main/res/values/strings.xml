@@ -36,19 +36,24 @@
     <string name="setup_developer_options_title">Turn on Developer options</string>
     <string name="setup_developer_options_text">In Settings, open About phone › Software information and tap Build number 7 times.</string>
     <string name="setup_build_number_direct">In About phone, tap Build number 7 times.</string>
+    <!-- The step in a few words, for its notification while that is folded: about 35 characters fit. -->
+    <string name="setup_developer_options_folded">Tap Build number 7 times</string>
     <string name="setup_developer_options_help">Look for Build number in About phone or Software information. Enter your PIN if Settings asks.</string>
     <string name="setup_developer_options_action">Open About phone</string>
     <string name="setup_already_on">Already on</string>
     <string name="setup_developer_options_met">Developer options are on</string>
     <string name="setup_wireless_debugging_title">Turn on Wireless debugging</string>
     <string name="setup_wireless_debugging_text">In Developer options, turn on Wireless debugging and tick “Always allow on this network”.</string>
+    <string name="setup_wireless_debugging_folded">Then tick “Always allow”</string>
     <string name="setup_wireless_debugging_short">Turn on Wireless debugging and tick “Always allow on this network”.</string>
     <string name="setup_wireless_debugging_help">Wireless debugging is near the end of Developer options, under Debugging. Its switch stays grey until the phone is on Wi-Fi.</string>
     <string name="setup_wireless_debugging_action">Open Settings</string>
     <string name="setup_wireless_debugging_met">Wireless debugging is on</string>
     <string name="setup_pair_title">Pair Burkan with this phone</string>
     <string name="setup_pair_text">Keep the code on screen. Swipe down, tap “Enter code” in Burkan’s notification and type the 6-digit code.</string>
-    <string name="setup_pair_help">In Wireless debugging, tap “Pair device with pairing code”. The code appears in the dialog. If you closed it, tap the same row again for a new code.</string>
+    <string name="setup_pair_help">In Wireless debugging, tap “Pair device with pairing code”. The code appears in the dialog. If you closed it, tap the same row again for a new code. If Burkan’s notification shows no “Enter code”, swipe down on it.</string>
+    <!-- Before Android 17's own question, which speaks of finding, connecting to and locating nearby devices. -->
+    <string name="setup_pair_nearby">Android first asks about nearby devices. Allow it: Burkan only looks for this phone.</string>
     <string name="setup_pair_open_action">Open Wireless debugging</string>
     <string name="setup_pair_waiting">Waiting for the code in Burkan’s notification…</string>
     <string name="setup_pair_in_progress">Pairing…</string>
@@ -283,10 +288,13 @@
     <string name="pairing_channel_name">Pairing</string>
     <string name="pairing_channel_description">Where you type the pairing code from Wireless debugging.</string>
     <string name="pairing_waiting_title">Type the pairing code</string>
+    <!-- While the notification is folded, with no button to be seen: about 35 characters fit. -->
+    <string name="pairing_waiting_folded">Swipe this down to enter the code</string>
     <string name="pairing_waiting_text">Tap Enter code, then type the 6-digit code shown in Wireless debugging.</string>
     <string name="pairing_reply_action">Enter code</string>
     <string name="pairing_reply_label">Pairing code</string>
     <string name="pairing_in_progress_title">Pairing…</string>
+    <string name="pairing_in_progress_text">This takes a few seconds.</string>
     <string name="pairing_failed_title">Pairing did not work</string>
     <string name="pairing_done_title">Paired</string>
     <string name="pairing_done_text">Return to Burkan to finish setup.</string>

@@ -31,10 +31,20 @@ class NotificationSetupGuide(private val application: Application) : SetupGuide 
     private val manager = application.getSystemService(NotificationManager::class.java)
 
     override fun show(step: SetupStep) {
-        val (title, text) = when (step) {
-            SetupStep.DeveloperOptions -> R.string.setup_developer_options_title to
-                if (hasSoftwareInformation) R.string.setup_developer_options_text else R.string.setup_build_number_direct
-            SetupStep.WirelessDebugging -> R.string.setup_wireless_debugging_title to R.string.setup_wireless_debugging_text
+        // Folded, a notification has room for a few words: what to do there. Where that is can wait for the rest.
+        val (title, folded, text) = when (step) {
+            SetupStep.DeveloperOptions -> Triple(
+                R.string.setup_developer_options_title,
+                R.string.setup_developer_options_folded,
+                if (hasSoftwareInformation) R.string.setup_developer_options_text else R.string.setup_build_number_direct,
+            )
+
+            SetupStep.WirelessDebugging -> Triple(
+                R.string.setup_wireless_debugging_title,
+                R.string.setup_wireless_debugging_folded,
+                R.string.setup_wireless_debugging_text,
+            )
+
             else -> return
         }
         // Quiet: it is there when the shade is pulled down, and does not interrupt Settings.
@@ -45,12 +55,11 @@ class NotificationSetupGuide(private val application: Application) : SetupGuide 
                 NotificationManager.IMPORTANCE_LOW,
             ).apply { description = application.getString(R.string.setup_guide_channel_description) },
         )
-        val body = application.getString(text)
         val notification = NotificationCompat.Builder(application, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(application.getString(title))
-            .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentText(application.getString(folded))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(application.getString(text)))
             .setContentIntent(openApp())
             .setAutoCancel(true)
             .build()

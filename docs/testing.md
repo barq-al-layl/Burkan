@@ -222,6 +222,9 @@ With the minified release build, signed with a test key, on an Android 14 emulat
 - [ ] With setup complete, forget Burkan under Wireless debugging's paired devices, then open the app: it leaves
       Home for Setup at the Pair step, and pairing again leads through Connect, Permission and Battery back to
       Home. (Covered by tests only.)
+- [ ] With another notification above it, the pairing notification says to swipe it down, which brings out Enter code;
+      tapping it leaves the pairing dialog open. Once paired, only "Paired" is left in the shade, and nothing once Burkan
+      is back in front. (Seen on the Android 14 and 17 emulators, 30 Dec 2026.)
 - [ ] Type a code that is not six digits into the notification twice in a row: the reply field stops waiting both
       times. (It used to go on waiting the second time. Seen on an emulator with Android 17; not on a phone.)
 - [ ] With wireless debugging off, open Home and force-stop Burkan from Settings within ten seconds, while the

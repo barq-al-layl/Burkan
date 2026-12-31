@@ -14,11 +14,13 @@ import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.android.ServiceKey
 import io.github.barqallayl.burkan.feature.connection.data.PairingRepository
 import io.github.barqallayl.burkan.feature.connection.data.PairingStatus
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
@@ -77,6 +79,9 @@ class PairingService(
             val updates = launch { pairing.status.drop(1).collect(notifications::update) }
             pairing.runSession()
             updates.cancel()
+            // System UI closes the reply field a moment after the code was sent from it. Taken away before that, the
+            // notification stays in the shade, up to Android 14 at least, beside the word that the phone is paired.
+            delay(REPLY_CLOSES)
             stopForeground(STOP_FOREGROUND_REMOVE)
             notifications.showOutcome(pairing.status.value)
             stopSelf()
@@ -90,6 +95,9 @@ class PairingService(
 
     companion object {
         const val ACTION_REPLY = "io.github.barqallayl.burkan.action.PAIRING_REPLY"
+
+        /** Measured at under half a second. */
+        private val REPLY_CLOSES = 1.seconds
     }
 }
 

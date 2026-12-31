@@ -73,6 +73,8 @@ data class SetupState(
     val isShizukuInstalled: Boolean = true,
     /** The current step needs wireless debugging switched on, and the phone is not on Wi-Fi, where it cannot be. */
     val isWifiMissing: Boolean = false,
+    /** Pair's action is met first by Android's question about nearby devices, from Android 17 on. */
+    val asksForNearbyDevices: Boolean = false,
     val pairing: PairingStatus = PairingStatus.Idle,
     val isConnecting: Boolean = false,
     val failure: AppError? = null,
@@ -196,6 +198,7 @@ class SetupViewModel(
         // A failure belongs to the step it happened on; once setup has moved elsewhere it no longer applies.
         val failure = state.failure.takeIf { current.isAutomatic && current == state.current }
         val wifiMissing = !met && current.needsWifi && !wirelessDebugging.isWifiConnected()
+        val asksForNearbyDevices = !met && current == SetupStep.Pair && !discovery.isAllowed()
         val shizukuRunning = current == SetupStep.Shizuku && shizuku.isRunning()
         val shizukuInstalled = current != SetupStep.Shizuku || shizukuRunning || shizuku.appPackage() != null
         reduce {
@@ -204,6 +207,7 @@ class SetupViewModel(
                 done = done,
                 isCurrentMet = met,
                 isWifiMissing = wifiMissing,
+                asksForNearbyDevices = asksForNearbyDevices,
                 isShizukuRunning = shizukuRunning,
                 isShizukuInstalled = shizukuInstalled,
                 failure = failure,

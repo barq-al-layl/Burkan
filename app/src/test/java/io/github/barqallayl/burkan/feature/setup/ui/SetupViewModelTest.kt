@@ -347,13 +347,16 @@ class SetupViewModelTest {
         deviceState.setupStepsDone.value = SetupStep.Pair.ordinal
         viewModel().testWithInternalState(this) {
             val creating = runOnCreate()
-            awaitState { it.current == SetupStep.Pair }
+            // The page says so before the question comes up.
+            awaitState { it.current == SetupStep.Pair && it.asksForNearbyDevices }
 
             containerHost.onAction(SetupStep.Pair)
             assertEquals(SetupSideEffect.RequestLocalNetworkPermission, awaitSideEffect())
             assertEquals(0, launcher.starts)
 
             discovery.allowed = true
+            containerHost.refresh()
+            awaitState { !it.asksForNearbyDevices }
             containerHost.onLocalNetworkResult(granted = true)
             assertEquals(SetupSideEffect.OpenDeveloperOptions, awaitSideEffect())
             assertEquals(1, launcher.starts)
