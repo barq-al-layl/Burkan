@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -71,6 +70,7 @@ internal fun SideBySideHome(
     innerPadding: PaddingValues,
     appBar: BurkanAppBar,
     scrollState: ScrollState,
+    answerScroll: ScrollState,
     showError: Boolean,
     follow: Boolean,
     expansion: MutableState<Boolean?>,
@@ -87,8 +87,9 @@ internal fun SideBySideHome(
             .widthIn(max = SIDE_BY_SIDE_MAX_WIDTH),
         horizontalArrangement = Arrangement.spacedBy(GroupGap * 2),
     ) {
-        // The answer, in the middle of what the bar and the actions leave of the pane. If the window is too short
-        // for it, it scrolls on its own, under the bar as the other pane does. The actions are docked at the foot,
+        // The answer, in the middle of what the bar and the actions leave of the pane. A phone held sideways leaves too
+        // little for the words under the picture, which would put them behind the actions: there they stand beside it.
+        // If the window is too short even so, the pane scrolls on its own, under the bar as the other pane does. The actions are docked at the foot,
         // above the navigation bar, as they are on Home in a tall window: they never move, so the main one is never
         // pushed off the screen, and what scrolls under them fades away at the edge.
         var dockHeight by remember { mutableIntStateOf(0) }
@@ -98,17 +99,21 @@ internal fun SideBySideHome(
                 .fillMaxHeight(),
         ) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
+                val top = innerPadding.calculateTopPadding()
+                val bottom = with(LocalDensity.current) { dockHeight.toDp() }
+                val room = maxHeight - top - bottom
                 Column(
                     modifier = Modifier
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(answerScroll)
                         .heightIn(min = maxHeight)
-                        .padding(
-                            top = innerPadding.calculateTopPadding(),
-                            bottom = with(LocalDensity.current) { dockHeight.toDp() },
-                        ),
+                        .padding(top = top, bottom = bottom),
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    StatusGroup(state, HERO_SIZE_COMPACT, inPane = true)
+                    if (room < HERO_SIZE_COMPACT + answerHeight()) {
+                        StatusGroupBeside(state, room.coerceIn(HERO_SIZE_LEAST, HERO_SIZE_COMPACT))
+                    } else {
+                        StatusGroup(state, HERO_SIZE_COMPACT, inPane = true)
+                    }
                 }
             }
             Box(
@@ -116,7 +121,7 @@ internal fun SideBySideHome(
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .onSizeChanged { dockHeight = it.height }
-                    .footFade()
+                    .footFade(below = GroupGap)
                     .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
                     .padding(top = FadeRise, bottom = GroupGap),
             ) {
@@ -143,6 +148,9 @@ internal fun SideBySideHome(
 /** Keep enough room for the compact picture and the split action in each half of a short window. */
 internal fun useHomePanes(width: Dp, height: Dp, available: Dp): Boolean =
     available >= 256.dp * 2 && (width >= SIDE_BY_SIDE_WIDTH || height < SIDE_BY_SIDE_HEIGHT)
+
+/** The picture is not drawn smaller than this, however short the window. */
+private val HERO_SIZE_LEAST = 96.dp
 
 /** Material's medium width. */
 private val SIDE_BY_SIDE_WIDTH = 600.dp

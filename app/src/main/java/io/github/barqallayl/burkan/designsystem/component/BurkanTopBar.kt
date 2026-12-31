@@ -29,9 +29,11 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,6 +62,7 @@ import io.github.barqallayl.burkan.R
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.BurkanIcons
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
+import kotlinx.coroutines.flow.first
 
 /** How much room a screen's title takes at the top in the Material style, before its content is scrolled. */
 enum class BarSize {
@@ -163,6 +166,7 @@ fun BurkanTopBar(
 ) {
     val material = appBar?.material
     val flexible = material != null && appBar.size != BarSize.Small
+    if (flexible) StartShrunk(material, contentScroll)
     // Material hands a flexible bar's title to both of its rows, each with its own style: the small row's is
     // titleLarge, and there the title keeps to one line.
     val smallRowSize = MaterialTheme.typography.titleLarge.fontSize
@@ -207,34 +211,37 @@ fun BurkanTopBar(
             actions,
         )
 
-        material != null && appBar.size == BarSize.Large -> LargeFlexibleTopAppBar(
-            title = heading,
-            modifier = modifier.glass(appBar),
-            subtitle = subtitleText,
-            navigationIcon = navigationIcon,
-            actions = actions,
-            colors = glassBarColors,
-            scrollBehavior = material,
-        )
+        material != null && appBar.size == BarSize.Large -> GlassBehind(appBar, contentScroll, modifier) {
+            LargeFlexibleTopAppBar(
+                title = heading,
+                subtitle = subtitleText,
+                navigationIcon = navigationIcon,
+                actions = actions,
+                colors = glassBarColors,
+                scrollBehavior = material,
+            )
+        }
 
-        material != null && appBar.size == BarSize.Medium -> MediumFlexibleTopAppBar(
-            title = heading,
-            modifier = modifier.glass(appBar),
-            subtitle = subtitleText,
-            navigationIcon = navigationIcon,
-            actions = actions,
-            colors = glassBarColors,
-            scrollBehavior = material,
-        )
+        material != null && appBar.size == BarSize.Medium -> GlassBehind(appBar, contentScroll, modifier) {
+            MediumFlexibleTopAppBar(
+                title = heading,
+                subtitle = subtitleText,
+                navigationIcon = navigationIcon,
+                actions = actions,
+                colors = glassBarColors,
+                scrollBehavior = material,
+            )
+        }
 
-        appBar != null -> TopAppBar(
-            title = titleBlock,
-            modifier = modifier.glass(appBar),
-            navigationIcon = navigationIcon,
-            actions = actions,
-            colors = glassBarColors,
-            scrollBehavior = material,
-        )
+        appBar != null -> GlassBehind(appBar, contentScroll, modifier) {
+            TopAppBar(
+                title = titleBlock,
+                navigationIcon = navigationIcon,
+                actions = actions,
+                colors = glassBarColors,
+                scrollBehavior = material,
+            )
+        }
 
         else -> TopAppBar(
             title = titleBlock,
@@ -244,6 +251,47 @@ fun BurkanTopBar(
         )
     }
 }
+
+/**
+ * A flexible bar that comes to a screen already scrolled starts shrunk, as scrolling there would have left it. It does so
+ * when the style is changed to Material: a new bar starts at its full height, and would lie over the content.
+ */
+@Composable
+private fun StartShrunk(bar: TopAppBarScrollBehavior, contentScroll: (() -> Int)?) {
+    LaunchedEffect(bar) {
+        val state = bar.state
+        if (contentScroll == null || contentScroll() == 0 || state.heightOffset != 0f) return@LaunchedEffect
+        // How far it can shrink is known once it has been laid out.
+        state.heightOffset = snapshotFlow { state.heightOffsetLimit }.first { it > -Float.MAX_VALUE }
+    }
+}
+
+/**
+ * A Material [bar] on its glass, a layer of its own so that it can come in with the content without the title fading with
+ * it. [contentScroll] is how far that has been scrolled; without it the glass is always there.
+ */
+@Composable
+private fun GlassBehind(
+    appBar: BurkanAppBar,
+    contentScroll: (() -> Int)?,
+    modifier: Modifier,
+    bar: @Composable () -> Unit,
+) {
+    Box(modifier) {
+        Box(
+            Modifier
+                .matchParentSize()
+                .graphicsLayer {
+                    alpha = if (contentScroll == null) 1f else (contentScroll() / GlassComesIn.toPx()).coerceIn(0f, 1f)
+                }
+                .glass(appBar),
+        )
+        bar()
+    }
+}
+
+/** How far the content is scrolled when the glass over it is all there: less than any screen's own top margin. */
+private val GlassComesIn = 8.dp
 
 /** A glass bar has no fill of its own, scrolled or not: the glass behind it is all of its background. */
 private val glassBarColors

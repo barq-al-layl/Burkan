@@ -255,6 +255,7 @@ internal fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, i
     val oneUi = LocalAppStyle.current == AppStyle.OneUi
     val appBar = rememberBurkanAppBar(BarSize.Medium)
     val scrollState = rememberScrollState()
+    val answerScroll = rememberScrollState()
     // In a wide window, or one too short for the answer and the lists one above the other, Material sets them side by
     // side, the actions under the answer.
     val sideBySide = !oneUi && sideBySideWindow()
@@ -282,7 +283,7 @@ internal fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, i
         topBar = {
             BurkanTopBar(
                 appBar = appBar,
-                contentScroll = { scrollState.value },
+                contentScroll = { if (sideBySide) maxOf(scrollState.value, answerScroll.value) else scrollState.value },
                 title = stringResource(R.string.app_name),
                 actions = {
                     // Filled, as a bar's actions are when they stand alone at the top of an app's first screen.
@@ -308,12 +309,12 @@ internal fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, i
             } else {
                 Box {
                     NavigationButtonsGlass(appBar, Modifier.align(Alignment.BottomCenter))
-                    // The screen's colour under the button, fading in: what scrolls under it dims away rather than
-                    // being cut off at a line.
+                    // The screen's colour, fading in behind the button: what scrolls under it is gone where the button
+                    // ends, rather than coming out below it cut in half.
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .footFade()
+                            .footFade(below = GroupGap)
                             .navigationBarsPadding()
                             .padding(horizontal = ContentMargin)
                             .padding(top = FadeRise, bottom = GroupGap)
@@ -334,6 +335,7 @@ internal fun HomeContent(state: HomeState, zone: ZoneId, actions: HomeActions, i
                 innerPadding,
                 appBar,
                 scrollState,
+                answerScroll,
                 showError = showError,
                 follow = follow,
                 expansion = expansion,

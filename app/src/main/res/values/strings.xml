@@ -126,9 +126,9 @@
     <string name="settings_theme">Dark theme</string>
     <string name="settings_pure_black">Pure black</string>
     <string name="settings_pure_black_unavailable">Only in the dark theme</string>
-    <string name="settings_seed_color">Color</string>
+    <string name="settings_seed_color">Colour</string>
     <string name="settings_palette_style">Palette style</string>
-    <string name="settings_palette_style_text">How the color is spread over the rest of the app.</string>
+    <string name="settings_palette_style_text">How the colour is spread over the rest of the app.</string>
     <string name="settings_palette_style_by_phone">Set by the phone</string>
     <string name="seed_wallpaper">Wallpaper</string>
     <string name="seed_blue">Blue</string>
@@ -383,7 +383,7 @@
     <string name="apply_failed_title">Vulkan was not applied</string>
     <string name="apply_failed_text">Open Burkan to see what went wrong.</string>
     <string name="apply_waiting_for_lock_title">System UI switches at the next lock</string>
-    <string name="apply_waiting_for_lock_text">The rest is on Vulkan. Restarting it now would lock the screen.</string>
+    <string name="apply_waiting_for_lock_text">The rest of the system is on Vulkan. Restarting it now would lock the screen.</string>
     <string name="apply_ready_title">Wi-Fi is connected</string>
     <string name="apply_ready_text">Burkan can apply Vulkan now.</string>
     <string name="apply_ready_action">Apply</string>
@@ -407,7 +407,7 @@
     <string name="trigger_manual">Manual</string>
     <string name="trigger_boot">After restart</string>
     <string name="trigger_at_lock">System UI at lock</string>
-    <string name="trigger_external">Shortcut or another app</string>
+    <string name="trigger_external">Outside Burkan</string>
     <string name="shortcut_apply">Apply now</string>
     <string name="shortcut_apply_long">Apply Vulkan now</string>
     <string name="shortcut_restart_all">Restart all apps</string>
@@ -442,16 +442,18 @@
     <string name="home_open_settings">Settings</string>
     <string name="home_headline_active">Vulkan is active</string>
     <string name="home_headline_not_applied">Vulkan is not applied</string>
-    <string name="home_not_applied_text">Everything is on OpenGL.</string>
+    <string name="home_not_applied_text">System and new apps are on OpenGL.</string>
     <string name="home_partly_text">Some of it is on Vulkan and some is still on OpenGL.</string>
     <string name="home_unknown_text">Burkan could not read which renderer is in use.</string>
+    <!-- After a restart, under "Not connected to Wi-Fi". -->
+    <string name="home_no_wifi_waiting">Burkan applies Vulkan by itself once the phone is on Wi-Fi.</string>
     <string name="home_headline_no_wifi">Not connected to Wi-Fi</string>
     <string name="home_headline_debugging_off">Wireless debugging is off</string>
     <string name="home_headline_local_network">Burkan needs nearby devices</string>
     <string name="home_headline_not_paired">Burkan is no longer paired</string>
     <string name="home_headline_partly">Partly applied</string>
     <string name="home_headline_waiting_lock">Waiting for the lock</string>
-    <string name="home_waiting_lock_text">System UI switches to Vulkan when you next lock the phone. Everything else already has.</string>
+    <string name="home_waiting_lock_text">System UI switches to Vulkan when you next lock the phone. The rest of the system already has.</string>
     <string name="home_headline_unknown">Cannot connect</string>
     <string name="home_checking">Checking…</string>
     <string name="home_value_checking">Checking</string>

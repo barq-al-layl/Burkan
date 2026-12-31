@@ -189,6 +189,7 @@ The status, and the two actions. The two styles lay it out differently; what it 
   Material says it once, in one line in their place. Apply now is unavailable until the phone can be asked, and
   Material's menu lists Restart all apps and Back to OpenGL disabled, with "Burkan cannot reach the phone" under
   each.
+  After a restart without Wi-Fi it says instead that Burkan applies Vulkan by itself once the phone is on Wi-Fi.
 - **Detail rows**: New apps (from the property), System UI, Launcher, Keyboard — each "Vulkan", "OpenGL",
   "Not drawn yet" (running, with nothing drawn, as the keyboard is from its restart until it is shown) or "Unknown",
   from `dumpsys gfxinfo`, each with its own icon as well as the word. While the status is read the rows
@@ -266,7 +267,8 @@ The status, and the two actions. The two styles lay it out differently; what it 
   In a window 600dp wide or more, or less than 480dp tall as a phone held sideways is, the answer and its actions
   stand at the start and the strip and runs at the end, side by side, each pane scrolling on its own under the
   frosted bar. Each pane needs at least 256 dp after margins and system bars. Otherwise the screen keeps one
-  column. The answer sits in the middle of its pane, with the actions docked at the pane's foot.
+  column. The answer sits in the middle of its pane, with the actions docked at the pane's foot. Where the pane is too
+  short for the words under the picture, as on a phone held sideways, they stand beside it, clear of the actions.
 - **In the One UI style** nothing is docked: a summary card at the top carries the state in large words, the main
   action and Restart all apps side by side where they fit, otherwise one above the other. The main action is
   blue when there is something to do and grey otherwise. Apply after restart shows its value under its name
@@ -348,7 +350,7 @@ Four groups: Applying, Connection, Appearance and About.
   any sheet without choosing an action. The first tap that starts closing a sheet wins, even if Back
   finishes the slide. In Material the dark theme is one row of buttons at any text size, followed by Pure
   black, a switch on by default that draws the dark theme on black for the S23's OLED screen; it can be used only
-  while the app is dark, and says so while it is not. Color opens a sheet of swatches, each a disc of the primary,
+  while the app is dark, and says so while it is not. Colour opens a sheet of swatches, each a disc of the primary,
   secondary and tertiary colours it makes in the chosen palette style, the chosen one a cookie with a tick and its
   name heavier; Wallpaper takes the phone's own scheme, so Palette style then reads "Set by the phone" and cannot
   be opened. Palette style opens a list with each style's swatch beside its name. Both sheets stay open to try one

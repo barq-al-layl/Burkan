@@ -101,7 +101,7 @@ fun CrashScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .footFade()
+                        .footFade(below = GroupGap)
                         .navigationBarsPadding()
                         .padding(horizontal = ContentMargin)
                         .padding(top = FadeRise, bottom = GroupGap)

@@ -391,14 +391,15 @@ Metro, one graph:
   that is over in a frame or two shows nothing rather than an indicator that flashes. The log and Settings do this.
 - **Material's top bars are frosted glass** (`designsystem/component/Glass.kt`, built on Haze). A screen's list
   runs under its top bar and shows through it blurred and washed with the screen's colour. The screen marks its
-  scrolling content with `Modifier.glassSource(appBar)`, and `BurkanTopBar` frosts itself. A screen whose list is
+  scrolling content with `Modifier.glassSource(appBar)`, and `BurkanTopBar` frosts itself as the content is scrolled
+  under it, which it learns from `contentScroll`. A screen whose list is
   searched, Never restart these apps and the licences, has the search as its top bar instead (`BurkanSearchAppBar`):
   the way back and the field, glass too, going as the list is scrolled on and back on the first scroll the other
   way, with the screen's title heading the list (`BurkanListTitle`). Material's own `AppBarWithSearch` is not used,
   as it keeps the keyboard from its field until a search of its own opens. Buttons docked at the
   foot are not glass, as Material blurs nothing behind its own docked and floating actions: they float over the
-  content on their own fill, and the foot takes `Modifier.footFade()`, a fade of the screen's colour over the
-  navigation bar and `FootFadeAbove` (4 dp) above it, so the content dims away under the gesture handle. Nothing is
+  content on their own fill, and the foot takes `Modifier.footFade()`, a fade of the screen's colour from
+  the middle of the lowest button to its end, so that a row does not come out below it cut in half. Above that nothing is
   laid behind the buttons; a disabled one, whose fill is a see-through tint, is backed with the screen's colour so
   the content does not show through it. `FadeRise` is the room kept above the buttons. A blur reads across a whole
   bar; around a button it only smears the text under it. A screen does not set a bar's colours. A screen's title is as large as its

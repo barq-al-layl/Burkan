@@ -632,7 +632,12 @@ class HomeViewModelTest {
         shell.reply(ShellCommands.gfxInfoAll(), stdout = fixture("gfxinfo-all.txt"))
         viewModel().testWithInternalState(this) {
             val creating = runOnCreate()
-            containerHost.reviewApps().join()
+            containerHost.refresh().join()
+            awaitState { it.status is StatusState.Loaded && !it.isCheckingBehind }
+
+            containerHost.reviewApps()
+            // The old answer gives way at once: the new one takes a few seconds on a phone.
+            awaitState { it.status == StatusState.Loading }
             val reviewing = awaitState { it.isShowingBehind }
             assertFalse(reviewing.behind.isNullOrEmpty())
             assertTrue(launcher.started.isEmpty())

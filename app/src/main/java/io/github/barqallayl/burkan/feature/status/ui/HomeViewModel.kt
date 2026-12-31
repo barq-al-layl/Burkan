@@ -282,9 +282,13 @@ class HomeViewModel(
     /** An app's icon, for the list of open apps. */
     suspend fun icon(packageName: PackageName): ImageBitmap? = icons.icon(packageName)
 
-    /** The count in a notification may be old. Use a current reading, joining any check Home already started. */
+    /**
+     * The count in a notification may be old. Use a current reading, joining any check Home already started. It takes a
+     * few seconds, so Home says that it is checking rather than show the old answer until the list comes up.
+     */
     fun reviewApps() = intent {
         if (state.run != ApplyRunState.Idle) return@intent
+        reduce { if (state.isCheckingBehind) state else state.copy(status = StatusState.Loading, behind = null) }
         if (!state.isRefreshing && !state.isCheckingBehind) refresh().join()
         container.stateFlow.first { !it.isRefreshing && !it.isCheckingBehind }
         if (state.run == ApplyRunState.Idle && !state.behind.isNullOrEmpty()) {

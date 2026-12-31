@@ -340,6 +340,43 @@ class HomeContentTest {
     }
 
     @Test
+    fun `after a restart without Wi-Fi Home says that Burkan goes on by itself`() {
+        state = idle.copy(status = StatusState.Failed(ConnectionError.NoWifi), waitingFor = WaitReason.Wifi)
+        show(AppStyle.Material)
+        rule.onNodeWithText("Not connected to Wi-Fi").assertExists()
+        rule.onNodeWithText("Burkan applies Vulkan by itself once the phone is on Wi-Fi.", useUnmergedTree = true)
+            .assertExists()
+        rule.onNodeWithText("Waiting for Wi-Fi").assertDoesNotExist()
+    }
+
+    @Test
+    // A Galaxy S23's 360 dp, less its status bar and gesture handle, which a test's window does not have.
+    @Config(qualifiers = "w780dp-h312dp-land-xhdpi")
+    fun `on a phone held sideways the answer is clear of the action docked under it`() {
+        show(AppStyle.Material)
+        val answer = rule.onNodeWithText("Vulkan is active", useUnmergedTree = true)
+            .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val action = rule.onNodeWithText("Apply again").fetchSemanticsNode().boundsInRoot
+        assertTrue(answer.bottom <= action.top, "$answer is behind $action")
+    }
+
+    @Test
+    fun `changing One UI to Material on a scrolled Home does not lay an open title bar over it`() {
+        var style by mutableStateOf(AppStyle.OneUi)
+        rule.setContent {
+            BurkanPreviewTheme(appStyle = style) { HomeContent(state, ZoneOffset.UTC, HomeActions()) }
+        }
+        rule.onNode(hasScrollAction()).performTouchInput { swipeUp() }
+
+        style = AppStyle.Material
+
+        // Shrunk, the title is in the row of the bar's buttons; open, it is under them.
+        val title = rule.onNodeWithText("Burkan").fetchSemanticsNode().boundsInRoot
+        val button = rule.onNodeWithContentDescription("Settings").fetchSemanticsNode().boundsInRoot
+        assertTrue(title.top < button.bottom, "$title is under $button")
+    }
+
+    @Test
     fun `the network instruction appears once beside Developer options`() {
         state = idle.copy(
             status = StatusState.Failed(ConnectionError.WirelessDebuggingRefused),

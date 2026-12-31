@@ -55,8 +55,10 @@ private fun heroLook(state: HomeState): ShapeLook = when {
     state.isPhoneBusy -> PhoneShapes.busy
     else -> when (state.headline) {
         Headline.VulkanActive -> PhoneShapes.good
-        Headline.PartlyApplied, Headline.WaitingForLock ->
-            ShapeLook(MaterialShapes.Cookie9Sided, burkanStatusColors.heldUpContainer)
+        Headline.PartlyApplied -> ShapeLook(MaterialShapes.Cookie9Sided, burkanStatusColors.heldUpContainer)
+        // The same shape, as System UI is all that is left, but calm: nothing is asked of the user.
+        Headline.WaitingForLock ->
+            ShapeLook(MaterialShapes.Cookie9Sided, MaterialTheme.colorScheme.surfaceContainerHigh)
 
         Headline.NotApplied -> PhoneShapes.notApplied
         Headline.Unknown, null -> PhoneShapes.busy

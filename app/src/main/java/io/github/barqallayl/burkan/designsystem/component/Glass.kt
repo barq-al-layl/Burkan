@@ -46,7 +46,8 @@ import io.github.barqallayl.burkan.designsystem.burkanMotion
 /**
  * Frosted glass, for the Material style's bars: what scrolls under a bar shows through it, blurred and washed with
  * the screen's own colour. With nothing under it a bar is simply the colour of the screen, so it needs no line and
- * no fill of its own to appear when the content moves.
+ * no fill of its own to appear when the content moves. The frost itself comes in with the content: a blur reaches past
+ * the bar's edge, and at rest it would draw what is just below the bar as a pale band that ends at a line.
  *
  * A screen marks its scrolling content with [glassSource] and each bar over it with [glass], both with the screen's
  * [BurkanAppBar]. One UI's bars are not glass: there the content fades out under them and [glass] does nothing. What
@@ -74,31 +75,32 @@ fun Modifier.glass(bar: BurkanAppBar): Modifier {
 }
 
 /**
- * The foot of a screen whose actions are docked at the bottom, in the Material style: a fade of the screen's own
- * colour over the system's navigation bar and [above] it, clear at its top and the screen's colour at the screen's
- * edge, so the content passing under the gesture handle dims away rather than meeting it at a line. Nothing is laid
- * behind the buttons themselves: they float over the content on their own fill, as Material's floating actions do.
+ * The foot of a screen whose actions are docked at the bottom, [below] above the system's navigation bar, in the
+ * Material style: a fade of the screen's own colour, clear at the middle of the lowest button and solid where it ends.
+ * What scrolls under the button is gone by then. It would otherwise come out below it, and a row at rest there would
+ * show the lower half of its text and nothing of its name. Above that nothing is laid behind the buttons: they float
+ * over the content on their own fill, as Material's floating actions do.
  *
- * With Android's three navigation buttons there is no fade: [NavigationButtonsGlass] is behind them.
+ * It ends above Android's three navigation buttons, which have [NavigationButtonsGlass] behind them.
  *
  * Not glass: a blur reads across a whole bar, but in the sliver around a button it only smears the text passing
  * under it. Material blurs nothing behind its own floating and docked actions; a scrim, as this is, is its way of
  * keeping content from fighting what is drawn over it. In One UI, which docks nothing, it does nothing.
  */
 @Composable
-fun Modifier.footFade(above: Dp = FootFadeAbove): Modifier {
+fun Modifier.footFade(below: Dp): Modifier {
     if (LocalAppStyle.current == AppStyle.OneUi) return this
     val surface = MaterialTheme.colorScheme.surface
     val navigationBar = WindowInsets.navigationBars
     val buttons = WindowInsets.navigationButtons
     return drawBehind {
-        if (buttons.getBottom(this) > 0) return@drawBehind
-        val height = (navigationBar.getBottom(this) + above.toPx()).coerceAtMost(size.height)
-        val top = size.height - height
+        val solidFrom = size.height - navigationBar.getBottom(this) - below.toPx()
+        val top = (solidFrom - FootFadeHeight.toPx()).coerceAtLeast(0f)
+        // Past the end of the gradient its last colour goes on.
         drawRect(
-            Brush.verticalGradient(listOf(surface.copy(alpha = 0f), surface), startY = top, endY = size.height),
+            Brush.verticalGradient(listOf(surface.copy(alpha = 0f), surface), startY = top, endY = solidFrom),
             topLeft = Offset(0f, top),
-            size = Size(size.width, height),
+            size = Size(size.width, size.height - buttons.getBottom(this) - top),
         )
     }
 }
@@ -138,8 +140,8 @@ fun NoNavigationButtonsStrip() {
     SideEffect { window?.isNavigationBarContrastEnforced = false }
 }
 
-/** How far above the navigation bar the foot's fade begins. */
-val FootFadeAbove: Dp = 4.dp
+/** The height the foot's fade takes to become solid: half a docked button's. */
+private val FootFadeHeight = 28.dp
 
 /** The room kept above a docked action, between it and the content that ends above it. */
 val FadeRise: Dp = 24.dp

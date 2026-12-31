@@ -3,6 +3,8 @@ package io.github.barqallayl.burkan.feature.status.ui
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -50,15 +52,9 @@ import io.github.barqallayl.burkan.feature.status.model.Headline
  */
 @Composable
 internal fun StatusGroup(state: HomeState, size: Dp, inPane: Boolean = false) {
-    val titleStyle = MaterialTheme.typography.headlineMediumEmphasized
-    val noteStyle = MaterialTheme.typography.bodyLarge
-    val note = statusNote(state)
     val tight = !inPane && size < HERO_SIZE
     // Centre a lone answer in the same space as a title and two lines of guidance. Allow longer answers to grow.
     val titleInset = if (tight) 0.dp else 12.dp
-    val answerHeight = with(LocalDensity.current) {
-        titleInset + titleStyle.lineHeight.toDp() + 8.dp + noteStyle.lineHeight.toDp() * 2
-    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -67,30 +63,71 @@ internal fun StatusGroup(state: HomeState, size: Dp, inPane: Boolean = false) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         HomeHero(state, size = size)
-        // The answer changes by itself, as the phone is read and as a run goes on. The headline and its note are
-        // one thing to TalkBack, read out once when either changes, without taking over from what is being read.
-        Column(
-            modifier = Modifier
-                .heightIn(min = answerHeight)
-                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-            verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                statusTitle(state),
-                style = titleStyle,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = titleInset, start = 8.dp, end = 8.dp),
-            )
-            if (note.isNotEmpty()) Text(
-                note,
-                style = noteStyle,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                minLines = 2,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
-        }
+        StatusAnswer(
+            state,
+            align = TextAlign.Center,
+            titlePadding = PaddingValues(top = titleInset, start = 8.dp, end = 8.dp),
+            notePadding = PaddingValues(horizontal = 16.dp),
+            modifier = Modifier.heightIn(min = titleInset + answerHeight()),
+        )
+    }
+}
+
+/** [StatusGroup] with the words beside the picture, for a pane too short for the one above the other. */
+@Composable
+internal fun StatusGroupBeside(state: HomeState, size: Dp) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        HomeHero(state, size = size)
+        StatusAnswer(state, align = TextAlign.Start, modifier = Modifier.weight(1f))
+    }
+}
+
+/** The room a title of one line and two lines of guidance take. */
+@Composable
+internal fun answerHeight(): Dp = with(LocalDensity.current) {
+    MaterialTheme.typography.headlineMediumEmphasized.lineHeight.toDp() + 8.dp +
+        MaterialTheme.typography.bodyLarge.lineHeight.toDp() * 2
+}
+
+/**
+ * The answer in words. It changes by itself, as the phone is read and as a run goes on. The headline and its note are
+ * one thing to TalkBack, read out once when either changes, without taking over from what is being read.
+ */
+@Composable
+private fun StatusAnswer(
+    state: HomeState,
+    align: TextAlign,
+    modifier: Modifier = Modifier,
+    titlePadding: PaddingValues = PaddingValues(),
+    notePadding: PaddingValues = PaddingValues(),
+) {
+    val note = statusNote(state)
+    val centred = align == TextAlign.Center
+    Column(
+        modifier = modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+        horizontalAlignment = if (centred) Alignment.CenterHorizontally else Alignment.Start,
+    ) {
+        Text(
+            statusTitle(state),
+            style = MaterialTheme.typography.headlineMediumEmphasized,
+            textAlign = align,
+            modifier = Modifier.padding(titlePadding),
+        )
+        if (note.isNotEmpty()) Text(
+            note,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = align,
+            minLines = if (centred) 2 else 1,
+            modifier = Modifier.padding(notePadding),
+        )
     }
 }
 
@@ -144,7 +181,13 @@ internal fun statusNote(state: HomeState): String {
             }
         }
         failed != null -> stringResource(
-            failed.error.networkNote?.takeIf { state.showsNetworkNotice } ?: failed.error.messageRes(),
+            when {
+                // The notice that says so is not shown beside this: see [Notices].
+                state.waitingFor == WaitReason.Wifi && failed.error.type() == AppErrorType.NoWifi ->
+                    R.string.home_no_wifi_waiting
+
+                else -> failed.error.networkNote?.takeIf { state.showsNetworkNotice } ?: failed.error.messageRes()
+            },
         )
         headline == null -> ""
         headline == Headline.VulkanActive && !state.behind.isNullOrEmpty() ->
