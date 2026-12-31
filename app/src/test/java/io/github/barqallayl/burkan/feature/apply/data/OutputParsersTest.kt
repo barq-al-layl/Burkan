@@ -78,6 +78,23 @@ class OutputParsersTest {
     }
 
     @Test
+    fun `recent apps are the tasks the user can go back to, without the home app`() {
+        assertEquals(
+            names("com.example.notes", "org.example.chat", "net.example.reader").toSet(),
+            parseRecentPackages(fixture("dumpsys-activity-recents.txt")),
+        )
+        assertEquals(emptySet(), parseRecentPackages("Can't find service: activity\n"))
+    }
+
+    @Test
+    fun `foreground services are told from processes that are only bound to or kept`() {
+        assertEquals(
+            names("com.example.tunnel", "org.example.music", "net.example.recorder").toSet(),
+            parseForegroundServicePackages(fixture("dumpsys-activity-processes-states.txt")),
+        )
+    }
+
+    @Test
     fun `widget providers come from Widgets and hosts from Hosts`() {
         val widgets = parseWidgetPackages(fixture("dumpsys-appwidget.txt"))
 

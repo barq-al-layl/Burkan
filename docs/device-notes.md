@@ -206,8 +206,9 @@ The port of the script's full flow, for a phone that has been running on OpenGL 
    The app sends 25 packages to a command. On the S23 a batch takes about a second: closing 612 packages took
    24 seconds in 25 batches, and reopening 95 took 9 seconds, in a run of 43 seconds in all with Vulkan already
    active (15 Dec 2026, One UI 9). (Measured, from the run's log.)
-7. `am force-stop <home package>`, wait about two seconds, start home again (section 2).
-8. Relaunch the remembered running apps and the widget packages with `am start`.
+7. `am force-stop <home package>`, wait about two seconds, start home again if it was in front (section 2).
+8. Relaunch the remembered open apps (section 6) and the widget packages with `am start`, then Burkan after two more
+   seconds: an app may open a second screen by itself just after its first.
 9. `am crash <current keyboard package>`.
 10. Restore the state from section 4.
 11. `am crash com.android.systemui`, last of all, as in the light apply.
@@ -334,6 +335,22 @@ whole token. Lines look like:
 Split each line on anything that is not `[A-Za-z0-9_.]` and look the tokens up in the package set. A substring
 search matches `com.android.settings` inside `com.android.settings.intelligence`, and needs one pass over the
 dump per package instead of one in total. (Measured: 117 substring matches against 110 exact ones.)
+
+**Which of them the user has open.** Running is much more than open: Android keeps apps running that were never opened.
+Of the running packages, those are brought back that are among the recent apps, or at work in a foreground service.
+
+- `dumpsys activity recents`: a block for each task, headed `  * Recent #1: Task{8ed5495 #50 type=standard …}`, with
+  `    mActivityComponent=package/class` in it. The home app's own are `type=home`.
+- `dumpsys activity processes`: the list by recent use says how each process is kept, `FGS` for a foreground service:
+  `    Proc # 1: fg +50 F/S/FGS  ---NFU  t: 0 1895:package:process/u0a208 (fg-service-act)`.
+
+Measured on emulators, 30 Dec 2026: on Android 14, of 226 apps stopped 2 were opened again where it had been 37; on
+Android 17, of 258, 3 where it had been 61. Not yet run on the S23, where 95 to 106 were reopened before. Where the
+recent apps cannot be read, every running app counts as open, as before.
+
+A package with two icons, as the Google app has, answers the lookup of its launcher activity with Android's chooser,
+`android/com.android.internal.app.ResolverActivity`. It is not opened, as the chooser would ask the user. (Measured on
+the Android 14 emulator.)
 
 ---
 

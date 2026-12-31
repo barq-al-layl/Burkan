@@ -48,7 +48,9 @@ In this order they take one sitting of about half an hour, with two or three res
       rings, the widgets show their contents, the live wallpaper is the same, Wi-Fi calling is registered, typing
       works, and auto-rotate, the accessibility services and Edge panels are as before. The run takes about a minute.
       (On the emulators the alarm was kept, the open apps were opened again, and the keyboard stayed the default and
-      came up. 43 seconds on the S23 for 612 apps.)
+      came up. 43 seconds on the S23 for 612 apps.) Only apps that were open, show a widget or work in a foreground
+      service come up again, and Burkan is in front at the end. (2 of 226 on the Android 14 emulator and 3 of 258 on the
+      Android 17 one, 30 Dec 2026.)
 - [ ] **The run after a restart leaves you where you are.** Restart with Wi-Fi off, open an app, turn Wi-Fi on: the app
       stays in front while Vulkan is applied, the back gesture and the recent apps work, and pressing home afterwards
       shows the home screen as it was. (Seen on the Android 14 and 17 emulators, 30 Dec 2026, with the launcher on

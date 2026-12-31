@@ -13,7 +13,8 @@ data class FullApplyInputs(
     val installed: List<PackageName>,
     val inputMethods: Set<PackageName>,
     val wallpaper: PackageName?,
-    val running: Set<PackageName>,
+    /** The apps to bring back: what the user has open, and what works in a foreground service. */
+    val open: Set<PackageName>,
     val widgets: WidgetPackages,
     val keyboard: PackageName?,
     /** Each setting's value before the run; null when it was unset. */
@@ -83,9 +84,9 @@ object FullApplyPlan {
                 recent.filter { it in stoppableSet }.distinct().take(limit)
             }
         }
-        val wanted = inputs.running + inputs.widgets.providers + inputs.widgets.hosts
-        // Bring back what was running or backs a widget, if it was stopped. SystemUI and the launcher have their own
-        // steps.
+        val wanted = inputs.open + inputs.widgets.providers + inputs.widgets.hosts
+        // Bring back what the user had open or what backs a widget, if it was stopped. SystemUI and the launcher have
+        // their own steps.
         val relaunched = stopped.filter { it in wanted && it != ShellCommands.SystemUi && it != launcher }
 
         return ApplyPlan(

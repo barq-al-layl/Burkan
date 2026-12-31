@@ -222,6 +222,8 @@ The status, and the two actions. The two styles lay it out differently; what it 
   if it was there. So a run started from Burkan ends in Burkan once the phone is unlocked, and the run after a restart
   does not take its owner out of the app they have opened meanwhile.
 - **Restart all apps** applies Vulkan and closes eligible apps. Those that were open or show a widget reopen.
+  Open are the running apps among the recent apps, and those at work in a foreground service, as a VPN is. Android
+  keeps many more running in the background; opened again, they would come up with screens nobody asked for.
   The confirmation warns about unsaved work, a flash and, when System UI will restart, a brief lock.
   Each time it starts with all eligible apps selected. Choosing up to 30 or 70 recent apps shows that Burkan
   enables usage access and that it stays on until turned off in Settings. If Android supplies no recent apps,

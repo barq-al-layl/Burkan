@@ -1,0 +1,9 @@
+  Process LRU list (sorted by oom_adj, 7 total, non-act at 2, non-svc at 2):
+    PERS #6: pers   F/ /PER  LCMNFU  t: 0 1987:com.android.systemui/u0a91 (fixed)
+    Proc # 0: fg     T/A/TOP  LCMNFU  t: 0 7001:com.example.notes/u0a301 (top-activity)
+    Proc # 4: prcp   F/S/FGS  ---NFU  t: 0 7010:com.example.tunnel/u0a304 (fg-service)
+    Proc # 1: fg +50 F/S/FGS  ---NFU  t: 0 7012:net.example.recorder/u0a306 (fg-service-act)
+    Proc # 3: prcp   F/S/FGS  LCMNFUATI  t: 0 7011:org.example.music:player/u0a305 (fg-service)
+    Proc #12: prcp   F/ /BFGS ---NFU  t: 0 7003:org.example.chat/u0a303 (service)
+    Proc #16: cch+ 5 b/ /CEM  ------  t: 0 7002:org.example.weather:remote/u0a302 (cch-empty)
+      - ConnectionRecord{187238c u0 CR IMP FGS com.example.calls/.CallService:@c9630bf flags=0x4000041}

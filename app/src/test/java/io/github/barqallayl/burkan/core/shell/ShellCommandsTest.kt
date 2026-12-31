@@ -110,10 +110,26 @@ class ShellCommandsTest {
         assertEquals(
             "c=\$(cmd package resolve-activity --brief -a android.intent.action.MAIN " +
                 "-c android.intent.category.LAUNCHER com.example.a | tail -n 1); " +
-                "case \"\$c\" in */*) am start -n \"\$c\" -a android.intent.action.MAIN " +
+                "case \"\$c\" in android/*) ;; */*) am start -n \"\$c\" -a android.intent.action.MAIN " +
                 "-c android.intent.category.LAUNCHER >/dev/null 2>&1;; esac; true",
             ShellCommands.launchAll(listOf(PackageName.known("com.example.a"))).line,
         )
+    }
+
+    @Test
+    fun `an app with two icons is passed over, as Android would ask which of them to open`() {
+        val line = ShellCommands.launchAll(listOf(PackageName.known("com.example.a"))).line
+        // Stand-ins for the phone's commands: `am` says that it was asked to start something. The line discards what it
+        // prints, so it is told on a file of its own.
+        fun started(answer: String): String {
+            val calls = File.createTempFile("started", null).apply { deleteOnExit() }
+            sh("cmd() { echo '$answer'; }; am() { echo \"\$3\" >> ${calls.path}; }; $line")
+            return calls.readText().trim()
+        }
+
+        assertEquals("com.example.a/.Main", started("com.example.a/.Main"))
+        assertEquals("", started("android/com.android.internal.app.ResolverActivity"))
+        assertEquals("", started("No activity found"))
     }
 
     @Test

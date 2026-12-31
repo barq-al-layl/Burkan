@@ -101,6 +101,7 @@ class ApplyFlowTest {
                 "ime list -s",
                 "dumpsys wallpaper",
                 "dumpsys activity processes",
+                "dumpsys activity recents",
                 "dumpsys appwidget",
                 "settings get secure default_input_method",
                 // The settings to put back are read by the app itself. Only one that reads as unset there is
@@ -128,15 +129,13 @@ class ApplyFlowTest {
                 listOf(
                     "com.google.android.googlequicksearchbox",
                     "com.samsung.android.app.dressroom",
-                    "com.android.settings",
                     "com.example.notes.widget",
-                    "org.example.weather",
                     "org.example.chat",
                     FixtureDevice.Self.value,
                 ).joinToString(separator = "") { packageName ->
-                    "c=\$(cmd package resolve-activity --brief -a android.intent.action.MAIN " +
+                    (if (packageName == FixtureDevice.Self.value) "sleep 2; " else "") + "c=\$(cmd package resolve-activity --brief -a android.intent.action.MAIN " +
                         "-c android.intent.category.LAUNCHER $packageName | tail -n 1); " +
-                        "case \"\$c\" in */*) am start -n \"\$c\" -a android.intent.action.MAIN " +
+                        "case \"\$c\" in android/*) ;; */*) am start -n \"\$c\" -a android.intent.action.MAIN " +
                         "-c android.intent.category.LAUNCHER >/dev/null 2>&1;; esac; "
                 } + "true",
                 "settings get secure default_input_method",

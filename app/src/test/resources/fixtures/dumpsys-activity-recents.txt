@@ -1,0 +1,50 @@
+ACTIVITY MANAGER RECENT TASKS (dumpsys activity recents)
+mRecentsUid=10137
+mRecentsComponent=ComponentInfo{com.sec.android.app.launcher/com.android.quickstep.RecentsActivity}
+mFreezeTaskListReordering=false
+mFreezeTaskListReorderingPendingTimeout=false
+  Recent tasks:
+  * Recent #0: Task{fa6a101 #20 type=home I=com.sec.android.app.launcher/.activities.LauncherActivity}
+    userId=0 effectiveUid=u0a137 mCallingUid=u0a137 mUserSetupComplete=true mCallingPackage=com.sec.android.app.launcher mCallingFeatureId=null
+    intent={act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10200000 cmp=com.sec.android.app.launcher/.activities.LauncherActivity}
+    mActivityComponent=com.sec.android.app.launcher/.activities.LauncherActivity
+    autoRemoveRecents=false isPersistable=true activityType=2
+    Activities=[ActivityRecord{aa6a101 u0 com.sec.android.app.launcher/.activities.LauncherActivity t20}]
+    askedCompatMode=false inRecents=true isAvailable=true
+    taskId=20 rootTaskId=20
+    mHasBeenVisible=true
+  * Recent #1: Task{8ed5495 #21 type=standard A=10301:com.example.notes}
+    userId=0 effectiveUid=u0a301 mCallingUid=u0a137 mUserSetupComplete=true mCallingPackage=com.sec.android.app.launcher mCallingFeatureId=null
+    affinity=10301:com.example.notes
+    intent={act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.example.notes/.MainActivity}
+    mActivityComponent=com.example.notes/.MainActivity
+    autoRemoveRecents=false isPersistable=true activityType=1
+    Activities=[ActivityRecord{aed5495 u0 com.example.notes/.MainActivity t21}]
+    askedCompatMode=false inRecents=true isAvailable=true
+    taskId=21 rootTaskId=21
+    mHasBeenVisible=true
+  * Recent #2: Task{1cf7bef #22 type=standard A=10303:org.example.chat}
+    userId=0 effectiveUid=u0a303 mCallingUid=u0a137 mUserSetupComplete=true mCallingPackage=com.sec.android.app.launcher mCallingFeatureId=null
+    affinity=10303:org.example.chat
+    intent={act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=org.example.chat/org.example.chat.ui.Home}
+    mActivityComponent=org.example.chat/org.example.chat.ui.Home
+    autoRemoveRecents=false isPersistable=true activityType=1
+    Activities=[ActivityRecord{acf7bef u0 org.example.chat/org.example.chat.ui.Home t22}]
+    askedCompatMode=false inRecents=true isAvailable=true
+    taskId=22 rootTaskId=22
+    mHasBeenVisible=true
+  * Recent #3: Task{2c9fd41 #23 type=standard A=10310:net.example.reader}
+    userId=0 effectiveUid=u0a310 mCallingUid=u0a137 mUserSetupComplete=true mCallingPackage=com.sec.android.app.launcher mCallingFeatureId=null
+    affinity=10310:net.example.reader
+    intent={act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=net.example.reader/.Shelf}
+    mActivityComponent=net.example.reader/.Shelf
+    autoRemoveRecents=false isPersistable=true activityType=1
+    Activities=[]
+    askedCompatMode=false inRecents=true isAvailable=true
+    taskId=23 rootTaskId=23
+    mHasBeenVisible=true
+
+  Visible recent tasks (most recent first):
+  * RecentTaskInfo #0: 
+    id=21 userId=0 hasTask=true lastActiveTime=32726
+    baseIntent=Intent { act=android.intent.action.MAIN cmp=com.example.notes/.MainActivity }

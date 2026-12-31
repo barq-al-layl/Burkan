@@ -26,6 +26,7 @@ object FixtureDevice {
         reply(ShellCommands.listInputMethods(), stdout = fixture("ime-list.txt"))
         reply(ShellCommands.dumpWallpaper(), stdout = fixture("dumpsys-wallpaper.txt"))
         reply(ShellCommands.dumpProcesses(), stdout = fixture("dumpsys-activity-processes.txt"))
+        reply(ShellCommands.dumpRecents(), stdout = fixture("dumpsys-activity-recents.txt"))
         reply(ShellCommands.dumpAppWidgets(), stdout = fixture("dumpsys-appwidget.txt"))
         reply(
             ShellCommands.getSetting(SettingKey.DefaultInputMethod),
