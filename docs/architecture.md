@@ -105,9 +105,9 @@ Later and Apply now equal room, with the warning about locking the screen above 
 (`GettingStartedPage.kt`) holds the choice of connection.
 
 On steps that ask for action, a drawing stands for the step: a bell for notifications, waves for Wireless
-debugging, a code of six digits for pairing. Each style has its own drawing of it, on one of Material's shapes
-or on One UI's rounded tile. Shizuku keeps its key. The drawing gives way to a working mark, a failure or a
-tick without moving the heading. Completed steps keep their ticks when the user goes back.
+debugging, a code of six digits for pairing, two links of a chain for keeping it. Each style has its own drawing of it,
+on one of Material's shapes or on One UI's rounded tile. Shizuku keeps its key. The drawing gives way to a working
+mark, a failure or a tick without moving the heading. Completed steps keep their ticks when the user goes back.
 
 | Step | Action | Its check passes when |
 |---|---|---|

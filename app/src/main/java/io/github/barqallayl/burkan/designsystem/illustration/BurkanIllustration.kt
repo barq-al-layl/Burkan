@@ -41,6 +41,7 @@ internal enum class Illustration(val motion: PictureMotion = PictureMotion.Quiet
     DeveloperOptions(PictureMotion.Prompt, margin = 22),
     Wireless(PictureMotion.Prompt, margin = 5),
     Pair(PictureMotion.Prompt, margin = 11),
+    KeepPaired(PictureMotion.Prompt, margin = 20),
     Restart(PictureMotion.Prompt, margin = 16),
     Ready(PictureMotion.Event, margin = 5),
 }

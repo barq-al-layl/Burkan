@@ -168,6 +168,19 @@ internal class Paper(
     }
 }
 
+/**
+ * Two links of a chain that come together, the [first] passing over the [second] on one side, so that they hold each
+ * other.
+ */
+internal fun Paper.links(first: Color, second: Color, line: Float) {
+    val apart = 10f * left(end = 0.6f)
+    piece(80, 80, angle = -45f) {
+        piece(80, 80, dx = -apart) { rect(34, 64, 54, 32, 16, first, line) }
+        piece(80, 80, dx = apart) { rect(72, 64, 54, 32, 16, second, line) }
+        piece(80, 80, dx = -apart) { path("M62 64H72A16 16 0 0 1 86.5 73.5", first, line) }
+    }
+}
+
 /** The angle of a bell that is rung once and dies away. */
 internal fun Paper.swing(): Float = 16 * progress(0f, 0.18f) - 26 * progress(0.18f, 0.39f) +
     15 * progress(0.39f, 0.59f) - 7 * progress(0.59f, 0.78f) + 2 * progress(0.78f, 1f)

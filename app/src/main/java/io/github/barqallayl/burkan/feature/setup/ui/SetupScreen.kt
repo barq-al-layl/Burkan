@@ -461,8 +461,9 @@ private val SetupStep.picture: Illustration?
         SetupStep.DeveloperOptions -> Illustration.DeveloperOptions
         SetupStep.WirelessDebugging -> Illustration.Wireless
         SetupStep.Pair -> Illustration.Pair
+        SetupStep.KeepPairing -> Illustration.KeepPaired
         SetupStep.Battery -> Illustration.Restart
-        SetupStep.Shizuku, SetupStep.Finishing, SetupStep.KeepPairing -> null
+        SetupStep.Shizuku, SetupStep.Finishing -> null
     }
 
 /** Keep the heading in place as the prompt gives way to a working mark, a failure or the tick. */
@@ -473,7 +474,7 @@ private fun StepMark(step: SetupStep, state: MarkState) {
     val picture = step.picture
     val room = when (picture) {
         null -> PageMarkSize
-        Illustration.Notifications, Illustration.Restart -> illustrationSize(140.dp, 84.dp)
+        Illustration.Notifications, Illustration.KeepPaired, Illustration.Restart -> illustrationSize(140.dp, 84.dp)
         else -> illustrationSize(96.dp, PageMarkSize)
     }
     AnimatedContent(

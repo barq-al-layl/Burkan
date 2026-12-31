@@ -20,7 +20,7 @@ private enum class Hue(val top: Color, val bottom: Color, val deep: Color) {
 private val Illustration.hue: Hue
     get() = when (this) {
         Illustration.History, Illustration.DeveloperOptions -> Hue.Navy
-        Illustration.Search -> Hue.Teal
+        Illustration.Search, Illustration.KeepPaired -> Hue.Teal
         Illustration.Apps, Illustration.Wireless -> Hue.Blue
         Illustration.Libraries, Illustration.Pair -> Hue.Violet
         Illustration.Unreadable -> Hue.Grey
@@ -67,6 +67,7 @@ private fun Paper.symbol(picture: Illustration, tile: OneUiTile) = when (picture
     Illustration.DeveloperOptions -> phone(tile)
     Illustration.Wireless -> waves()
     Illustration.Pair -> code(tile)
+    Illustration.KeepPaired -> chain()
     Illustration.Restart -> arrow()
     Illustration.Ready -> tick()
 }
@@ -138,6 +139,8 @@ private fun Paper.code(tile: OneUiTile) {
     rect(38, 56, 84, 44, 16, Color.White)
     repeat(6) { dot(50 + 12 * it, 78, 2f + 2f * typed(it), lerp(tile.pale, tile.deep, typed(it))) }
 }
+
+private fun Paper.chain() = piece(80, 78, dy = -2f, scale = 0.86f) { links(Color.White, Color.White, 11.5f) }
 
 private fun Paper.arrow() = piece(80, 80, angle = -360f * left()) {
     path("M106.6 88.7A28 28 0 1 1 105 67.3M106 50V67.4H88.7", Color.White, 10.5f)

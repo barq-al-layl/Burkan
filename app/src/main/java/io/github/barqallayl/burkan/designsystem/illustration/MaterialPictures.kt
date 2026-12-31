@@ -45,6 +45,7 @@ internal fun Paper.material(picture: Illustration, tones: MaterialTones) = when 
     Illustration.DeveloperOptions -> developerOptions(tones)
     Illustration.Wireless -> wireless(tones)
     Illustration.Pair -> pair(tones)
+    Illustration.KeepPaired -> keepPaired(tones)
     Illustration.Restart -> restart(tones)
     Illustration.Ready -> ready(tones)
 }
@@ -179,6 +180,11 @@ private fun Paper.pair(tones: MaterialTones) = with(tones) {
     rect(26, 56, 108, 42, 14, back)
     rect(26, 56, 108, 42, 14, main, LINE)
     repeat(6) { dot(45 + 14 * it, 77, 2f + 2.3f * typed(it), lerp(second, main, typed(it))) }
+}
+
+private fun Paper.keepPaired(tones: MaterialTones) = with(tones) {
+    rect(20, 20, 120, 120, 44, back)
+    links(main, second, LINE)
 }
 
 private fun Paper.restart(tones: MaterialTones) = with(tones) {
