@@ -63,8 +63,8 @@ performance gains it does not measure.
 
 ## Brand Commitments
 
-- The name is Burkan: "Vulkan" sounds like "volcano", which is *burkan* in Arabic. The logo is to be redesigned;
-  until then nothing new is built on the current one.
+- The name is Burkan: "Vulkan" sounds like "volcano", which is *burkan* in Arabic. The logo is a pale volcano on
+  Burkan's blue, with an ember above its V-shaped crater. The launcher, themed, notification and store icons draw it.
 - Two designs are kept, both first-class and kept in step: Material 3 Expressive, which a new install starts in on
   every phone, and a One UI style that follows Samsung's own system apps. The Material style starts in Burkan's own
   blue and offers a choice of colour, the wallpaper's among them, and of palette style; One UI keeps the one blue,
