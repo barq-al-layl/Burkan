@@ -118,13 +118,22 @@ cmd role get-role-holders android.app.role.HOME
 
 which prints the package (several are separated by `;`). (Both formats Expected, from Android's source.)
 
-Restart it by stopping it, waiting about two seconds, and starting home:
+Restart it by stopping it, waiting about two seconds, and starting home, if the home screen is what was in front:
 
 ```
-am force-stop <home package>; sleep 2; am start -a android.intent.action.MAIN -c android.intent.category.HOME
+front="$(dumpsys window displays 2>/dev/null | grep -m 1 mFocusedApp=)"
+am force-stop <home package>; sleep 2
+case "$front" in ''|*=null*|*" <home package>/"*) am start -a android.intent.action.MAIN -c android.intent.category.HOME;; esac
 ```
 
-Starting home brings the home screen to the front. (Expected.)
+Starting home brings the home screen to the front, over whatever app is there. (Measured on Android 14 and 17
+emulators, 30 Dec 2026: Clock and Chrome were left 9 seconds after Wi-Fi came on.) It is not needed behind another app:
+
+| Fact | Status |
+|---|---|
+| Stopped behind another app, the emulators' launcher is started again by Android within a second, has drawn, on the new renderer, and the app stays in front. It is the app that shows the recent apps, which System UI keeps bound | Measured on Android 14 and 17 emulators, 30 Dec 2026. Expected of One UI Home, which is that app on a Galaxy; not yet looked at |
+| A home app that does not show the recent apps starts with the next press of home | Expected |
+| `mFocusedApp=ActivityRecord{… u0 package/class t50}` names the app in front, also with the screen off or locked, when nothing is resumed | Measured on the same emulators |
 
 **Launching an app** (to bring a widget host or provider back):
 

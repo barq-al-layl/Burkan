@@ -63,8 +63,7 @@ class ApplyFlowTest {
                 "dumpsys gfxinfo com.sec.android.app.launcher",
                 "dumpsys gfxinfo com.samsung.android.honeyboard",
                 "setprop debug.hwui.renderer skiavk",
-                "am force-stop com.sec.android.app.launcher; sleep 2; " +
-                    "am start -a android.intent.action.MAIN -c android.intent.category.HOME",
+                RESTART_LAUNCHER,
                 // The default keyboard before and after its restart: it is put back if the restart changed it.
                 "settings get secure default_input_method",
                 "am crash \"\$(pidof -s com.samsung.android.honeyboard || echo com.samsung.android.honeyboard)\"",
@@ -123,9 +122,9 @@ class ApplyFlowTest {
                     "com.example.camera.pro",
                     "org.example.chat",
                 ),
-                "am force-stop com.sec.android.app.launcher; sleep 2; " +
-                    "am start -a android.intent.action.MAIN -c android.intent.category.HOME",
-                // What was running or backs a widget, and was stopped; then Burkan itself, to be left in front.
+                RESTART_LAUNCHER,
+                // What the user had open or backs a widget, and was stopped; then Burkan itself, to be left in front.
+                // Settings and the weather app were running too, but are not among the recent apps.
                 listOf(
                     "com.google.android.googlequicksearchbox",
                     "com.samsung.android.app.dressroom",

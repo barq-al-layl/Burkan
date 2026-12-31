@@ -117,6 +117,19 @@ class ShellCommandsTest {
     }
 
     @Test
+    fun `the home screen comes to the front only if it was there, or nothing was`() {
+        val line = ShellCommands.restartLauncher(PackageName.known("org.example.home")).line
+        fun commands(front: String): String =
+            sh("dumpsys() { echo '$front'; }; am() { echo \"\$1\"; }; sleep() { :; }; $line").trim()
+
+        assertEquals("force-stop\nstart", commands("  mFocusedApp=ActivityRecord{7da95cd u0 org.example.home/.Home t49}"))
+        assertEquals("force-stop\nstart", commands("  mFocusedApp=null"))
+        assertEquals("force-stop\nstart", commands("no such service"))
+        assertEquals("force-stop", commands("  mFocusedApp=ActivityRecord{a75047f u0 com.example.game/.Play t50}"))
+        assertEquals("force-stop", commands("  mFocusedApp=ActivityRecord{a75047f u0 org.example.home.extra/.Play t50}"))
+    }
+
+    @Test
     fun `launching never uses monkey, which switches auto-rotate on`() {
         val line = ShellCommands.launchAll(listOf(PackageName.known("com.example.a"))).line
 

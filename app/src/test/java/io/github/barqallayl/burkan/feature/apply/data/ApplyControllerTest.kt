@@ -153,7 +153,7 @@ class ApplyControllerTest {
         assertEquals(RunResult.Succeeded, outcome?.result)
         assertTrue(outcome?.systemUiDeferred == true)
         assertTrue("am crash \"\$(pidof -s com.android.systemui || echo com.android.systemui)\"" !in shell.lines)
-        assertTrue(shell.lines.any { it.startsWith("am force-stop com.sec.android.app.launcher;") })
+        assertTrue(shell.lines.any { it == RESTART_LAUNCHER })
     }
 
     @Test
@@ -359,7 +359,7 @@ class ApplyControllerTest {
             RunOutcome(RunResult.Failed, ApplyError.RecentAppsUnknown),
             controller.run(ApplyKind.Full, RunTrigger.Manual, RestartScope.Recent30)?.copy(status = null),
         )
-        assertTrue(shell.lines.none { it.startsWith(STOP_ALL_PREFIX) || it.startsWith("am force-stop") })
+        assertTrue(shell.lines.none { it.startsWith(STOP_ALL_PREFIX) || "am force-stop" in it })
     }
 
     @Test
@@ -825,7 +825,7 @@ class ApplyControllerTest {
             listOf(ShellCommands.setVulkanRenderer().line, ShellCommands.clearRenderer().line),
             shell.lines.filter { it.startsWith("setprop") },
         )
-        assertFalse(shell.lines.any { it.startsWith("am crash") || it.startsWith("am force-stop") })
+        assertFalse(shell.lines.any { it.startsWith("am crash") || "am force-stop" in it })
         assertFalse(unfinishedRuns.unfinished)
     }
 
@@ -858,7 +858,7 @@ class ApplyControllerTest {
             log.runs.value.single().steps.map { it.copy(duration = null) },
         )
         assertTrue(ShellCommands.clearRenderer().line in shell.lines)
-        assertFalse(shell.lines.any { it.startsWith("am crash") || it.startsWith("am force-stop") })
+        assertFalse(shell.lines.any { it.startsWith("am crash") || "am force-stop" in it })
     }
 
     @Test

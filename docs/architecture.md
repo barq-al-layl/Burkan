@@ -218,6 +218,9 @@ The status, and the two actions. The two styles lay it out differently; what it 
   confirm Vulkan. Cancel is available during a run.
 - **Apply now**: sets new apps to Vulkan and restarts System UI, the launcher and the keyboard. When System UI is
   to be restarted, a confirmation says first that the screen will lock for a moment, and its button is Apply now.
+  Restarting the launcher leaves the app in front where it is, in every run: the home screen comes to the front only
+  if it was there. So a run started from Burkan ends in Burkan once the phone is unlocked, and the run after a restart
+  does not take its owner out of the app they have opened meanwhile.
 - **Restart all apps** applies Vulkan and closes eligible apps. Those that were open or show a widget reopen.
   The confirmation warns about unsaved work, a flash and, when System UI will restart, a brief lock.
   Each time it starts with all eligible apps selected. Choosing up to 30 or 70 recent apps shows that Burkan

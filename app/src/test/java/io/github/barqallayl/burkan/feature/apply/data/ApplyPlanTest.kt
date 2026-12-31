@@ -25,8 +25,7 @@ class ApplyPlanTest {
         assertEquals(
             listOf(
                 "setprop debug.hwui.renderer skiavk",
-                "am force-stop com.sec.android.app.launcher; sleep 2; " +
-                    "am start -a android.intent.action.MAIN -c android.intent.category.HOME",
+                RESTART_LAUNCHER,
                 "am crash \"\$(pidof -s com.samsung.android.honeyboard || echo com.samsung.android.honeyboard)\"",
             ),
             plan.steps.map { it.commands.single().line },
@@ -117,8 +116,7 @@ class ApplyPlanTest {
         assertEquals(
             listOf(
                 "setprop debug.hwui.renderer ''",
-                "am force-stop com.sec.android.app.launcher; sleep 2; " +
-                    "am start -a android.intent.action.MAIN -c android.intent.category.HOME",
+                RESTART_LAUNCHER,
                 "am crash \"\$(pidof -s com.samsung.android.honeyboard || echo com.samsung.android.honeyboard)\"",
             ),
             plan.steps.map { it.commands.single().line },

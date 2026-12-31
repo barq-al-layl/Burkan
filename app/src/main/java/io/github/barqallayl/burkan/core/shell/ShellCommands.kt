@@ -95,10 +95,20 @@ object ShellCommands {
         )
 
     /**
-     * Stops the home app, gives it about two seconds, and starts home again. The exit status is that of starting it.
+     * Stops the home app, gives it about two seconds, and starts home again if the home screen is what was in front, or
+     * nothing was. Behind another app it is left at that: Android brings back by itself the home app that shows the
+     * recent apps, any other starts with the next press of home, and starting it here would take whoever uses the phone
+     * out of what they are doing. The exit status is that of starting it, or 0.
+     *
+     * The app in front is asked for by `mFocusedApp`, which names it under a locked screen too.
      */
     fun restartLauncher(launcher: PackageName): ShellCommand =
-        ShellCommand("am force-stop $launcher; sleep 2; am start -a $ACTION_MAIN -c $CATEGORY_HOME", ShortTimeout)
+        ShellCommand(
+            "front=\"\$(dumpsys window displays 2>/dev/null | grep -m 1 mFocusedApp=)\"; " +
+                "am force-stop $launcher; sleep 2; " +
+                "case \"\$front\" in ''|*=null*|*\" $launcher/\"*) am start -a $ACTION_MAIN -c $CATEGORY_HOME;; esac",
+            ShortTimeout,
+        )
 
     /** The activity that answers the home intent: the user's home app, or the chooser when none is set. */
     fun resolveHomeActivity(): ShellCommand =

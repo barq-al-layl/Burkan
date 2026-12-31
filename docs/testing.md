@@ -49,13 +49,17 @@ In this order they take one sitting of about half an hour, with two or three res
       works, and auto-rotate, the accessibility services and Edge panels are as before. The run takes about a minute.
       (On the emulators the alarm was kept, the open apps were opened again, and the keyboard stayed the default and
       came up. 43 seconds on the S23 for 612 apps.)
+- [ ] **The run after a restart leaves you where you are.** Restart with Wi-Fi off, open an app, turn Wi-Fi on: the app
+      stays in front while Vulkan is applied, the back gesture and the recent apps work, and pressing home afterwards
+      shows the home screen as it was. (Seen on the Android 14 and 17 emulators, 30 Dec 2026, with the launcher on
+      Vulkan. One UI Home coming back by itself behind an app is expected, not measured: device notes, section 2.)
 - [ ] **Wi-Fi switched off in the middle of Restart all apps.** The same settings are put back, by the app itself.
       Look at Edge panels in particular: `edge_enable` is Samsung's own key, and whether the app may write it is
       expected, not measured (device notes, section 4). (Auto-rotate came back on the Android 14 emulator, 30 Dec
       2026.)
 - [ ] **Back to OpenGL, then Apply now** a minute later. The screen locks once each time; Home says "Vulkan is not
-      applied" with everything on OpenGL, then "Vulkan is active". (The first half seen on the Android 14 emulator, 30
-      Dec 2026.)
+      applied" with everything on OpenGL, then "Vulkan is active". Burkan is what the phone unlocks to, both times. (Seen
+      on the Android 17 emulator, 30 Dec 2026.)
 - [ ] **The tile and the icon's shortcut** each start an apply with another app in front, which stays there with
       nothing shown over it. The tile says "Applying…" during it. (The shortcut seen on the Android 14 emulator, 30
       Dec 2026.)
@@ -614,8 +618,7 @@ checks.
       section 2.
 - [ ] Their real output is recorded as fixtures.
 - [ ] With another home app set as the default, Home reports that app's renderer and the apply restarts it.
-- [ ] Restarting the launcher with `am start … HOME` brings it back on Vulkan, and the home screen comes to the
-      front.
+- [ ] Restarted from the home screen, the launcher comes back on Vulkan with the home screen in front.
 - [ ] If restarting the keyboard ever changes the default keyboard, `ime set` puts it back.
 - [ ] Apply now, force-stop Burkan, open it and Apply now again within a minute: System UI is left alone.
 - [ ] In the "Still on" sheet, an app's restart button restarts that app alone, and its keep button adds it to
