@@ -14,21 +14,30 @@ import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.FloatState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
@@ -171,36 +180,71 @@ fun Modifier.glassPane(bar: BurkanAppBar, tint: Color, shape: Shape): Modifier {
 }
 
 /**
- * What the app's screens are frosted by while a sheet or a dialog is open over them: [covers] counts those open.
- * `App` provides one and blurs the screens with [glassBackdrop]; a sheet or a dialog counts itself in with
- * [GlassBehindWindow].
+ * What the app's screens are frosted by while a sheet or a dialog is open over them. `App` provides one and blurs the
+ * screens with [glassBackdrop]; a sheet joins in with [frostsBehind], and a dialog with [GlassBehindWindow].
  *
  * The blur is the app's own, of its own screens. Android can blur whatever is behind a window by itself, but only
  * on phones built to: the Galaxy S23 is not one of them, and asking for it there does nothing.
  */
 @Stable
 class GlassBackdrop {
-    internal var covers by mutableIntStateOf(0)
+    /** The dialogs open. A dialog comes and goes in its place, so its blur has a motion of its own. */
+    internal var dialogs by mutableIntStateOf(0)
+
+    /** For each sheet open, how much of it is up. */
+    internal val sheets = mutableStateListOf<FloatState>()
+
+    /** How far the sheet that is furthest up has risen, from 0 to 1. */
+    internal val risen: Float get() = sheets.maxOfOrNull { it.floatValue } ?: 0f
 }
 
 val LocalGlassBackdrop = staticCompositionLocalOf<GlassBackdrop?> { null }
 
-/** Called from inside a sheet or a dialog: the screens behind it are frosted for as long as it is shown. */
+/** Called from inside a dialog: the screens behind it are frosted for as long as it is shown. */
 @Composable
 fun GlassBehindWindow() {
     val backdrop = LocalGlassBackdrop.current ?: return
     DisposableEffect(backdrop) {
-        backdrop.covers++
-        onDispose { backdrop.covers-- }
+        backdrop.dialogs++
+        onDispose { backdrop.dialogs-- }
+    }
+}
+
+/**
+ * On all of a sheet, its margins too: the screens behind are frosted as far as it is up. The blur comes with the sheet
+ * as it rises, clears under the finger that pulls it down, and is gone when the sheet is.
+ */
+@Composable
+fun Modifier.frostsBehind(): Modifier {
+    val backdrop = LocalGlassBackdrop.current ?: return this
+    val risen = remember { mutableFloatStateOf(0f) }
+    DisposableEffect(backdrop) {
+        backdrop.sheets += risen
+        onDispose { backdrop.sheets -= risen }
+    }
+    return onGloballyPositioned { sheet ->
+        val height = sheet.size.height
+        val showing = sheet.findRootCoordinates().size.height - sheet.positionInRoot().y
+        risen.floatValue = if (height > 0) (showing / height).coerceIn(0f, 1f) else 0f
     }
 }
 
 /** Blurs the screens while [backdrop] says something is open over them. The dimming is the sheet's own. */
 @Composable
 fun Modifier.glassBackdrop(backdrop: GlassBackdrop): Modifier {
-    val covered = backdrop.covers > 0 && LocalGlassBlurs.current
-    val radius by animateDpAsState(if (covered) BackdropBlur else 0.dp, burkanMotion.tint(), label = "backdrop blur")
-    return if (radius > 0.dp) blur(radius) else this
+    if (!LocalGlassBlurs.current) return this
+    val behindDialog by animateDpAsState(
+        if (backdrop.dialogs > 0) BackdropBlur else 0.dp,
+        burkanMotion.tint(),
+        label = "backdrop blur",
+    )
+    if (backdrop.sheets.isEmpty() && behindDialog == 0.dp) return this
+    // The sheet's place is read here, while drawing, so that the screens are not composed again on every frame of it.
+    return graphicsLayer {
+        val radius = maxOf(behindDialog, BackdropBlur * backdrop.risen).toPx()
+        renderEffect = if (radius > 0f) BlurEffect(radius, radius, TileMode.Clamp) else null
+        clip = true
+    }
 }
 
 private val BackdropBlur = 16.dp

@@ -463,8 +463,10 @@ Metro, one graph:
   `SnackbarHostState`, and shows its host in one place at a time: in its `Scaffold`, or inside a sheet open over
   it, which would otherwise hide it, between the sheet's content and its buttons. Undo shows its result where the
   user can see it. Ask first, with `BurkanConfirm`, only for what cannot be taken back.
-- **A sheet or a dialog frosts the screens behind it**, in both styles: it calls `GlassBehindWindow()`, and `App`
-  blurs its screens for as long as one is open (`glassBackdrop`). The blur is the app's own. Android's blur behind
+- **A sheet or a dialog frosts the screens behind it**, in both styles, and `App` blurs its screens for them
+  (`glassBackdrop`). A sheet takes `Modifier.frostsBehind()`: the blur is as strong as the sheet is up, so it clears under
+  the finger that pulls the sheet down and is gone when the sheet is. A dialog, which comes and goes in its place, calls
+  `GlassBehindWindow()`. The blur is the app's own. Android's blur behind
   a window (`FLAG_BLUR_BEHIND`) does nothing on the Galaxy S23, which is not built with it.
 - **What floats over the content in One UI is a piece of glass** (`Modifier.glassPane`): the round buttons of its
   bar, and its floating search. It blurs less than a bar and keeps half of its own colour, so that a line of

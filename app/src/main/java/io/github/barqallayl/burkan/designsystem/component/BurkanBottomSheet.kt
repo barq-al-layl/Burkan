@@ -98,11 +98,12 @@ fun BurkanBottomSheet(
         dragHandle = null,
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
-        GlassBehindWindow()
         NoNavigationButtonsStrip()
         RevealParticipant {
             SheetSurface(
-                modifier = Modifier.recordsRevealOrigin(),
+                modifier = Modifier
+                    .frostsBehind()
+                    .recordsRevealOrigin(),
                 enabled = !exit.isClosing,
                 onDismiss = { exit.close(onDismiss) },
             ) {

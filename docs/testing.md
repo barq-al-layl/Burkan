@@ -534,6 +534,9 @@ checks.
       S23, device notes section 14.) (Seen on the Android 17 emulator, 22 Dec 2026: battery saver in Material in
       light, and reduced transparency in One UI in dark, each back without leaving the screen. The other pairings
       not tried.)
+- [ ] Pull a sheet down slowly, and up again: the blur behind it clears and comes back with the sheet, in both styles,
+      and none is left once the sheet has gone. (It used to clear a moment after. Seen on the Android 14 emulator, 31 Dec
+      2026: One UI's sheet by hand, Material's in tests.)
 - [x] The screens behind a sheet and behind a confirmation are blurred as well as dimmed. (On an S23, in the One
       UI style. Android's own blur behind a window was tried first and does nothing there:
       `ro.surface_flinger.supports_background_blur` is unset, so the app blurs its own screens.)
