@@ -555,6 +555,11 @@ Metro, one graph:
   - To send the user to a setting, give a button that opens it, rather than a path in words. Where no button can
     go, as in the Log, name the screen, not every step to it.
 - Use `start`/`end`, never `left`/`right`.
+- **The app is English on every phone, and reads as English on every phone.** A paragraph takes the direction of its own
+  words and keeps to the side the screen starts from (`inItsOwnDirection`, which `BurkanTheme` lays over both type
+  scales), so a text's style comes from the theme; left to the phone's language, an Arabic phone put the full stops at the
+  wrong end. Numbers are written 0 to 9 (`Context.westernDigits`, laid over the application and
+  `MainActivity`). A digit that is typed may be any language's: read it with `digitToIntOrNull`, never against `[0-9]`.
 - **Icons are Material Symbols outlined** (`MaterialSymbols.Outlined.*`), in both styles and in the top bars too.
   Do not hand-roll a vector the set has. Anything that points, back, a chevron, an undo, comes from `BurkanIcons`
   (`designsystem/BurkanIcons.kt`), where each is mirrored once for a right-to-left layout: the set has no mirrored

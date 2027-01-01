@@ -115,6 +115,8 @@ android {
         disable += "Instantiatable"
         // The splits include x86_64, but from a list lint cannot read, so it reports the ABI as missing.
         disable += "ChromeOsAbiSupport"
+        // About an app bundle, which leaves out the languages a phone does not ask for. This is an APK, and in one language.
+        disable += "AppBundleLocaleChanges"
         // Only inside bcpkix and libadb: ADB's TLS to the phone's own adbd has no certificate authority to check
         // against, as adbd's certificate is its own. The app's own code has no trust manager.
         disable += "TrustAllX509TrustManager"

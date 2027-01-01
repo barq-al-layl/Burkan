@@ -32,6 +32,13 @@ class PairingRepositoryTest {
     }
 
     @Test
+    fun `a code typed in Arabic or Persian digits is sent as the phone shows it`() = runTest {
+        listOf("١٢٣٤٥٦", "۱۲۳ ۴۵۶").forEach { code -> assertEquals(Unit.right(), repository.pair(code), code) }
+
+        assertEquals(List(2) { "pair 127.0.0.1:41003 123456" }, client.calls)
+    }
+
+    @Test
     fun `anything but six digits is rejected before looking for the dialog`() = runTest {
         listOf("12345", "1234567", "12a456", "").forEach { code ->
             assertEquals(PairingError.InvalidCode.left(), repository.pair(code), code)

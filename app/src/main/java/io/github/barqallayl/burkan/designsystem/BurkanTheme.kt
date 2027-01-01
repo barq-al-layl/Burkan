@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.materialkolor.PaletteStyle
@@ -54,6 +55,14 @@ fun BurkanTheme(
     val currentContent by rememberUpdatedState(content)
     val content = remember { movableContentOf { currentContent() } }
     val statusColors = remember(isDarkTheme) { statusColors(isDarkTheme) }
+    val screen = LocalLayoutDirection.current
+    val typography = remember(appStyle, screen) {
+        val scale = when (appStyle) {
+            AppStyle.Material -> MaterialTypography
+            AppStyle.OneUi -> OneUiTypography
+        }
+        scale.inItsOwnDirection(screen)
+    }
     // The phone's contrast setting, which the schemes generated here follow as the phone's own scheme does.
     val contrast = contrastLevel(rememberSystemContrast())
     CompositionLocalProvider(
@@ -68,7 +77,7 @@ fun BurkanTheme(
                     MaterialExpressiveTheme(
                         colorScheme = rememberPhoneColorScheme(isDarkTheme, pureBlack),
                         motionScheme = MotionScheme.expressive(),
-                        typography = MaterialTypography,
+                        typography = typography,
                         content = content,
                     )
                 } else {
@@ -79,7 +88,7 @@ fun BurkanTheme(
                         style = paletteStyle.style,
                         specVersion = ColorSpec.SpecVersion.SPEC_2026,
                         contrastLevel = contrast,
-                        typography = MaterialTypography,
+                        typography = typography,
                         content = content,
                     )
                 }
@@ -97,7 +106,7 @@ fun BurkanTheme(
                 val colors = remember(accents, isDarkTheme) { accents.withOneUiSurfaces(isDarkTheme) }
                 MaterialExpressiveTheme(
                     colorScheme = colors,
-                    typography = OneUiTypography,
+                    typography = typography,
                     content = content,
                 )
             }
@@ -197,7 +206,7 @@ internal fun ColorScheme.withOneUiSurfaces(isDark: Boolean): ColorScheme {
  * its screens: a row's name is regular at 18 sp, a group's label small and semibold, and the titles of screens and
  * cards bold.
  */
-private val OneUiTypography: Typography = Typography().let { base ->
+internal val OneUiTypography: Typography = Typography().let { base ->
     base.copy(
         headlineMedium = base.headlineMedium.copy(fontWeight = FontWeight.Bold),
         headlineSmall = base.headlineSmall.copy(fontWeight = FontWeight.Bold),

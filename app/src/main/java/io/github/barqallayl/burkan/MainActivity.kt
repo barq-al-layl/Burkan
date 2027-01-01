@@ -1,6 +1,7 @@
 package io.github.barqallayl.burkan
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -18,6 +19,7 @@ import dev.zacsweers.metrox.android.ActivityKey
 import dev.zacsweers.metrox.viewmodel.MetroViewModelFactory
 import io.github.barqallayl.burkan.core.navigation.LocalReviewApps
 import io.github.barqallayl.burkan.core.store.StoreWarmUp
+import io.github.barqallayl.burkan.core.ui.westernDigits
 
 @Inject
 @ActivityKey
@@ -27,6 +29,11 @@ class MainActivity(
     private val stores: StoreWarmUp,
 ) : ComponentActivity() {
     private val reviewApps = mutableStateOf(false)
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        applyOverrideConfiguration(newBase.westernDigits())
+    }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

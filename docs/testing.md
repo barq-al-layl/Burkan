@@ -225,6 +225,7 @@ With the minified release build, signed with a test key, on an Android 14 emulat
 - [ ] With another notification above it, the pairing notification says to swipe it down, which brings out Enter code;
       tapping it leaves the pairing dialog open. Once paired, only "Paired" is left in the shade, and nothing once Burkan
       is back in front. (Seen on the Android 14 and 17 emulators, 30 Dec 2026.)
+- [ ] Type the pairing code with an Arabic keyboard, ١٢٣٤٥٦ for 123456: the phone pairs. (Covered by tests only.)
 - [ ] Type a code that is not six digits into the notification twice in a row: the reply field stops waiting both
       times. (It used to go on waiting the second time. Seen on an emulator with Android 17; not on a phone.)
 - [ ] With wireless debugging off, open Home and force-stop Burkan from Settings within ten seconds, while the
@@ -482,6 +483,11 @@ checks.
 - [x] Going from Home to Settings in the Material style: the old screen fades out, then the new one fades in
       while it slides a short way. (Seen frame by frame on an S23.)
 - [ ] The same in a right-to-left language: the slide runs the other way, in both styles. (Not seen on a device.)
+- [ ] With the phone in Arabic, in both styles: the app's English ends its sentences on the right side ("Restart apps?",
+      not "?Restart apps"), and the two search fields start at the right edge whatever is typed, with the cursor after it. (Seen on
+      the Android 14 emulator, 31 Dec 2026, but for One UI's search field.)
+- [ ] With the phone in Arabic (Egypt), numbers are written 0 to 9 on the screens and in the notifications, also after
+      changing between light and dark with the app open. (Seen on the Android 14 emulator, 31 Dec 2026.)
 - [ ] With TalkBack on: each screen's title, each group's title and each sheet's title is a heading; Home's
       status is read out when it changes, and a notice when it comes. (Not seen on a device.)
 - [ ] At the largest text size the buttons at the bottom of Home, the crash screen and a sheet grow with their

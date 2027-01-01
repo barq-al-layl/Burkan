@@ -7,6 +7,9 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.LayoutDirection
 import io.github.barqallayl.burkan.R
 
 /**
@@ -69,3 +72,49 @@ fun materialTypography(fontFamily: FontFamily): Typography {
 
 /** The Material style's type scale, made once. */
 val MaterialTypography: Typography = materialTypography(GoogleSansFlex)
+
+/**
+ * This scale with every paragraph laid out in the direction of its own words, on a screen laid out in [screen]. Left
+ * alone a paragraph takes the direction of the phone's language, and on an Arabic phone the app's English put its full
+ * stops and question marks at the wrong end.
+ *
+ * It keeps to the side the screen starts from all the same. By its own direction an English title on an Arabic phone
+ * would go to the far side from its icon, an app's Arabic name on an English one would too, and what is typed into a
+ * field would jump across it with the first letter.
+ */
+internal fun Typography.inItsOwnDirection(screen: LayoutDirection): Typography {
+    val start = if (screen == LayoutDirection.Rtl) TextAlign.Right else TextAlign.Left
+    fun TextStyle.own() = copy(textDirection = TextDirection.Content, textAlign = start)
+    return Typography(
+        displayLarge = displayLarge.own(),
+        displayMedium = displayMedium.own(),
+        displaySmall = displaySmall.own(),
+        headlineLarge = headlineLarge.own(),
+        headlineMedium = headlineMedium.own(),
+        headlineSmall = headlineSmall.own(),
+        titleLarge = titleLarge.own(),
+        titleMedium = titleMedium.own(),
+        titleSmall = titleSmall.own(),
+        bodyLarge = bodyLarge.own(),
+        bodyMedium = bodyMedium.own(),
+        bodySmall = bodySmall.own(),
+        labelLarge = labelLarge.own(),
+        labelMedium = labelMedium.own(),
+        labelSmall = labelSmall.own(),
+        displayLargeEmphasized = displayLargeEmphasized.own(),
+        displayMediumEmphasized = displayMediumEmphasized.own(),
+        displaySmallEmphasized = displaySmallEmphasized.own(),
+        headlineLargeEmphasized = headlineLargeEmphasized.own(),
+        headlineMediumEmphasized = headlineMediumEmphasized.own(),
+        headlineSmallEmphasized = headlineSmallEmphasized.own(),
+        titleLargeEmphasized = titleLargeEmphasized.own(),
+        titleMediumEmphasized = titleMediumEmphasized.own(),
+        titleSmallEmphasized = titleSmallEmphasized.own(),
+        bodyLargeEmphasized = bodyLargeEmphasized.own(),
+        bodyMediumEmphasized = bodyMediumEmphasized.own(),
+        bodySmallEmphasized = bodySmallEmphasized.own(),
+        labelLargeEmphasized = labelLargeEmphasized.own(),
+        labelMediumEmphasized = labelMediumEmphasized.own(),
+        labelSmallEmphasized = labelSmallEmphasized.own(),
+    )
+}
