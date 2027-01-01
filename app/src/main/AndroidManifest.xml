@@ -14,6 +14,8 @@
     <!-- Keeps the CPU awake for System UI's restart once the phone has locked, with the screen off. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Lets Android 16 and newer show a run started from the app's screens as a Live Update. Not asked for. -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
@@ -43,6 +45,7 @@
 
     <application
         android:name=".BurkanApplication"
+        android:enableOnBackInvokedCallback="true"
         android:allowBackup="true"
         android:appComponentFactory="io.github.barqallayl.burkan.core.di.BurkanAppComponentFactory"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -122,6 +125,13 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Keeps Burkan running while it restarts the phone's apps over its own adb connection, so the settings it changed are always put back." />
         </service>
+
+        <!-- Tries Vulkan before the phone's own parts are moved to it. In a process of its own, which is what crashes
+             where the graphics driver is broken. -->
+        <service
+            android:name=".feature.apply.VulkanProbeService"
+            android:exported="false"
+            android:process=":probe" />
 
         <!-- The Quick Settings tile. Only the system can bind it. -->
         <service

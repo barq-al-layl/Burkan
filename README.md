@@ -33,7 +33,7 @@ Burkan does it on the phone. It pairs once with the phone's own Wireless Debuggi
 
 <div align="center">
 
-### One UI *(default on Samsung)*
+### One UI
 <p align="center">
   <img src="app/src/test/screenshots/io.github.barqallayl.burkan.feature.status.ui.HomeScreenKt.HomeActiveOneUiDarkPreview.WITH_BACKGROUND.png" width="23%" alt="One UI Home Active" />
   <img src="app/src/test/screenshots/io.github.barqallayl.burkan.feature.status.ui.HomeScreenKt.HomeRunningOneUiDarkPreview.WITH_BACKGROUND.png" width="23%" alt="One UI Running State" />
@@ -41,7 +41,7 @@ Burkan does it on the phone. It pairs once with the phone's own Wireless Debuggi
   <img src="app/src/test/screenshots/io.github.barqallayl.burkan.feature.log.ui.LogScreenKt.LogExpandedOneUiDarkPreview.WITH_BACKGROUND.png" width="23%" alt="One UI Run Log" />
 </p>
 
-### Material 3 Expressive
+### Material 3 Expressive *(default)*
 <p align="center">
   <img src="app/src/test/screenshots/io.github.barqallayl.burkan.feature.status.ui.HomeScreenKt.HomeActiveDarkPreview.WITH_BACKGROUND.png" width="23%" alt="Material 3 Home Active" />
   <img src="app/src/test/screenshots/io.github.barqallayl.burkan.feature.status.ui.HomeScreenKt.HomeRunningDarkPreview.WITH_BACKGROUND.png" width="23%" alt="Material 3 Running State" />
@@ -57,6 +57,7 @@ Burkan does it on the phone. It pairs once with the phone's own Wireless Debuggi
 - Applies Vulkan again once the phone is on Wi-Fi, with nothing to tap.
 - Restarts System UI at the next screen lock, so the phone never locks in front of you.
 - Turns Wireless Debugging back off afterwards, if Burkan was the one that turned it on.
+- Tries Vulkan on itself first. If that crashes, or parts of the phone keep crashing afterwards, Burkan goes back to OpenGL, stops applying Vulkan after restarts and tells you.
 - If the phone restarts without Wi-Fi, Burkan waits and applies as soon as a trusted network connects. It keeps the phone awake only for the short time a run takes.
 - Works with USB debugging off. Android then stops the Wireless Debugging daemon, and stops it again at every lock and unlock, though the switch still shows it on. Burkan starts it again by switching Wireless Debugging off and on.
 - Can connect through Shizuku instead of Wireless Debugging, on a phone where Shizuku already starts itself after a restart, such as with a fork that has start on boot. Setup offers the choice when Shizuku is installed, and *Connection* in Settings changes it later. With Shizuku, Burkan needs no pairing and no Wi-Fi of its own, and starts nothing: Shizuku has to be running.
@@ -115,7 +116,7 @@ Setup takes under two minutes and is done once.
 1. Download the APK from [Releases](https://github.com/barq-al-layl/Burkan/releases/latest) and install it. Every Galaxy S23 takes `Burkan-<version>-arm64-v8a.apk`; the `universal` one works on any phone.
 2. Follow the guide. Burkan walks you through allowing notifications and turning on *Developer options* and *Wireless debugging*, one step at a time. If Shizuku is installed, it first asks how Burkan should connect. With Shizuku you start Shizuku and allow Burkan in it instead of turning on Wireless debugging, and there is nothing to pair, so skip step 3.
 3. Tap *Pair device with pairing code* in Developer options, pull down the notification shade, and type the 6-digit code into Burkan's prompt there.
-4. Burkan then grants itself the secure settings permission and asks to be exempt from battery optimization, so runs after a restart are not cut short. From then on it applies Vulkan after each restart.
+4. Burkan then grants itself the secure settings permission, offers to turn off Android's 7-day limit on pairings, and asks to be exempt from battery optimization, so runs after a restart are not cut short. From then on it applies Vulkan after each restart.
 
 ## Safe by design
 
@@ -148,7 +149,7 @@ Burkan was built for the Snapdragon 8 Gen 2 for Galaxy and verified on the Galax
 <br><br>
 Other phones on Android 13 or newer should work too, but none has been verified. Wireless Debugging, the renderer property and the status check are standard Android, and Burkan asks the phone which home app, keyboard and wallpaper it uses. On other phones it says it is tested on the S23 series, invites a report, and lets you carry on. What could go wrong there:
 <ul>
-<li>How well Vulkan works depends on the phone's graphics driver and its maker's Android version, and varies a lot between them. Burkan only turns it on. If something looks wrong, tap <i>Back to OpenGL</i> or restart the phone.</li>
+<li>How well Vulkan works depends on the phone's graphics driver and its maker's Android version, and varies a lot between them. Burkan only turns it on. Where it crashes, Burkan goes back to OpenGL by itself and turns <i>Apply after restart</i> off. If something only looks wrong, turn <i>Apply after restart</i> off and tap <i>Back to OpenGL</i>. A restart alone is not enough while it is on, because Burkan then applies Vulkan again.</li>
 <li><i>Restart all apps</i> leaves a fixed list of Samsung apps running so that Wi-Fi calling and VoLTE keep working. On another phone it would restart that maker's equivalents, which can drop Wi-Fi calling or VoLTE. <i>Apply now</i> and the apply after a restart leave those apps alone.</li>
 <li>Some makers block parts of the shell until a separate switch is turned on. Xiaomi's <i>USB debugging (Security settings)</i> is one, and Burkan needs it to grant itself the secure settings permission. Some phones also stop background work hard enough to cut the apply after a restart short.</li>
 <li>Setup is worded for One UI, and the Settings rows it points to may be named or placed differently elsewhere.</li>
@@ -165,7 +166,13 @@ Android only runs the Wireless Debugging daemon while the phone is on a Wi-Fi ne
 <details>
 <summary><b>Do Developer options and Wireless Debugging have to stay on?</b></summary>
 <br>
-No. Burkan switches Wireless Debugging on only for the few seconds a run takes, after a restart or when you open the app to read the status. By default it switches it off again afterwards. Once setup is done you can turn Developer options off too, because Burkan holds the permission to switch Wireless Debugging on by itself and keeps its pairing.
+No. Burkan switches Wireless Debugging on only for the few seconds a run takes, after a restart or when you open the app to read the status. By default it switches it off again afterwards. Once setup is done you can turn Developer options off too, because Burkan holds the permission to switch Wireless Debugging on by itself. Open Burkan once afterwards: turning them off puts back Android's 7-day limit on pairings, and Home then offers to turn the limit off again.
+</details>
+
+<details>
+<summary><b>Why does Burkan ask to turn off a limit on pairings?</b></summary>
+<br>
+Android ends a Wireless Debugging pairing 7 days after it was made, even if it is used every day. Without the limit turned off, you would have to pair Burkan again every week. It is one setting for the whole phone, so it also covers any computer you have paired with it, which is why Burkan asks first. It is the same switch as <i>Disable adb authorization timeout</i> in Developer options, where you can turn the limit back on. You can remove a paired computer at any time under <i>Wireless debugging</i>.
 </details>
 
 <details>

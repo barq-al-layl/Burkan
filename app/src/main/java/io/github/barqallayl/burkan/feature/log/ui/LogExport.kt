@@ -56,7 +56,7 @@ fun Resources.logFileText(runs: List<RunLogEntry>, source: LogSource, exportedAt
                 val mark = if (step.error == null) MARK_DONE else MARK_FAILED
                 val took = step.duration?.let { " (${durationText(it)})" }.orEmpty()
                 appendLine("$INDENT$mark ${text(step.kind.label())}$took")
-                step.error?.let { appendLine("$under ${getString(it.logResource)}") }
+                step.errorMessage?.let { appendLine("$under ${getString(it)}") }
                 step.detail?.let { appendLine("$under $it") }
             }
             runDetailLines(run).forEach { appendLine("$INDENT$MARK_NOTE $it") }

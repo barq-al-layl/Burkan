@@ -12,16 +12,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -34,30 +32,30 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
-import com.composables.icons.tabler.Tabler
-import com.composables.icons.tabler.outline.Clock
-import com.composables.icons.tabler.outline.Settings
-import com.composables.icons.tabler.outline.WifiOff
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Schedule
+import com.composables.icons.materialsymbols.outlined.Settings
+import com.composables.icons.materialsymbols.outlined.Wifi_off
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import io.github.barqallayl.burkan.R
 import io.github.barqallayl.burkan.core.navigation.ConnectionRoute
 import io.github.barqallayl.burkan.core.navigation.LocalNavigator
 import io.github.barqallayl.burkan.core.navigation.SetupRoute
-import dev.zacsweers.metrox.viewmodel.metroViewModel
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.designsystem.burkanMotion
-import io.github.barqallayl.burkan.designsystem.component.ActionHeight
+import io.github.barqallayl.burkan.designsystem.component.BurkanPageAction
 import io.github.barqallayl.burkan.designsystem.component.GroupGap
+import io.github.barqallayl.burkan.designsystem.component.PhoneRedraw
 import io.github.barqallayl.burkan.designsystem.component.ScreenMargin
-import io.github.barqallayl.burkan.designsystem.component.burkanButtonShapes
 import io.github.barqallayl.burkan.designsystem.component.readableWidth
 import io.github.barqallayl.burkan.designsystem.emphasis
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewTheme
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewWrapper
-import io.github.barqallayl.burkan.designsystem.preview.LargeFontScale
-import androidx.compose.ui.tooling.preview.PreviewWrapper
+import io.github.barqallayl.burkan.designsystem.preview.LARGE_FONT_SCALE
 import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
 
@@ -93,15 +91,7 @@ private fun WelcomeContent(state: WelcomeState, onGetStarted: () -> Unit) {
                     .padding(top = 12.dp, bottom = GroupGap)
                     .readableWidth(),
             ) {
-                Button(
-                    onClick = onGetStarted,
-                    shapes = burkanButtonShapes(ActionHeight),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = ActionHeight),
-                ) {
-                    Text(stringResource(R.string.welcome_start), style = ButtonDefaults.textStyleFor(ActionHeight))
-                }
+                BurkanPageAction(stringResource(R.string.welcome_start), onGetStarted)
             }
         },
     ) { innerPadding ->
@@ -172,13 +162,13 @@ private fun WelcomeContent(state: WelcomeState, onGetStarted: () -> Unit) {
                             ) + fadeOut(motion.vanish()),
                         ) {
                             Fact(
-                                Tabler.Outline.WifiOff,
+                                MaterialSymbols.Outlined.Wifi_off,
                                 stringResource(R.string.welcome_no_wifi),
                                 emphasized = true,
                             )
                         }
-                        Fact(Tabler.Outline.Clock, stringResource(R.string.welcome_time))
-                        Fact(Tabler.Outline.Settings, stringResource(R.string.welcome_developer_options))
+                        Fact(MaterialSymbols.Outlined.Schedule, stringResource(R.string.welcome_time))
+                        Fact(MaterialSymbols.Outlined.Settings, stringResource(R.string.welcome_developer_options))
                     }
                 }
             }
@@ -240,5 +230,7 @@ private fun WelcomeOneUiDarkPreview() {
 @BurkanPreview
 @Composable
 private fun WelcomeLargeTextPreview() {
-    BurkanPreviewTheme(fontScale = LargeFontScale) { WelcomeContent(WelcomeState(isOnWifi = false), onGetStarted = {}) }
+    BurkanPreviewTheme(fontScale = LARGE_FONT_SCALE) {
+        WelcomeContent(WelcomeState(isOnWifi = false), onGetStarted = {})
+    }
 }

@@ -11,30 +11,35 @@ import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import io.github.barqallayl.burkan.core.model.AppError
 import io.github.barqallayl.burkan.core.model.Renderer
-import io.github.barqallayl.burkan.core.model.UnexpectedError
-import kotlinx.coroutines.CancellationException
 import io.github.barqallayl.burkan.core.model.RendererStatus
+import io.github.barqallayl.burkan.core.model.UnexpectedError
+import io.github.barqallayl.burkan.core.model.settingsPage
 import io.github.barqallayl.burkan.core.shell.PackageName
 import io.github.barqallayl.burkan.core.store.SettingsStore
 import io.github.barqallayl.burkan.core.store.UserSettings
 import io.github.barqallayl.burkan.feature.apply.ApplyLauncher
 import io.github.barqallayl.burkan.feature.apply.data.ApplyController
 import io.github.barqallayl.burkan.feature.apply.data.ApplyRunState
+import io.github.barqallayl.burkan.feature.apply.data.AutoApply
 import io.github.barqallayl.burkan.feature.apply.data.AutoApplyStorage
 import io.github.barqallayl.burkan.feature.apply.data.RunPhase
 import io.github.barqallayl.burkan.feature.apply.model.ApplyKind
 import io.github.barqallayl.burkan.feature.apply.model.AutoApplyState
 import io.github.barqallayl.burkan.feature.apply.model.RestartScope
+import io.github.barqallayl.burkan.feature.apply.model.RestoredSetting
 import io.github.barqallayl.burkan.feature.apply.model.StepKind
 import io.github.barqallayl.burkan.feature.apply.model.WaitReason
 import io.github.barqallayl.burkan.feature.log.data.RunLogStore
 import io.github.barqallayl.burkan.feature.log.model.RunLogEntry
+import io.github.barqallayl.burkan.feature.log.model.RunResult
 import io.github.barqallayl.burkan.feature.settings.data.AppIcons
 import io.github.barqallayl.burkan.feature.status.data.StatusRepository
 import io.github.barqallayl.burkan.feature.status.model.BehindApp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import org.orbitmvi.orbit.OrbitContainerHost
 import org.orbitmvi.orbit.viewmodel.orbitContainer
 import kotlin.time.Clock
@@ -83,10 +88,12 @@ data class HomeState(
     /** The open apps are being asked about. With [behind] null and this false, they could not be read. */
     val isCheckingBehind: Boolean = false,
     val isShowingBehind: Boolean = false,
+    /** The app just kept from the list of apps behind, while keeping it can still be undone. */
+    val justKept: BehindApp? = null,
     val isConfirmingRevert: Boolean = false,
     /**
-     * Android forgets a paired device that has not connected for a while, so a phone neither restarted nor opened in
-     * Burkan for that long would have to be paired again. Read with the status.
+     * Android ends a pairing 7 days after it was made, however often Burkan connects, and that limit is on. Read with
+     * the status, since Developer options puts the limit back when they are turned off.
      */
     val pairingCanLapse: Boolean = false,
 )
@@ -99,6 +106,9 @@ sealed interface HomeSideEffect {
 
     /** Android's keyboard picker, where the default keyboard is chosen. */
     data object ChooseKeyboard : HomeSideEffect
+
+    /** The page of Android's Settings named by [page], an intent action. */
+    data class OpenSetting(val page: String) : HomeSideEffect
 }
 
 @Inject
@@ -110,6 +120,7 @@ class HomeViewModel(
     private val launcher: ApplyLauncher,
     private val runLog: RunLogStore,
     private val autoApply: AutoApplyStorage,
+    private val applyAfterRestart: AutoApply,
     private val settings: SettingsStore,
     private val clock: Clock,
     private val icons: AppIcons,
@@ -177,7 +188,13 @@ class HomeViewModel(
         val fresh = state.status is StatusState.Loaded && readAt != null &&
             (backFromOwnScreen || clock.now() - readAt < FRESH_FOR)
         backFromOwnScreen = false
-        if (!fresh) refresh().join()
+        if (fresh) {
+            // The limit is read without a connection, and the user may be back from changing it.
+            val pairingCanLapse = statusRepository.pairingCanLapse()
+            reduce { state.copy(pairingCanLapse = pairingCanLapse) }
+        } else {
+            refresh().join()
+        }
     }
 
     /**
@@ -265,32 +282,69 @@ class HomeViewModel(
     /** An app's icon, for the list of open apps. */
     suspend fun icon(packageName: PackageName): ImageBitmap? = icons.icon(packageName)
 
+    /**
+     * The count in a notification may be old. Use a current reading, joining any check Home already started. It takes a
+     * few seconds, so Home says that it is checking rather than show the old answer until the list comes up.
+     */
+    fun reviewApps() = intent {
+        if (state.run != ApplyRunState.Idle) return@intent
+        reduce { if (state.isCheckingBehind) state else state.copy(status = StatusState.Loading, behind = null) }
+        if (!state.isRefreshing && !state.isCheckingBehind) refresh().join()
+        container.stateFlow.first { !it.isRefreshing && !it.isCheckingBehind }
+        if (state.run == ApplyRunState.Idle && !state.behind.isNullOrEmpty()) {
+            reduce {
+                state.copy(
+                    isShowingBehind = true,
+                    isConfirmingApply = false,
+                    isConfirmingRevert = false,
+                    isConfirmingFullApply = false,
+                )
+            }
+        }
+    }
+
     /** Shows which open apps are behind, and offers to restart them. */
     fun showBehind() = intent {
         if (!state.behind.isNullOrEmpty()) reduce { state.copy(isShowingBehind = true) }
     }
 
-    /**
-     * Restarts the apps behind that are ticked. With all of them ticked the run restarts whatever is behind when it
-     * reads the phone, as it always has; with some unticked, only [ticked].
-     */
+    /** Even with every box ticked, exclude apps that only appeared after the user reviewed the list. */
     fun confirmRestartBehind(ticked: Set<PackageName>) = intent {
         if (ticked.isEmpty()) return@intent
         reduce { state.copy(isShowingBehind = false) }
-        // Every one of a known list: nothing the user saw is left out, so the run may restart what it finds.
-        val all = state.behind?.map { it.packageName }?.toSet().orEmpty()
-        if (all.isNotEmpty() && ticked.containsAll(all)) {
-            launcher.start(ApplyKind.OpenApps)
-        } else {
-            launcher.start(ApplyKind.OpenApps, only = ticked)
+        launcher.start(ApplyKind.OpenApps, only = ticked)
+    }
+
+    /**
+     * Never restarts an app again, from its row: it joins the exclusions, and leaves the list. It is done at once, and
+     * can be undone for a while after (see [undoKeep]).
+     */
+    fun keep(packageName: PackageName) = intent {
+        statusRepository.keep(packageName)
+        val kept = state.behind?.firstOrNull { it.packageName == packageName }
+        val behind = state.behind?.filterNot { it.packageName == packageName }
+        reduce {
+            state.copy(
+                behind = behind,
+                isShowingBehind = state.isShowingBehind && !behind.isNullOrEmpty(),
+                justKept = kept,
+            )
         }
     }
 
-    /** Never restarts an app again, from its row: it joins the exclusions, and leaves the list. */
-    fun keep(packageName: PackageName) = intent {
-        statusRepository.keep(packageName)
-        val behind = state.behind?.filterNot { it.packageName == packageName }
-        reduce { state.copy(behind = behind, isShowingBehind = state.isShowingBehind && !behind.isNullOrEmpty()) }
+    /** Restarts the app just kept again: it leaves the exclusions, and goes back to its place in the list. */
+    fun undoKeep() = intent {
+        val kept = state.justKept ?: return@intent
+        statusRepository.unkeep(kept.packageName)
+        val behind = state.behind?.let { apps ->
+            (apps.filterNot { it.packageName == kept.packageName } + kept).sortedBy { it.label.lowercase() }
+        }
+        reduce { state.copy(behind = behind, justKept = null) }
+    }
+
+    /** Keeping [app] can no longer be undone: the offer went unanswered. A later keep's offer is left alone. */
+    fun settleKeep(app: BehindApp) = intent {
+        if (state.justKept == app) reduce { state.copy(justKept = null) }
     }
 
     fun dismissBehind() = intent { reduce { state.copy(isShowingBehind = false) } }
@@ -316,10 +370,22 @@ class HomeViewModel(
 
     fun openSettings() = intent { postSideEffect(HomeSideEffect.OpenSettings) }
 
+    /** Apply after restart, switched from Home as from Settings. */
+    fun setApplyOnBoot(enabled: Boolean) = intent { applyAfterRestart.setEnabled(enabled) }
+
     /** Never restart these apps, from the note about them in the Restart all apps sheet. */
     fun openExclusions() = intent {
         reduce { state.copy(isConfirmingFullApply = false) }
         postSideEffect(HomeSideEffect.OpenExclusions)
+    }
+
+    /** Switches off Android's limit on pairings, or shows where to when Burkan may not. */
+    fun keepPairing() = intent {
+        if (statusRepository.keepPairings()) {
+            reduce { state.copy(pairingCanLapse = false) }
+        } else {
+            postSideEffect(HomeSideEffect.OpenDeveloperOptions)
+        }
     }
 
     fun openDeveloperOptions() = intent { postSideEffect(HomeSideEffect.OpenDeveloperOptions) }
@@ -334,6 +400,16 @@ class HomeViewModel(
     }
 
     /**
+     * The run could not put [setting] back: the user looks at it in Settings, and the run's steps make way, as for
+     * the keyboard above.
+     */
+    fun openSetting(setting: RestoredSetting) = intent {
+        val page = setting.settingsPage ?: return@intent
+        if (state.run == ApplyRunState.Idle) reduce { state.copy(runSteps = emptyList(), finishedRun = null) }
+        postSideEffect(HomeSideEffect.OpenSetting(page))
+    }
+
+    /**
      * Shows what the finished run read at its end. Only when it read nothing (it failed before it could) does Home
      * connect to ask.
      */
@@ -341,9 +417,11 @@ class HomeViewModel(
         val verified = controller.verified.value
         if (verified != null && verified.at >= run.startedAt) {
             val behind = verified.behind?.let { statusRepository.describe(it) }
+            val pairingCanLapse = statusRepository.pairingCanLapse()
             reduce {
                 state.copy(
                     status = StatusState.Loaded(verified.status),
+                    pairingCanLapse = pairingCanLapse,
                     // A run at the lock leaves the open apps unread, and a read can fail: the status then counts
                     // as old, so the next return to the screen asks again.
                     statusReadAt = verified.at.takeIf { behind != null },
@@ -372,9 +450,10 @@ class HomeViewModel(
 
 /**
  * The steps with what [run] is doing now added: a new list when a run has just started, the same one when nothing
- * has changed or no run is under way, and with its last entry replaced when the same step only reports a new count.
+ * has changed or no run is under way, and with its last entry replaced when the same step only reports a new count or
+ * how far it has got.
  */
-private fun List<RunPhase>.followedBy(run: ApplyRunState, wasRunning: Boolean): List<RunPhase> {
+internal fun List<RunPhase>.followedBy(run: ApplyRunState, wasRunning: Boolean): List<RunPhase> {
     val phase = (run as? ApplyRunState.Running)?.phase ?: return this
     if (!wasRunning) return listOf(phase)
     val last = lastOrNull() ?: return listOf(phase)
@@ -385,6 +464,16 @@ private fun List<RunPhase>.followedBy(run: ApplyRunState, wasRunning: Boolean): 
         sameStep -> dropLast(1) + phase
         else -> this + phase
     }
+}
+
+/**
+ * The row a cancelled run was stopped at, or -1: the step the run began and [finished] has no record of. The settings
+ * put back after it are steps that were finished. A run stopped before its steps, or after them, was at its last row.
+ */
+internal fun List<RunPhase>.stoppedRow(finished: RunLogEntry?): Int {
+    if (finished?.result != RunResult.Cancelled) return -1
+    val unfinished = indexOfFirst { phase -> phase is RunPhase.Step && finished.steps.none { it.kind == phase.kind } }
+    return if (unfinished < 0 && lastOrNull() !is RunPhase.Step) lastIndex else unfinished
 }
 
 private val StepKind.countsApps: Boolean get() = this is StepKind.StopApps || this is StepKind.RelaunchApps

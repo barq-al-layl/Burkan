@@ -118,13 +118,22 @@ cmd role get-role-holders android.app.role.HOME
 
 which prints the package (several are separated by `;`). (Both formats Expected, from Android's source.)
 
-Restart it by stopping it, waiting about two seconds, and starting home:
+Restart it by stopping it, waiting about two seconds, and starting home, if the home screen is what was in front:
 
 ```
-am force-stop <home package>; sleep 2; am start -a android.intent.action.MAIN -c android.intent.category.HOME
+front="$(dumpsys window displays 2>/dev/null | grep -m 1 mFocusedApp=)"
+am force-stop <home package>; sleep 2
+case "$front" in ''|*=null*|*" <home package>/"*) am start -a android.intent.action.MAIN -c android.intent.category.HOME;; esac
 ```
 
-Starting home brings the home screen to the front. (Expected.)
+Starting home brings the home screen to the front, over whatever app is there. (Measured on Android 14 and 17
+emulators, 30 Dec 2026: Clock and Chrome were left 9 seconds after Wi-Fi came on.) It is not needed behind another app:
+
+| Fact | Status |
+|---|---|
+| Stopped behind another app, the emulators' launcher is started again by Android within a second, has drawn, on the new renderer, and the app stays in front. It is the app that shows the recent apps, which System UI keeps bound | Measured on Android 14 and 17 emulators, 30 Dec 2026. Expected of One UI Home, which is that app on a Galaxy; not yet looked at |
+| A home app that does not show the recent apps starts with the next press of home | Expected |
+| `mFocusedApp=ActivityRecord{… u0 package/class t50}` names the app in front, also with the screen off or locked, when nothing is resumed | Measured on the same emulators |
 
 **Launching an app** (to bring a widget host or provider back):
 
@@ -194,8 +203,12 @@ The port of the script's full flow, for a phone that has been running on OpenGL 
    them. All of it is read before anything is changed.
 5. `setprop debug.hwui.renderer skiavk`.
 6. `am stop-app <package>` for each remaining package, or `am force-stop <package>` where that fails (section 2).
-7. `am force-stop <home package>`, wait about two seconds, start home again (section 2).
-8. Relaunch the remembered running apps and the widget packages with `am start`.
+   The app sends 25 packages to a command. On the S23 a batch takes about a second: closing 612 packages took
+   24 seconds in 25 batches, and reopening 95 took 9 seconds, in a run of 43 seconds in all with Vulkan already
+   active (15 Dec 2026, One UI 9). (Measured, from the run's log.)
+7. `am force-stop <home package>`, wait about two seconds, start home again if it was in front (section 2).
+8. Relaunch the remembered open apps (section 6) and the widget packages with `am start`, then Burkan after two more
+   seconds: an app may open a second screen by itself just after its first.
 9. `am crash <current keyboard package>`.
 10. Restore the state from section 4.
 11. `am crash com.android.systemui`, last of all, as in the light apply.
@@ -323,6 +336,22 @@ Split each line on anything that is not `[A-Za-z0-9_.]` and look the tokens up i
 search matches `com.android.settings` inside `com.android.settings.intelligence`, and needs one pass over the
 dump per package instead of one in total. (Measured: 117 substring matches against 110 exact ones.)
 
+**Which of them the user has open.** Running is much more than open: Android keeps apps running that were never opened.
+Of the running packages, those are brought back that are among the recent apps, or at work in a foreground service.
+
+- `dumpsys activity recents`: a block for each task, headed `  * Recent #1: Task{8ed5495 #50 type=standard …}`, with
+  `    mActivityComponent=package/class` in it. The home app's own are `type=home`.
+- `dumpsys activity processes`: the list by recent use says how each process is kept, `FGS` for a foreground service:
+  `    Proc # 1: fg +50 F/S/FGS  ---NFU  t: 0 1895:package:process/u0a208 (fg-service-act)`.
+
+Measured on emulators, 30 Dec 2026: on Android 14, of 226 apps stopped 2 were opened again where it had been 37; on
+Android 17, of 258, 3 where it had been 61. Not yet run on the S23, where 95 to 106 were reopened before. Where the
+recent apps cannot be read, every running app counts as open, as before.
+
+A package with two icons, as the Google app has, answers the lookup of its launcher activity with Android's chooser,
+`android/com.android.internal.app.ResolverActivity`. It is not opened, as the chooser would ask the user. (Measured on
+the Android 14 emulator.)
+
 ---
 
 ## 7. Finding widget providers and hosts
@@ -388,7 +417,9 @@ recorded.
 | The connect port changes every time; it is advertised over mDNS as `_adb-tls-connect._tcp` | Expected |
 | Pairing uses a six-digit code and a separate port advertised as `_adb-tls-pairing._tcp`, only while the system's pairing dialog is open | Measured: the app found the port and paired with the code typed into its notification |
 | Once paired, the app's key stays authorised across reboots | Measured: the run after the reboot connected |
-| Android revokes the authorisation of a key that has not connected within `Settings.Global` `adb_allowed_connection_time` milliseconds, 7 days by default, unless Developer options' "Disable adb authorization timeout" sets it to 0. Whether that covers a key paired through wireless debugging, and whether an app may read the key, has not been seen | Expected — from the description of that switch in Developer options. Home warns while the timeout is on |
+| A pairing ends `Settings.Global` `adb_allowed_connection_time` milliseconds after it was **made**, 7 days unless changed. Connecting over Wi-Fi does not start the time again; only a connection over USB does | Read in Android's source, releases 14, 16, 16 QPR2 and 17 (`AdbDebuggingManager`, `AdbKeyStore`). Measured on an Android 17 emulator (`CE4A.260930.018`), 30 Dec 2026: Burkan's entry in `/data/misc/adb/adb_temp_keys.xml` kept its time through new connections, and with the clock put 8 days on it was dropped from `adb_keys`. That emulator accepts any key, so the refusal that follows was not seen. Not yet looked for on the S23, whose limit is switched off |
+| An app may read that key, and one holding `WRITE_SECURE_SETTINGS` may write it. 0 is no limit | Measured on Android 14 and 17 emulators, 30 Dec 2026: Burkan wrote 0, and 8 days on its key was still there and it connected |
+| Developer options' "Disable adb authorization timeout" is the same setting. Turning Developer options off writes it back to 7 days | Read in Settings' source (`AdbAuthorizationTimeoutPreferenceController`, Android 16) |
 | The daemon is reachable on `127.0.0.1` | Expected — `adb-auto-enable` connects over loopback, with the LAN address as fallback |
 | `pm grant <package> android.permission.WRITE_SECURE_SETTINGS` succeeds from the shell on One UI | Measured, over the app's own connection |
 | A foreground service of type `specialUse` may be started from a `BOOT_COMPLETED` receiver on Android 15 and later | Measured on Android 16. The types Android 15 forbids there are `dataSync`, `camera`, `mediaPlayback`, `phoneCall`, `mediaProjection` and `microphone` |
@@ -405,7 +436,8 @@ pairing dialog, pulls down the shade, and types the code into the notification. 
 **The app can grant itself `WRITE_SECURE_SETTINGS`** once it has a shell connection, so first-time setup needs no
 computer: pair, connect, then run the `pm grant` above. (Measured.)
 
-**Not yet known:** whether the app connected on `127.0.0.1` or fell back to the Wi-Fi address.
+**Not yet known on the S23:** whether the app connected on `127.0.0.1` or fell back to the Wi-Fi address. The log now
+says so for each run, under its steps. On an Android 17 emulator it was `127.0.0.1` (30 Dec 2026).
 
 ---
 
@@ -509,15 +541,37 @@ the next lock.
 `KeyguardManager.isKeyguardLocked()` is never true, and a wait for it never ends. On a phone whose lock is not
 secure (`isDeviceSecure()` false: None or Swipe) the app takes the screen going off as the lock, and "still locked"
 as the screen still being off. (Expected, from Android's documentation; not seen on a phone. Whether adbd restarts
-when the screen goes off on such a phone, as it does at a keyguard change, is not known either.)
+when the screen goes off on such a phone, as it does at a keyguard change, is not known either. Measured on an Android
+14 emulator with the lock switched off, 30 Dec 2026: the run started as the screen went off, and ten seconds later
+System UI had restarted on Vulkan.)
+
+**A phone whose Vulkan crashes.** Measured on an Android 14 emulator drawing in software, 30 Dec 2026. Its System UI,
+launcher and keyboard crash as soon as they draw on `skiavk`. No S23 has been seen to do this.
+
+| Fact | Status |
+|---|---|
+| In 1.2.0, after Apply now, System UI did not come back and the screen stayed black. The run failed after 18 seconds with "System UI came back, but not on Vulkan", and left the property on `skiavk` | Measured |
+| A restart of the phone clears the property, and the phone works. In 1.2.0 the run after the restart set it again about ten seconds after the unlock, and the crashes began again: with the launcher alone, 68 in half a minute. The same after every restart | Measured |
+| When a process crashes twice, Android's core, `system_server`, draws the "keeps stopping" dialog. Its own drawing then starts on `skiavk` too, and it crashed: everything of Android started again by itself, and all notifications were gone. The property outlives that | Measured: `Fatal signal 6 … RenderThread … system_server`, 3 seconds after the launcher's fourth crash |
+| Android's core starting again alone (`stop; start` as root) raises `boot_count` by one and sends `BOOT_COMPLETED`, as a restart does. System properties outlive it, and the time since the phone started goes on, which is what tells the two apart | Measured on Android 14, 30 Dec 2026 |
+| `dumpsys activity exit-info <package>` lists why a package's processes ended, and needs no more than the shell. A native crash is `reason=5`, `am crash` is `reason=4`, `force-stop` is `reason=10`. It takes 10 ms for three packages | Measured on Android 14 and 17 |
+| On Android 17, System UI ended by SIGABRT was listed as `reason=2 (SIGNALED)` with `status=6`, and the launcher ended the same way as `reason=5` | Measured |
+| With the property on `skiavk` already, or the run cancelled during the trial, the trial still came first and the property was cleared. The launcher and System UI kept their processes | Measured |
+| With the trial, only Burkan's `:probe` crashed. The property was cleared within 2 seconds, and the launcher and System UI kept their processes throughout | Measured |
+| Where Vulkan works, the trial draws on it and adds half a second to the step that sets the property: 0.7 seconds in all on Android 14, 0.45 on Android 17, with the minified release build there | Measured |
+| With the watch alone, before there was a trial, the property was cleared after four crashes of the launcher | Measured |
 
 What follows for the app:
 
+- Vulkan is tried in a process of Burkan's own before the launcher is restarted on it. Waiting for the launcher to crash
+  twice is late already, as Android's core may be drawing by then (`docs/architecture.md`, "When Vulkan crashes").
 - A second `BOOT_COMPLETED` in the same boot is not a restart. The app compares the boot count with the one it last
   handled. If it is the same, it applies nothing and only resumes what this boot was waiting for.
 - The run at the lock is logged as its own entry, "System UI at lock", after the "After restart" run it continues.
 
-**Waiting for Wi-Fi.** None of this has been seen on the phone yet.
+**Waiting for Wi-Fi.** None of this has been seen on the phone yet. On Android 14 and 17 emulators restarted with Wi-Fi
+off, with mobile data on in Android 14, no run failed and Vulkan was applied 8 seconds after Wi-Fi came on (30 Dec
+2026).
 
 | Fact | Status |
 |---|---|
@@ -548,6 +602,8 @@ Vulkan already active on every surface.
 | `pm list packages` on a phone with Secure Folder prints the list, and an error that the shell may not access the Secure Folder's user, and exits with 0 | Measured |
 | `settings get global boot_count` reads from the shell | Measured |
 | `cmd package resolve-activity --brief` prints a line of match details, then `package/activity` on the last line, and exits with 0; `cmd role get-role-holders android.app.role.HOME` prints the launcher's package name | Measured |
+| Up to Android 14 at least, System UI goes on showing a notification that is taken away while its reply field counts as open or sending, with the field, until it is swiped away. It closes the field, within half a second, when the notification is posted again with the same reply action and the same layout; one with neither leaves the field open for good. `dumpsys activity service com.android.systemui/.SystemUIService NotificationRemoteInputManager` shows both counts, `mOpen` and `mSpinning` | Measured on the Android 14 emulator, 30 Dec 2026. Not so on Android 17 |
+| Settings scrolls to the row named by `:settings:fragment_args_key`. Up to Android 14 it reads that from the bundle `:settings:show_fragment_args`, later from the intent itself | Measured on Android 14 and 17 emulators, 30 Dec 2026 |
 | A wrong pairing code leaves the system's pairing dialog open with the same code, and the right code typed next pairs | Measured |
 | After a reinstall, the run log and the settings came back from Android's backup and setup started from its first step, as the state file that holds the pairing is excluded from backups | Observed; that it was a backup restore is inferred from what came back and what did not |
 | Every new connection raises the system's "Wireless debugging connected" notification as a banner over the top of the screen for a few seconds, and tapping it opens Developer options | Measured |
@@ -560,6 +616,7 @@ Not about the shell, but measured on the same phone and easy to get wrong from A
 |---|---|
 | Android's blur behind a window (`FLAG_BLUR_BEHIND`, `blurBehindRadius`) does nothing on the S23: `ro.surface_flinger.supports_background_blur` is unset and `dumpsys window` reports `mBlurEnabled=false`. A sheet that asks for it is only dimmed | Measured |
 | A blur the app draws of its own content (a render effect on its own layers) works, behind a sheet's window as well | Measured |
+| One UI's Accessibility › Vision enhancements › "Reduce transparency and blur" writes `Settings.Global` `accessibility_reduce_transparency=1` when turned on; until it is first turned on the key is absent. Found by listing every setting before and after turning it on (One UI 9, Android 17). Whether an app may read it, and that the app's glass gives up its blur, is expected, not yet seen with a build on the phone | Measured (the key); expected (the app reading it) |
 | A ripple is animated by the system's render thread. Drawn again into a bitmap, it is drawn from its start, so a picture taken that way of a screen being tapped shows the ripple reset. A copy of the window (`PixelCopy`) shows it as it is, a few frames late | Measured, frame by frame from a screen recording |
 | `adb shell monkey … 1` writes `accelerometer_rotation=1` as it exits, whatever app it launches. `dumpsys settings` keeps the last five writes to a setting, with the time and the package that made each, which is how two such launches from other work on the phone were found | Measured |
 
@@ -577,10 +634,23 @@ the fix, on a Wi-Fi network marked "Always allow".
 | After a reboot, the run switched wireless debugging on, connected, applied Vulkan and switched it off again 14 seconds later, with no picker | Measured |
 | Switching wireless debugging on through `adb_wifi_enabled` raises no prompt on a network marked "Always allow", as before | Measured |
 | `pm revoke` of the permission leaves Home showing "Burkan needs nearby devices"; Allow raises the system dialog, and allowing reads the status | Measured |
+| A later build (`CE4A.260930.018`, an Android 17 emulator) tells an app that `development_settings_enabled`, `adb_enabled` and `adb_wifi_enabled` are 0 when they are 1 (`settings get` in the shell prints 1), with or without `WRITE_SECURE_SETTINGS`. `adb_wifi_enabled` is read right once it has changed while the app's process runs, whoever changed it, and is hidden again from the next process | Measured on the emulator, 22 Dec 2026. Not yet looked for on the S23 |
 
 On 21 Oct 2026 a release build of `main` with the fix (6bdcd4a, ahead of 1.1.1) was used on the same phone on One
 UI 9, and the app worked as it does on Android 16. Which checks that use covered was not recorded, so it ticks
 none in `testing.md` beyond the ones above.
+
+**The switch on, and nothing behind it.** Up to Android 16 the system puts `adb_wifi_enabled` back to 0 where it does
+not start wireless debugging. Android 17 has a flag (`allowAdbWifiReconnect`, read in its source) that leaves it at 1
+and starts adbd when an allowed network appears. Which way the S23 behaves has not been looked at. Measured with the
+flag on, on an Android 17 emulator (`CE4A.260930.018`) on 30 Dec 2026, with Burkan as it is now:
+
+| Fact | Status |
+|---|---|
+| On a network not allowed yet, the switch reads 1 while the "Allow wireless debugging on this network?" dialog is still up, and no port is open | Measured |
+| The switch stays 1 with Wi-Fi off, and through a restart | Measured |
+| Restarted with the switch on and Wi-Fi off, Burkan starts no run and waits; 8 seconds after Wi-Fi came on Vulkan was applied, with no tap | Measured |
+| Restarted on a network that was never allowed, the run ends after its 30 second search with "Wireless debugging did not start", the notification says so, and Home waits for another network | Measured |
 
 The same day the 1.1.1 release build, with Conscrypt 2.8.0, was installed over it, with the USB cable plugged in,
 and its connections counted from adbd's log, where each new one is a line `New TLS connection`:
@@ -648,3 +718,26 @@ Secure Folder is user 150, of type `android.os.usertype.profile.PRIVATE`, flagge
 So locking Secure Folder once after an apply brings it and its apps to Vulkan, and the app does not need to do it.
 `am stop-user 150` would do the same as the lock, but was not tried: whether the shell may stop that user is
 unknown, and the lock needs no permission.
+
+---
+
+## 18. How One UI's own apps change screen
+
+Measured on the S23 (Android 17, One UI 9), 26 Dec 2026: a trace of SurfaceFlinger's layers while a page of Settings
+opened, closed and was swiped back with the finger held still at each point. Clock moves the same. The names of the
+framework's own animations are `samsung_activity_open_*` and `samsung_activity_close_*`.
+
+| What | Result |
+|---|---|
+| Opening | The new screen comes in from the end edge over 450 ms, on `cubic-bezier(0.22, 0.5, 0, 1)` |
+| Going back | It leaves the way it came over 400 ms, on `cubic-bezier(0.22, 0.25, 0, 1)` |
+| The screen behind | Moves 120 dp the same way on the same curve, whatever the width. It does not fade |
+| The dim | Black at 18 % over the screen behind, in the dark theme too. It comes in 150 ms from the start of opening, evenly, and goes in 150 ms from the start of going back |
+| The back gesture, to the middle of the screen | The screen is wherever the finger is; the one behind has come back a quarter of its 120 dp by the middle |
+| The back gesture, past the middle | The screen goes a fifth as far as the finger; the one behind gains 0.15 of its way for each width |
+| The dim under the finger | Stays at 18 % |
+| The finger's way up or down, and the edge it starts from | Change nothing: the screen stays level and square, and leaves by the end edge |
+| Let go | The curve for going back runs on from where the finger was, and the dim lifts in 250 ms. Given up, the screen is back in about 150 ms |
+
+A page of Settings started from a shell moves another way, with both screens shrunk side by side: open it by a tap
+to see what a user sees.

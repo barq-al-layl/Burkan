@@ -10,5 +10,7 @@ Shell output the parsers and flows are tested against. Each file follows a forma
   captured on the phone; the processes and the numbers are filler.
 - `resolve-activity-home*.txt` and `role-holders-home.txt`: written from the formats in the device notes, which
   are expected from Android's source and not yet captured on the phone.
+- `dumpsys-activity-recents.txt` and `dumpsys-activity-processes-states.txt`: in the shape of Android 14 and 17
+  emulators (30 Dec 2026), with this phone's packages and invented ones. Not yet captured on the phone.
 - When a capture from the device shows a shape these files do not, add it as a new fixture rather than editing an
   old one.

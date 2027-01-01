@@ -1,6 +1,7 @@
 package io.github.barqallayl.burkan.designsystem.component
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
@@ -15,39 +17,44 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.IntState
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 
 /**
  * The shape of item [index] of [count] in a segmented group: the group's outer corners are large, every corner
- * between two segments is extra small, and a lone item is simply large.
+ * between two segments is extra small, and a lone item is simply large. An [index] outside the group is refused: groups
+ * are counted by hand, and one counted wrong would only draw a middle segment where the last belongs.
  */
 @Composable
 @ReadOnlyComposable
 fun segmentedShape(index: Int, count: Int): Shape {
+    requireInGroup(index, count)
     val oneUi = LocalAppStyle.current == AppStyle.OneUi
     // In One UI a group is one card: its rows meet square, with a hairline between them.
     val outer = if (oneUi) OneUiCardShape else MaterialTheme.shapes.large
@@ -62,57 +69,21 @@ fun segmentedShape(index: Int, count: Int): Shape {
     )
 }
 
-/**
- * The fill and the text colour of a notice: something being waited for, or a caution. Amber, in a pair for each
- * theme, because the scheme has no colour that means it: under the expressive palette the secondary and tertiary
- * colours are greens, which read as good news.
- */
-@Immutable
-data class NoticeColors(val container: Color, val content: Color)
-
-val noticeColors: NoticeColors
-    @Composable
-    @ReadOnlyComposable
-    get() = if (MaterialTheme.colorScheme.surface.luminance() < DARK_SURFACE_LUMINANCE) {
-        NoticeColors(container = Color(0xFF4A3B10), content = Color(0xFFFFE9B0))
-    } else {
-        NoticeColors(container = Color(0xFFFFEBB8), content = Color(0xFF3A2C00))
-    }
-
-private const val DARK_SURFACE_LUMINANCE = 0.5f
-
-/**
- * Amber as a text colour on a plain card, for a title that says something is held up or needs care: deep on a light
- * card, bright on a dark one, where the notice's own pair is made for sitting on its amber fill.
- */
-val noticeAccentColor: Color
-    @Composable
-    @ReadOnlyComposable
-    get() = if (MaterialTheme.colorScheme.surface.luminance() < DARK_SURFACE_LUMINANCE) {
-        Color(0xFFFFB74D)
-    } else {
-        Color(0xFFA85F00)
-    }
+internal fun requireInGroup(index: Int, count: Int) =
+    require(index in 0 until count) { "A group of $count has no segment $index" }
 
 private val OneUiCardShape = RoundedCornerShape(27.dp)
 
-/**
- * The accent as the colour of a line of text: a value written under its name, as One UI writes one. On a light
- * screen the accent itself is too pale for body text, so it is taken a shade darker there.
- */
+/** One UI's blue text on plain, raised and tinted surfaces. */
 val accentTextColor: Color
     @Composable
     @ReadOnlyComposable
-    get() {
-        val scheme = MaterialTheme.colorScheme
-        return if (scheme.surface.luminance() < DARK_SURFACE_LUMINANCE) {
-            scheme.primary
-        } else {
-            lerp(scheme.primary, Color.Black, ACCENT_TEXT_SHADE)
-        }
+    get() = if (LocalAppStyle.current == AppStyle.OneUi) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.primary
     }
 
-private const val ACCENT_TEXT_SHADE = 0.3f
 private val SquareCorners = RoundedCornerShape(0.dp)
 
 /** Whether what is drawn sits on a floating sheet. The sheet says so. */
@@ -129,22 +100,30 @@ val SegmentGap: Dp
  * from the card's sides. Nothing in the Material style, and nothing on a group's first row.
  */
 @Composable
-fun Modifier.segmentDivider(index: Int): Modifier {
+fun Modifier.segmentDivider(index: Int): Modifier = segmentDivider(index, null)
+
+@Composable
+private fun Modifier.segmentDivider(index: Int, leadingWidth: IntState?): Modifier {
     if (LocalAppStyle.current != AppStyle.OneUi || index == 0) return this
     val color = MaterialTheme.colorScheme.outlineVariant
     return drawWithContent {
         drawContent()
         val inset = DividerInset.toPx()
+        val start = inset + (leadingWidth?.let { it.intValue + LeadingGap.toPx() } ?: 0f)
+        val rtl = layoutDirection == LayoutDirection.Rtl
         drawLine(
             color,
-            Offset(inset, 0f),
-            Offset(size.width - inset, 0f),
+            Offset(if (rtl) inset else start, 0f),
+            Offset(size.width - if (rtl) start else inset, 0f),
             strokeWidth = 1.dp.toPx(),
         )
     }
 }
 
 private val DividerInset = 16.dp
+
+/** The gap between a segmented list item's leading content and its text. */
+private val LeadingGap = 12.dp
 
 /** The space between one group and the next. */
 val GroupGap: Dp
@@ -212,14 +191,15 @@ val segmentContainerColor: Color
     get() = if (LocalAppStyle.current == AppStyle.OneUi) {
         // On a floating sheet, which is itself raised, a group is a shade lighter still.
         if (LocalOnSheet.current) {
-            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)
+            MaterialTheme.colorScheme.onSurface.copy(alpha = SHEET_GROUP_ALPHA)
                 .compositeOver(MaterialTheme.colorScheme.surfaceContainerHigh)
         } else {
             MaterialTheme.colorScheme.surfaceContainer
         }
     } else {
         // A sheet is itself a container, a tone off the screen: a group on it is the next tone up.
-        if (LocalOnSheet.current) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer
+        val scheme = MaterialTheme.colorScheme
+        if (LocalOnSheet.current) scheme.surfaceContainerHigh else scheme.surfaceContainer
     }
 
 /**
@@ -340,35 +320,37 @@ fun BurkanSegmentItem(
         // Not quietened on the tinted row: on that tint the quieter tone falls under the contrast body text needs.
         // One UI's chosen row keeps the row's own colours, and so its quieter line.
         selectedSupportingContentColor =
-            if (oneUi) contentColor.copy(alpha = SUPPORTING_ALPHA) else selectedContentColor,
+        if (oneUi) contentColor.copy(alpha = SUPPORTING_ALPHA) else selectedContentColor,
     )
     // A row's icon and control sit level with the middle of its text. A row that carries more under its text keeps
     // them at the top, beside the text they belong to.
     val verticalAlignment = if (content == null) Alignment.CenterVertically else Alignment.Top
-    val shapes = if (oneUi) {
-        val shape = segmentedShape(index, count)
-        ListItemDefaults.shapes(shape, shape, shape, shape, shape, shape)
+    val shapes = segmentItemShapes(index, count, pressMorph)
+    // A plain icon, a badge and an app icon have different widths. Only the divider needs the measurement.
+    val iconWidth = if (oneUi && index > 0 && leading != null) remember { mutableIntStateOf(0) } else null
+    val leadingContent: (@Composable () -> Unit)? = if (iconWidth != null && leading != null) {
+        { Box(Modifier.onSizeChanged { iconWidth.intValue = it.width }) { leading() } }
     } else {
-        ListItemDefaults.segmentedShapes(index, count).let { shapes ->
-            if (pressMorph) shapes else shapes.copy(pressedShape = shapes.shape)
-        }
+        leading
     }
     val fill = modifier
         .fillMaxWidth()
-        .segmentDivider(index)
+        .segmentDivider(index, iconWidth)
     val supportingContent: (@Composable () -> Unit)? = if (supporting == null && content == null) {
         null
     } else {
         {
             Column {
-                if (supporting != null) Text(
-                    supporting,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = supportingColor ?: Color.Unspecified,
-                    maxLines = if (supportingOneLine) 1 else Int.MAX_VALUE,
-                    overflow = if (supportingOneLine) TextOverflow.MiddleEllipsis else TextOverflow.Clip,
-                    modifier = if (supportingSpoken) Modifier else Modifier.clearAndSetSemantics { },
-                )
+                if (supporting != null) {
+                    Text(
+                        supporting,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = supportingColor ?: Color.Unspecified,
+                        maxLines = if (supportingOneLine) 1 else Int.MAX_VALUE,
+                        overflow = if (supportingOneLine) TextOverflow.MiddleEllipsis else TextOverflow.Clip,
+                        modifier = if (supportingSpoken) Modifier else Modifier.clearAndSetSemantics { },
+                    )
+                }
                 // What goes under the text is the row's own content, not a quieter line of it.
                 if (content != null) CompositionLocalProvider(LocalContentColor provides contentColor) { content() }
             }
@@ -394,7 +376,7 @@ fun BurkanSegmentItem(
             onCheckedChange = onCheckedChange,
             shapes = shapes,
             modifier = fill,
-            leadingContent = leading,
+            leadingContent = leadingContent,
             trailingContent = trailing,
             supportingContent = supportingContent,
             verticalAlignment = verticalAlignment,
@@ -407,7 +389,7 @@ fun BurkanSegmentItem(
             onClick = onClick,
             shapes = shapes,
             modifier = fill,
-            leadingContent = leading,
+            leadingContent = leadingContent,
             trailingContent = trailing,
             supportingContent = supportingContent,
             verticalAlignment = verticalAlignment,
@@ -419,7 +401,7 @@ fun BurkanSegmentItem(
             onClick = onClick,
             shapes = shapes,
             modifier = fill,
-            leadingContent = leading,
+            leadingContent = leadingContent,
             trailingContent = trailing,
             supportingContent = supportingContent,
             verticalAlignment = verticalAlignment,
@@ -430,13 +412,30 @@ fun BurkanSegmentItem(
         else -> SegmentedListItem(
             shapes = shapes,
             modifier = fill,
-            leadingContent = leading,
+            leadingContent = leadingContent,
             trailingContent = trailing,
             supportingContent = supportingContent,
             verticalAlignment = verticalAlignment,
             colors = colors,
             content = headlineContent,
         )
+    }
+}
+
+/**
+ * A row's shapes as [BurkanSegmentItem] draws them: One UI's group corners, which never change, or Material's
+ * segmented ones, which round further while the row is pressed or chosen unless [pressMorph] is false.
+ */
+@Composable
+internal fun segmentItemShapes(index: Int, count: Int, pressMorph: Boolean = true): ListItemShapes {
+    requireInGroup(index, count)
+    return if (LocalAppStyle.current == AppStyle.OneUi) {
+        val shape = segmentedShape(index, count)
+        ListItemDefaults.shapes(shape, shape, shape, shape, shape, shape)
+    } else {
+        ListItemDefaults.segmentedShapes(index, count).let { shapes ->
+            if (pressMorph) shapes else shapes.copy(pressedShape = shapes.shape)
+        }
     }
 }
 
@@ -462,4 +461,11 @@ fun BurkanSectionTitle(text: String, modifier: Modifier = Modifier) {
 }
 
 /** Supporting text is the content colour, quieter: it follows whatever container the segment has. */
-private const val SUPPORTING_ALPHA = 0.74f
+internal const val SUPPORTING_ALPHA = 0.74f
+internal const val SHEET_GROUP_ALPHA = 0.07f
+
+/**
+ * Gives a row's click the [label] TalkBack reads with it, as in "Double-tap to open in your browser". It carries only
+ * the label: on the row itself, the row's own click keeps its action, and TalkBack reads the two as one.
+ */
+fun Modifier.clickLabel(label: String): Modifier = semantics { onClick(label = label, action = null) }

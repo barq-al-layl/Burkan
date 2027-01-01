@@ -1,128 +1,112 @@
 package io.github.barqallayl.burkan.feature.setup.ui
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenuGroup
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.Icon
-import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ProvideTextStyle
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewWrapper
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import com.composables.icons.tabler.Tabler
-import com.composables.icons.tabler.outline.AlertCircle
-import com.composables.icons.tabler.outline.Check
-import com.composables.icons.tabler.outline.Devices
-import com.composables.icons.tabler.outline.WifiOff
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Battery_charging_full
+import com.composables.icons.materialsymbols.outlined.Check
+import com.composables.icons.materialsymbols.outlined.Developer_mode
+import com.composables.icons.materialsymbols.outlined.Devices
+import com.composables.icons.materialsymbols.outlined.Error
+import com.composables.icons.materialsymbols.outlined.Key
+import com.composables.icons.materialsymbols.outlined.Link
+import com.composables.icons.materialsymbols.outlined.More_vert
+import com.composables.icons.materialsymbols.outlined.Nearby
+import com.composables.icons.materialsymbols.outlined.Notifications
+import com.composables.icons.materialsymbols.outlined.Notifications_active
+import com.composables.icons.materialsymbols.outlined.Timer_off
+import com.composables.icons.materialsymbols.outlined.Wifi
+import com.composables.icons.materialsymbols.outlined.Wifi_off
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import io.github.barqallayl.burkan.R
 import io.github.barqallayl.burkan.core.model.AppError
 import io.github.barqallayl.burkan.core.model.ShellBackend
 import io.github.barqallayl.burkan.core.model.messageRes
+import io.github.barqallayl.burkan.core.navigation.LocalNavigator
+import io.github.barqallayl.burkan.core.navigation.PageHost
+import io.github.barqallayl.burkan.core.ui.batteryExemptionIntent
 import io.github.barqallayl.burkan.core.ui.buildNumberIntent
+import io.github.barqallayl.burkan.core.ui.hasSoftwareInformation
+import io.github.barqallayl.burkan.core.ui.notificationSettingsIntent
 import io.github.barqallayl.burkan.core.ui.openSettings
+import io.github.barqallayl.burkan.core.ui.rememberPermissionRequest
 import io.github.barqallayl.burkan.core.ui.wirelessDebuggingIntent
 import io.github.barqallayl.burkan.designsystem.AppStyle
-import io.github.barqallayl.burkan.designsystem.LocalAppStyle
-import io.github.barqallayl.burkan.designsystem.SeedColors
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.designsystem.burkanMotion
-import io.github.barqallayl.burkan.designsystem.component.BurkanButton
 import io.github.barqallayl.burkan.designsystem.component.BurkanIconBadge
-import io.github.barqallayl.burkan.designsystem.component.BurkanPill
-import io.github.barqallayl.burkan.designsystem.component.BurkanSegment
-import io.github.barqallayl.burkan.designsystem.component.BurkanSegmentItem
+import io.github.barqallayl.burkan.designsystem.component.BurkanIconButton
+import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
+import io.github.barqallayl.burkan.designsystem.component.BurkanStatusMark
 import io.github.barqallayl.burkan.designsystem.component.BurkanTextButton
-import io.github.barqallayl.burkan.designsystem.component.BurkanTonalButton
-import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
-import io.github.barqallayl.burkan.designsystem.component.GroupGap
-import io.github.barqallayl.burkan.designsystem.component.ScreenMargin
-import io.github.barqallayl.burkan.designsystem.component.SegmentGap
 import io.github.barqallayl.burkan.designsystem.component.Tone
-import io.github.barqallayl.burkan.designsystem.component.glassSource
-import io.github.barqallayl.burkan.designsystem.component.listInset
-import io.github.barqallayl.burkan.designsystem.component.listTop
-import io.github.barqallayl.burkan.designsystem.component.oneUiScrollFade
-import io.github.barqallayl.burkan.designsystem.component.readableWidth
-import io.github.barqallayl.burkan.designsystem.component.rememberBurkanAppBar
-import io.github.barqallayl.burkan.designsystem.component.segmentContainerColor
-import io.github.barqallayl.burkan.designsystem.component.segmentedShape
-import io.github.barqallayl.burkan.designsystem.component.topBarScroll
-import io.github.barqallayl.burkan.designsystem.emphasis
+import io.github.barqallayl.burkan.designsystem.illustration.BurkanIllustration
+import io.github.barqallayl.burkan.designsystem.illustration.Illustration
+import io.github.barqallayl.burkan.designsystem.illustration.illustrationSize
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewTheme
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewWrapper
-import io.github.barqallayl.burkan.designsystem.preview.LargeFontScale
+import io.github.barqallayl.burkan.designsystem.preview.LARGE_FONT_SCALE
 import io.github.barqallayl.burkan.feature.connection.data.PairingStatus
 import io.github.barqallayl.burkan.feature.connection.data.shizukuAppPackage
 import io.github.barqallayl.burkan.feature.connection.model.ConnectionError
 import io.github.barqallayl.burkan.feature.connection.model.PairingError
 import io.github.barqallayl.burkan.feature.connection.rememberLocalNetworkRequest
+import io.github.barqallayl.burkan.feature.settings.model.About
+import io.github.barqallayl.burkan.feature.settings.ui.openIfPossible
 import io.github.barqallayl.burkan.feature.setup.model.SetupError
 import io.github.barqallayl.burkan.feature.setup.model.SetupStep
-import io.github.barqallayl.burkan.feature.setup.model.movesOnByItself
-import io.github.barqallayl.burkan.core.navigation.LocalNavigator
-import io.github.barqallayl.burkan.core.ui.rememberPermissionRequest
+import io.github.barqallayl.burkan.feature.setup.model.page
+import io.github.barqallayl.burkan.feature.setup.model.pagesFor
 import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
-import io.github.barqallayl.burkan.feature.settings.ui.openIfPossible
-import io.github.barqallayl.burkan.feature.settings.model.About
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.foundation.layout.offset
 
 @Composable
 fun SetupScreen() {
@@ -132,20 +116,24 @@ fun SetupScreen() {
     val navigator = LocalNavigator.current
     // Refused twice, Android no longer asks: the app's notification settings open instead, and the step is checked
     // again on the way back.
+    var needsSettings by rememberSaveable { mutableStateOf(false) }
     val requestNotifications = rememberPermissionRequest(
         permission = Manifest.permission.POST_NOTIFICATIONS,
         settingsIntent = { notificationSettingsIntent(it) },
         onResult = { viewModel.refresh() },
+        onSettingsRequired = { needsSettings = true },
     )
     val requestLocalNetwork = rememberLocalNetworkRequest(viewModel::onLocalNetworkResult)
     // Most steps are done in Settings, so every return to the app re-checks them.
     LifecycleResumeEffect(viewModel) {
-        viewModel.refresh()
+        viewModel.onResume()
         onPauseOrDispose { }
     }
     viewModel.collectSideEffect { effect ->
         when (effect) {
-            SetupSideEffect.RequestNotificationPermission -> requestNotifications()
+            SetupSideEffect.RequestNotificationPermission -> {
+                if (needsSettings) context.openSettings(notificationSettingsIntent(context)) else requestNotifications()
+            }
 
             SetupSideEffect.RequestLocalNetworkPermission -> requestLocalNetwork()
 
@@ -165,9 +153,9 @@ fun SetupScreen() {
         // Back to the choice of connection or to Welcome while getting started; after "Redo setup" there is nothing
         // behind Setup, and no arrow.
         onBack = if (navigator.canPop) navigator::pop else null,
+        notificationSettings = needsSettings,
         onAction = viewModel::onAction,
-        onDone = viewModel::finishStep,
-        onSkipBattery = viewModel::skipBattery,
+        onPass = viewModel::passStep,
         onSwitchBackend = viewModel::switchShellBackend,
         onApplyFirst = viewModel::applyFirst,
         onSkipFirstApply = viewModel::skipFirstApply,
@@ -188,249 +176,434 @@ private fun openShizuku(context: Context) {
 
 private const val SHIZUKU_DOWNLOAD_URL = "https://shizuku.rikka.app/download/"
 
-/** This app's page of notification settings, where notifications can be allowed once Android stops asking. */
-private fun notificationSettingsIntent(context: Context): Intent =
-    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-
-/** The exemption request is the point of the step: the run after boot must not be held back. */
-@SuppressLint("BatteryLife")
-private fun batteryExemptionIntent(context: Context): Intent =
-    Intent(
-        Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-        "package:${context.packageName}".toUri(),
-    )
-
+/**
+ * Setup, one step to a page, as Material's own setup flows go: the page says what to do and where, its action is
+ * docked at its foot, and once the step is done it shows its tick for a moment and the next page slides in. Back
+ * goes to the page before, to look at it again, drawing it in with the gesture; from the first, to the screen before
+ * setup. Finishing has no page:
+ * it is the end of pairing's, or Shizuku's. Once every step is done, the last page offers the First apply.
+ */
 @Composable
-private fun SetupContent(
+internal fun SetupContent(
     state: SetupState,
     onAction: (SetupStep) -> Unit,
-    onDone: () -> Unit,
-    onSkipBattery: () -> Unit,
-    onSwitchBackend: () -> Unit,
+    onPass: (SetupStep) -> Unit,
+    onSwitchBackend: (ShellBackend) -> Unit,
     onApplyFirst: () -> Unit,
     onSkipFirstApply: () -> Unit,
     onBack: (() -> Unit)? = null,
+    reviewing: Int? = null,
+    notificationSettings: Boolean = false,
+    softwareInformation: Boolean = hasSoftwareInformation,
 ) {
-    val appBar = rememberBurkanAppBar()
-    val scrollState = rememberScrollState()
-    Scaffold(
-        modifier = Modifier.topBarScroll(appBar),
-        topBar = {
-            BurkanTopBar(
-                appBar = appBar,
-                contentScroll = { scrollState.value },
-                onBack = onBack,
-                title = { Text(stringResource(R.string.setup_title)) },
-            )
-        },
-    ) { innerPadding ->
-        val done = state.done
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .glassSource(appBar)
-                .padding(
-                    top = innerPadding.listTop(),
-                    bottom = innerPadding.calculateBottomPadding(),
-                )
-                .oneUiScrollFade(scrollState)
-                .verticalScroll(scrollState)
-                .padding(top = innerPadding.listInset())
-
-                .padding(horizontal = ScreenMargin)
-                .padding(bottom = GroupGap)
-                .readableWidth(),
-            verticalArrangement = Arrangement.spacedBy(GroupGap),
-        ) {
-            // Said once, with the intro, before anything is asked for; the report link stays in Settings › About.
-            if (state.isUntestedModel && state.done?.isEmpty() == true) OtherModelNotice()
-            if (done == null) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 96.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    BurkanLoadingIndicator()
-                }
-            } else {
-                // The steps are one group, the checklist the user works down. What is done shrinks to one quiet row,
-                // so the step to do now is at the top with the ones still to come under it.
-                val steps = state.steps
-                val finished = steps.filter { it in done }
-                val firstStepRow = if (finished.isEmpty()) 0 else 1
-                val rows = steps.size - finished.size + firstStepRow
-                // The row of finished steps keeps its last words while it closes.
-                var shownFinished by remember { mutableStateOf(finished) }
-                if (finished.isNotEmpty()) shownFinished = finished
-                Column(verticalArrangement = Arrangement.spacedBy(GroupGap)) {
-                    // Said once, before anything is asked for: what all this is in aid of.
-                    if (finished.isEmpty()) {
-                        Text(
-                            stringResource(R.string.setup_intro),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            // Level with the rows' own text, as a group's title is.
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                        )
-                    }
-                    ProgressBar(steps, done)
-                    // Every step has its place here, shown or not, so one that is finished closes where it stood
-                    // while the row of finished steps opens above it and the next step opens under it. The group
-                    // is cut to its own outline, so its corners stay round whichever row is at its edge mid-change.
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(segmentedShape(0, 1)),
-                    ) {
-                        SlidingRow(visible = finished.isNotEmpty(), gap = 0.dp) { DoneItem(shownFinished, rows) }
-                        steps.forEach { step ->
-                            key(step) {
-                                val visible = step !in done
-                                val index =
-                                    firstStepRow + steps.count { it !in done && steps.indexOf(it) < steps.indexOf(step) }
-                                // A step that has just been finished closes as it last was, with its tick and its
-                                // button, not as an emptied row. Its buttons no longer do anything: a second tap
-                                // on Done must not land on the step that follows.
-                                var shown by remember { mutableStateOf(state) }
-                                if (visible) shown = state
-                                SlidingRow(visible = visible, gap = if (index == 0) 0.dp else SegmentGap) {
-                                    StepItem(
-                                        index = index,
-                                        count = rows,
-                                        step = step,
-                                        status = if (step == shown.current) StepStatus.Current else StepStatus.Waiting,
-                                        state = shown,
-                                        onAction = { if (visible) onAction(step) },
-                                        onDone = { if (visible) onDone() },
-                                        onSkipBattery = { if (visible) onSkipBattery() },
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-                // Every step done: what is left is to apply, now or later.
-                if (state.current == null && state.isFirstApplyPending) {
-                    FirstApply(onApply = onApplyFirst, onLater = onSkipFirstApply)
-                }
-                // The connection is a choice, and setup does not reach Settings, so it can be made, and made again,
-                // here, for as long as there are steps to go.
-                if (state.current != null) BurkanTextButton(
-                    onClick = onSwitchBackend,
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                ) {
-                    Text(
-                        stringResource(
-                            if (state.backend == ShellBackend.Shizuku) {
-                                R.string.setup_use_wireless_debugging_instead
-                            } else {
-                                R.string.setup_use_shizuku_instead
-                            },
-                        ),
-                    )
-                }
-            }
+    val done = state.done
+    if (done == null) {
+        GettingStartedFrame(onBack = onBack) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { BurkanLoadingIndicator() }
         }
+        return
     }
-}
-
-/**
- * A row of the checklist that opens and closes its own room, with the gap above it, so the others slide. Its top
- * edge stays where it is and its lower edge moves. What is in it fades along with the room, not ahead of it: a row
- * that emptied first would leave a hole in the list while it closed.
- */
-@Composable
-private fun ColumnScope.SlidingRow(visible: Boolean, gap: Dp, content: @Composable () -> Unit) {
-    val motion = burkanMotion
-    AnimatedVisibility(
-        visible = visible,
-        enter = expandVertically(motion.move(), expandFrom = Alignment.Top) + fadeIn(motion.tint()),
-        exit = shrinkVertically(motion.move(), shrinkTowards = Alignment.Top) + fadeOut(motion.tint()),
+    val pages = pagesFor(state.backend)
+    val currentIndex = state.current?.page(state.backend)?.let(pages::indexOf) ?: pages.size
+    // A page gone back to. It is forgotten once the steps change under it, as when the other connection is chosen.
+    var viewing by rememberSaveable(state.backend) { mutableStateOf(reviewing) }
+    val shown = viewing?.takeIf { it < currentIndex } ?: currentIndex
+    val complete = shown == pages.size
+    val canGoBackAPage = shown > 0 && !complete
+    val backAPage = { viewing = shown - 1 }
+    GettingStartedFrame(
+        onBack = if (canGoBackAPage) backAPage else onBack,
+        progress = if (complete) null else StepProgress(step = shown + 1, count = pages.size, done = currentIndex),
+        // The connection is a choice, and setup does not reach Settings, so it can be made again here for as long
+        // as there are steps to go.
+        actions = { if (!complete) SetupMenu(state.backend, onSwitchBackend) },
     ) {
-        Box(modifier = Modifier.padding(top = gap)) { content() }
-    }
-}
-
-/**
- * One bar for each step, filled for the ones that are done: how far along, at a glance. The pill says it in words.
- * A bar fills as its step is finished.
- */
-@Composable
-private fun ProgressBar(steps: List<SetupStep>, done: Set<SetupStep>) {
-    val motion = burkanMotion
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clearAndSetSemantics { },
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        steps.forEach { step ->
-            val color by animateColorAsState(
-                if (step in done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
-                animationSpec = motion.move(),
-                label = "progress bar",
-            )
+        PageHost(shown = shown, canGoBack = canGoBackAPage, onBack = { viewing = it }) { index, isShown ->
+            // Each page paints the frame's background, so a page sliding over another hides the one beneath.
             Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(4.dp)
-                    .background(color, CircleShape),
-            )
+                Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background),
+            ) {
+                when {
+                    index >= pages.size -> CompletePage(onApplyFirst, onSkipFirstApply)
+                    index < currentIndex -> DonePage(
+                        step = pages[index],
+                        isUntestedModel = state.isUntestedModel,
+                        // Only a page being gone back to offers the way on, already while the back gesture draws it in: one
+                        // just finished slides away by itself.
+                        onNext = if (isShown) {
+                            { viewing = (index + 1).takeIf { it < currentIndex } }
+                        } else {
+                            null
+                        },
+                    )
+
+                    else -> StepPage(pages[index], state, onAction, onPass, notificationSettings, softwareInformation)
+                }
+            }
         }
     }
 }
 
-private enum class StepStatus { Current, Waiting }
-
-/** Every finished step in one row, by count: the steps are named where they were done, and in the bar above. */
+/** The other way to connect, offered from the bar's menu: a choice most people never need, out of the way. */
 @Composable
-private fun DoneItem(finished: List<SetupStep>, count: Int) {
-    BurkanSegmentItem(
-        index = 0,
-        count = count,
-        headline = pluralStringResource(R.plurals.setup_steps_done, finished.size, finished.size),
-        leading = {
-            BurkanIconBadge(
-                Tabler.Outline.Check,
-                tone = Tone.Good,
-                contentDescription = stringResource(R.string.setup_step_done),
-            )
-        },
-    )
+private fun SetupMenu(backend: ShellBackend, onSwitch: (ShellBackend) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        BurkanIconButton(MaterialSymbols.Outlined.More_vert, stringResource(R.string.setup_more), { open = true })
+        DropdownMenuPopup(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
+                val shizuku = backend == ShellBackend.Shizuku
+                DropdownMenuItem(
+                    onClick = {
+                        open = false
+                        onSwitch(backend.other)
+                    },
+                    text = {
+                        Text(
+                            stringResource(
+                                if (shizuku) {
+                                    R.string.setup_use_wireless_debugging_instead
+                                } else {
+                                    R.string.setup_use_shizuku_instead
+                                },
+                            ),
+                        )
+                    },
+                    shape = MenuDefaults.itemShape(0, 1).shape,
+                    leadingIcon = {
+                        Icon(
+                            if (shizuku) MaterialSymbols.Outlined.Wifi else MaterialSymbols.Outlined.Key,
+                            contentDescription = null,
+                        )
+                    },
+                )
+            }
+        }
+    }
 }
 
 /**
- * For a phone outside the S23 family: an invitation to try it and say how it went, in the screen's own quiet colours,
- * not a warning. Owners of other phones are who the report link is for.
+ * The page of the step to do now. Its mark turns into a tick once the step is done, with a line saying what was
+ * found, and the next page follows by itself. Pairing's and Shizuku's page then goes on to Finishing, the app's own
+ * work: it says it is connecting, and offers to try again if that fails.
  */
 @Composable
-private fun OtherModelNotice() {
-    val uriHandler = LocalUriHandler.current
-    BurkanSegment(index = 0, count = 1) {
-        Row(
-            modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Icon(
-                Tabler.Outline.Devices,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+private fun StepPage(
+    step: SetupStep,
+    state: SetupState,
+    onAction: (SetupStep) -> Unit,
+    onPass: (SetupStep) -> Unit,
+    notificationSettings: Boolean,
+    softwareInformation: Boolean,
+) {
+    val finishing = state.current == SetupStep.Finishing
+    val note = state.note(step, finishing)
+    // Settings is behind the user once the step is met, once Finishing has it, and once the code is in.
+    val showsGuide = !finishing && !state.isCurrentMet &&
+        !(step == SetupStep.Pair && (state.pairing == PairingStatus.Pairing || state.pairing == PairingStatus.Paired))
+    val mark = when {
+        state.isCurrentMet -> MarkState.Done
+        note is Note.Failed -> MarkState.Failed
+        showsGuide && step.picture != null -> MarkState.Prompt
+        else -> MarkState.Doing
+    }
+    val (primary, secondary) = state.dock(step, finishing)
+    val active = if (finishing) SetupStep.Finishing else step
+    val title = if (state.isCurrentMet) active.met else active.title
+    val act = { onAction(active) }
+    GettingStartedPage(
+        dock = {
+            PageDock(
+                primary = primary?.let {
+                    if (notificationSettings && step == SetupStep.Notifications) {
+                        stringResource(R.string.setup_notification_settings)
+                    } else {
+                        stringResource(it)
+                    }
+                },
+                onPrimary = act,
+                secondary = secondary?.let { stringResource(it) },
+                // The way past the step, not a choice as good as doing it: it stays the quiet one.
+                onSecondary = { onPass(step) },
+                secondaryQuiet = true,
             )
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    stringResource(R.string.setup_other_model),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                BurkanTextButton(
-                    onClick = { uriHandler.openIfPossible(About.REPORT_URL) },
-                    // Level with the text above it, not with the button's own padding.
-                    modifier = Modifier.offset(x = (-12).dp),
-                ) {
-                    Text(stringResource(R.string.setup_report_problem))
-                }
+        },
+    ) {
+        PageHeader(
+            icon = { StepMark(step, mark) },
+            title = stringResource(title),
+            text = if (showsGuide) step.text(state.backend)?.let { stringResource(it) } else null,
+        )
+        val motion = burkanMotion
+        // Said before the user goes to Settings and finds the switch greyed out.
+        AnimatedVisibility(
+            visible = state.isWifiMissing,
+            enter = motion.expandInPlace(),
+            exit = motion.shrinkInPlace(),
+        ) {
+            PageNote(
+                icon = { NoteIcon(MaterialSymbols.Outlined.Wifi_off, MaterialTheme.colorScheme.error) },
+                text = stringResource(R.string.setup_no_wifi),
+            )
+        }
+        // Said before Android asks: its question speaks of the position of other devices, and Burkan wants none of
+        // that.
+        AnimatedVisibility(
+            visible = state.asksForNearbyDevices && !state.isWifiMissing,
+            enter = motion.expandInPlace(),
+            exit = motion.shrinkInPlace(),
+        ) {
+            GuideHint(MaterialSymbols.Outlined.Nearby, stringResource(R.string.setup_pair_nearby))
+        }
+        // What the step found, or the work under way: each gives way to the next, and is read out as it comes.
+        AnimatedContent(
+            targetState = note,
+            transitionSpec = {
+                fadeIn(motion.appear()) togetherWith fadeOut(motion.vanish()) using
+                    SizeTransform(clip = false) { _, _ -> motion.move() }
+            },
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            label = "step note",
+        ) { shownNote -> StepNote(shownNote) }
+        // Where to go in Settings, while there is still something to do there.
+        AnimatedVisibility(visible = showsGuide, enter = motion.expandInPlace(), exit = motion.shrinkInPlace()) {
+            Column(verticalArrangement = Arrangement.spacedBy(GroupGapSmall)) {
+                StepGuide(step, softwareInformation, onOpen = act)
             }
         }
+        // Said once, on the first page, before anything is asked for; the report link stays in Settings › About.
+        if (step == SetupStep.Notifications && state.isUntestedModel) OtherModelNotice()
+    }
+}
+
+/** The space between the parts of a step's guide. */
+private val GroupGapSmall = 12.dp
+
+/**
+ * The way through Settings to the row a step is done on, and the help for when it is not where it should be. Its rows
+ * are a way in too: [onOpen] opens Settings where the docked action does.
+ */
+@Composable
+private fun StepGuide(step: SetupStep, softwareInformation: Boolean, onOpen: () -> Unit) {
+    when (step) {
+        SetupStep.DeveloperOptions -> {
+            SettingsPath(
+                rows = listOfNotNull(
+                    stringResource(R.string.setup_path_settings),
+                    stringResource(R.string.setup_path_about_phone),
+                    if (softwareInformation) stringResource(R.string.setup_path_software_information) else null,
+                ),
+                target = stringResource(R.string.setup_path_build_number),
+                act = stringResource(R.string.setup_path_build_number_tap),
+                onClick = onOpen,
+            )
+            FindHelp(stringResource(R.string.setup_developer_options_help))
+            GuideHint(MaterialSymbols.Outlined.Notifications, stringResource(R.string.setup_guide_hint))
+        }
+
+        SetupStep.WirelessDebugging -> {
+            SettingsPath(
+                rows = listOf(
+                    stringResource(R.string.setup_path_settings),
+                    stringResource(R.string.setup_path_developer_options),
+                ),
+                target = stringResource(R.string.setup_path_wireless_debugging),
+                act = stringResource(R.string.setup_path_wireless_debugging_tap),
+                onClick = onOpen,
+            )
+            GuideHint(MaterialSymbols.Outlined.Notifications, stringResource(R.string.setup_guide_hint))
+            FindHelp(stringResource(R.string.setup_wireless_debugging_help))
+        }
+
+        SetupStep.Pair -> {
+            SettingsPath(
+                rows = listOf(
+                    stringResource(R.string.setup_path_developer_options),
+                    stringResource(R.string.setup_path_wireless_debugging),
+                ),
+                target = stringResource(R.string.setup_path_pair),
+                act = stringResource(R.string.setup_path_pair_tap),
+                onClick = onOpen,
+            )
+            FindHelp(stringResource(R.string.setup_pair_help))
+        }
+
+        else -> Unit
+    }
+}
+
+/**
+ * What to expect on the way: that the instructions go along in a notification, or that Android asks something first.
+ */
+@Composable
+private fun GuideHint(icon: ImageVector, text: String) {
+    Row(
+        modifier = Modifier.padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** Where a step stands, as its mark shows it. */
+private enum class MarkState { Prompt, Doing, Done, Failed }
+
+private val SetupStep.picture: Illustration?
+    get() = when (this) {
+        SetupStep.Notifications -> Illustration.Notifications
+        SetupStep.DeveloperOptions -> Illustration.DeveloperOptions
+        SetupStep.WirelessDebugging -> Illustration.Wireless
+        SetupStep.Pair -> Illustration.Pair
+        SetupStep.KeepPairing -> Illustration.KeepPaired
+        SetupStep.Battery -> Illustration.Restart
+        SetupStep.Shizuku, SetupStep.Finishing -> null
+    }
+
+/** Keep the heading in place as the prompt gives way to a working mark, a failure or the tick. */
+@Composable
+private fun StepMark(step: SetupStep, state: MarkState) {
+    val motion = burkanMotion
+    val doneLabel = stringResource(R.string.setup_step_done)
+    val picture = step.picture
+    val room = when (picture) {
+        null -> PageMarkSize
+        Illustration.Notifications, Illustration.KeepPaired, Illustration.Restart -> illustrationSize(140.dp, 84.dp)
+        else -> illustrationSize(96.dp, PageMarkSize)
+    }
+    AnimatedContent(
+        targetState = state,
+        transitionSpec = { motion.swapInPlace() },
+        label = "step mark",
+    ) { mark ->
+        Box(Modifier.size(room), contentAlignment = Alignment.CenterStart) {
+            when {
+                mark == MarkState.Done -> BurkanStatusMark(
+                    MaterialSymbols.Outlined.Check,
+                    tone = Tone.Good,
+                    size = PageMarkSize,
+                    contentDescription = doneLabel,
+                    shape = MaterialShapes.SoftBurst,
+                )
+                mark == MarkState.Prompt && picture != null -> BurkanIllustration(picture, room, inLine = true)
+                else -> BurkanIconBadge(
+                    step.icon,
+                    tone = if (mark == MarkState.Failed) Tone.Bad else Tone.Accent,
+                    size = PageMarkSize,
+                    shape = MaterialShapes.Cookie9Sided,
+                )
+            }
+        }
+    }
+}
+
+/** What a step's page says under its text, as the step goes. */
+private sealed interface Note {
+    data object None : Note
+
+    /** The app at work: connecting, pairing. */
+    data class Working(@param:StringRes val text: Int) : Note
+
+    /** The app waiting for the user to do something, which nothing spins for. */
+    data class Waiting(@param:StringRes val text: Int) : Note
+    data class Failed(val error: AppError) : Note
+}
+
+private fun SetupState.note(step: SetupStep, finishing: Boolean): Note = when {
+    isCurrentMet -> Note.None
+    finishing -> when {
+        failure != null -> Note.Failed(failure)
+        else -> Note.Working(R.string.setup_finishing_in_progress)
+    }
+
+    step == SetupStep.Pair -> when (val status = pairing) {
+        is PairingStatus.Failed -> Note.Failed(status.error)
+        PairingStatus.WaitingForCode -> Note.Waiting(R.string.setup_pair_waiting)
+        PairingStatus.Pairing, PairingStatus.Paired -> Note.Working(R.string.setup_pair_in_progress)
+        PairingStatus.Idle -> Note.None
+    }
+
+    else -> Note.None
+}
+
+/**
+ * The page's docked actions, as labels: the primary, and the quiet one beside it. None while the step works or shows
+ * its tick: there is nothing to press then.
+ */
+private fun SetupState.dock(step: SetupStep, finishing: Boolean): Pair<Int?, Int?> = when {
+    finishing -> (if (failure != null) R.string.setup_try_again else null) to null
+    isCurrentMet -> null to null
+    step == SetupStep.Pair -> when (pairing) {
+        is PairingStatus.Failed -> R.string.setup_try_again
+        // Back in the app with the dialog closed, it is opened again from here.
+        PairingStatus.Idle, PairingStatus.WaitingForCode -> R.string.setup_pair_open_action
+        PairingStatus.Pairing, PairingStatus.Paired -> null
+    } to null
+
+    step == SetupStep.KeepPairing -> R.string.pairing_limit_action to R.string.setup_skip
+    step == SetupStep.Battery -> R.string.setup_battery_action to R.string.setup_skip
+    step == SetupStep.DeveloperOptions -> step.action(this) to R.string.setup_already_on
+    // Without Wi-Fi it cannot be on.
+    step == SetupStep.WirelessDebugging && !isWifiMissing -> step.action(this) to R.string.setup_already_on
+    else -> step.action(this) to null
+}
+
+@Composable
+private fun StepNote(note: Note) {
+    when (note) {
+        Note.None -> Unit
+
+        is Note.Waiting -> PageNote(
+            icon = { NoteIcon(MaterialSymbols.Outlined.Notifications_active) },
+            text = stringResource(note.text),
+        )
+
+        is Note.Working -> PageNote(
+            icon = { BurkanLoadingIndicator(modifier = Modifier.size(32.dp)) },
+            text = stringResource(note.text),
+        )
+
+        is Note.Failed -> PageNote(
+            icon = { NoteIcon(MaterialSymbols.Outlined.Error, MaterialTheme.colorScheme.error) },
+            text = stringResource(note.error.messageRes()),
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
+}
+
+/**
+ * A completed page shows its result. Only a page reached with Back offers [onNext]: it is null on a page that is only
+ * passing by on its way out, which then leaves as it was when ticked.
+ */
+@Composable
+private fun DonePage(step: SetupStep, isUntestedModel: Boolean, onNext: (() -> Unit)?) {
+    GettingStartedPage(
+        dock = {
+            PageDock(
+                primary = onNext?.let { stringResource(R.string.setup_next) },
+                onPrimary = { onNext?.invoke() },
+            )
+        },
+    ) {
+        // Pairing's and Shizuku's page ended on Finishing, and keeps the words it ended on.
+        val ended = if (step == SetupStep.Pair || step == SetupStep.Shizuku) SetupStep.Finishing else step
+        PageHeader(
+            icon = { StepMark(step, MarkState.Done) },
+            title = stringResource(ended.met),
+        )
+        if (step == SetupStep.Notifications && isUntestedModel) OtherModelNotice()
     }
 }
 
@@ -439,320 +612,69 @@ private fun OtherModelNotice() {
  * applying restarts System UI and locks the screen once.
  */
 @Composable
-private fun FirstApply(onApply: () -> Unit, onLater: () -> Unit) {
-    BurkanSegment(
-        index = 0,
-        count = 1,
-        containerColor = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                stringResource(R.string.setup_first_apply_title),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.semantics { heading() },
+private fun CompletePage(onApply: () -> Unit, onLater: () -> Unit) {
+    GettingStartedPage(
+        dock = {
+            PageDock(
+                primary = stringResource(R.string.setup_first_apply_action),
+                onPrimary = onApply,
+                secondary = stringResource(R.string.setup_first_apply_later),
+                onSecondary = onLater,
             )
-            Text(stringResource(R.string.setup_first_apply_text), style = MaterialTheme.typography.bodyMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BurkanButton(onClick = onApply) { Text(stringResource(R.string.setup_first_apply_action)) }
-                // One UI does not put a flat button beside a contained one.
-                if (LocalAppStyle.current == AppStyle.OneUi) {
-                    BurkanTonalButton(onClick = onLater) { Text(stringResource(R.string.setup_first_apply_later)) }
-                } else {
-                    BurkanTextButton(onClick = onLater) { Text(stringResource(R.string.setup_first_apply_later)) }
-                }
-            }
-        }
-    }
-}
-
-/**
- * A step of the checklist: its number, its name beside it, and, for the current one, its instructions and action
- * under the name. The current step stands out in the scheme's primary colour. A step that becomes current takes
- * that colour and opens its instructions under a name that stays where it was.
- */
-@Composable
-private fun StepItem(
-    index: Int,
-    count: Int,
-    step: SetupStep,
-    status: StepStatus,
-    state: SetupState,
-    onAction: () -> Unit,
-    onDone: () -> Unit,
-    onSkipBattery: () -> Unit,
-) {
-    val motion = burkanMotion
-    val isCurrent = status == StepStatus.Current
-    val targetContainer = if (isCurrent) MaterialTheme.colorScheme.primaryContainer else segmentContainerColor
-    val container by animateColorAsState(targetContainer, motion.tint(), label = "step container")
-    val content by animateColorAsState(contentColorFor(targetContainer), motion.tint(), label = "step content")
-    BurkanSegment(index = index, count = count, containerColor = container, contentColor = content) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp)
-                // A step still to come is read as one thing, its name and that it is not yet done. The current
-                // one has buttons under its name, which are stops of their own.
-                .then(if (isCurrent) Modifier else Modifier.semantics(mergeDescendants = true) { }),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            StepNumber(state.steps.indexOf(step) + 1, isCurrent)
-            Column(modifier = Modifier.weight(1f)) {
-                // The name is level with the number, whether or not anything is open under it.
-                Box(modifier = Modifier.heightIn(min = STEP_NUMBER_SIZE), contentAlignment = Alignment.CenterStart) {
-                    Text(stringResource(step.title), style = MaterialTheme.typography.titleMedium)
-                }
-                AnimatedVisibility(
-                    visible = isCurrent,
-                    enter = expandVertically(motion.move(), expandFrom = Alignment.Top) + fadeIn(motion.appear()),
-                    exit = shrinkVertically(motion.move(), shrinkTowards = Alignment.Top) + fadeOut(motion.vanish()),
-                ) {
-                    ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
-                        Box(modifier = Modifier.padding(bottom = 6.dp)) {
-                            CurrentStepDetail(step, state, onAction, onDone, onSkipBattery)
-                        }
-                    }
-                }
-            }
-            // Said on the step itself while it waits; once it is the current one, its own button offers the skip.
-            if (step == SetupStep.Battery) {
-                AnimatedVisibility(
-                    visible = !isCurrent,
-                    enter = fadeIn(motion.appear()),
-                    exit = fadeOut(motion.vanish()),
-                ) {
-                    Box(modifier = Modifier.heightIn(min = STEP_NUMBER_SIZE), contentAlignment = Alignment.Center) {
-                        BurkanPill(stringResource(R.string.setup_recommended))
-                    }
-                }
-            }
-        }
-    }
-}
-
-private val STEP_NUMBER_SIZE = 40.dp
-
-/**
- * A step's place in the list, in a round badge: filled for the one to do now, quiet for the ones still to come.
- * Each has a spoken label as well: never colour alone.
- */
-@Composable
-private fun StepNumber(number: Int, isCurrent: Boolean) {
-    val motion = burkanMotion
-    val scheme = MaterialTheme.colorScheme
-    val label =
-        stringResource(if (isCurrent) R.string.setup_step_current else R.string.setup_step_waiting)
-    val fill by animateColorAsState(
-        if (isCurrent) scheme.primary else scheme.surfaceContainerHighest,
-        motion.move(),
-        label = "step number",
-    )
-    val ink by animateColorAsState(
-        if (isCurrent) scheme.onPrimary else scheme.onSurfaceVariant,
-        motion.move(),
-        label = "step number text",
-    )
-    Box(
-        modifier = Modifier
-            .size(STEP_NUMBER_SIZE)
-            .background(fill, CircleShape)
-            .clearAndSetSemantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
+        },
     ) {
-        Text(
-            number.toString(),
-            style = emphasis(MaterialTheme.typography.titleSmall, MaterialTheme.typography.titleSmallEmphasized),
-            color = ink,
+        PageHeader(
+            icon = { BurkanIllustration(Illustration.Ready, illustrationSize(140.dp, 96.dp), inLine = true) },
+            title = stringResource(R.string.setup_complete_title),
+            text = stringResource(R.string.setup_first_apply_text),
         )
     }
 }
 
-@Composable
-private fun CurrentStepDetail(
-    step: SetupStep,
-    state: SetupState,
-    onAction: () -> Unit,
-    onDone: () -> Unit,
-    onSkipBattery: () -> Unit,
-) {
-    val motion = burkanMotion
-    Column(
-        modifier = Modifier.padding(top = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column {
-            step.text(state.backend)?.let { Text(stringResource(it)) }
-            // Said before the user goes to Settings and finds the switch greyed out.
-            AnimatedVisibility(
-                visible = state.isWifiMissing,
-                enter = expandVertically(motion.move(), expandFrom = Alignment.Top) + fadeIn(motion.appear()),
-                exit = shrinkVertically(motion.move(), shrinkTowards = Alignment.Top) + fadeOut(motion.vanish()),
-            ) {
-                Row(modifier = Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Tabler.Outline.WifiOff, contentDescription = null)
-                    Text(stringResource(R.string.setup_no_wifi), style = emphasizedBody)
-                }
-            }
-        }
-        // What the step shows under its instructions changes as it goes: its action, then work under way or a
-        // failure, then what the check found. Each gives way to the next, and the row follows its height.
-        AnimatedContent(
-            targetState = state.detail(step),
-            transitionSpec = {
-                fadeIn(motion.appear()) togetherWith fadeOut(motion.vanish()) using SizeTransform(clip = false) { _, _ -> motion.move() }
-            },
-            label = "step detail",
-        ) { detail ->
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                when (detail) {
-                    StepDetail.Met -> Met(step, onDone.takeUnless { step.movesOnByItself })
-                    is StepDetail.Pairing -> PairDetail(detail.status, onAction)
-                    is StepDetail.Failed -> FailureWithRetry(detail.error, onAction)
-                    StepDetail.Working -> Progress(stringResource(R.string.setup_finishing_in_progress))
-
-                    StepDetail.Action -> if (step == SetupStep.Battery) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            BurkanButton(onClick = onAction) {
-                                Text(stringResource(R.string.setup_battery_action))
-                            }
-                            // One UI does not put a flat button beside a contained one.
-                            if (LocalAppStyle.current == AppStyle.OneUi) {
-                                BurkanTonalButton(onClick = onSkipBattery) {
-                                    Text(stringResource(R.string.setup_battery_skip))
-                                }
-                            } else {
-                                BurkanTextButton(onClick = onSkipBattery) {
-                                    Text(stringResource(R.string.setup_battery_skip))
-                                }
-                            }
-                        }
-                    } else {
-                        BurkanButton(onClick = onAction) { Text(stringResource(step.action(state))) }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** What the current step shows under its instructions. It carries what it shows, so it can still draw as it leaves. */
-private sealed interface StepDetail {
-    /** The step's check passes. It is still the user who says it is done and moves on. */
-    data object Met : StepDetail
-    data object Action : StepDetail
-    data class Pairing(val status: PairingStatus) : StepDetail
-    data object Working : StepDetail
-    data class Failed(val error: AppError) : StepDetail
-}
-
-private fun SetupState.detail(step: SetupStep): StepDetail = when {
-    isCurrentMet -> StepDetail.Met
-    step == SetupStep.Pair -> StepDetail.Pairing(pairing)
-    step == SetupStep.Finishing -> failure?.let(StepDetail::Failed) ?: StepDetail.Working
-    else -> StepDetail.Action
-}
-
 /**
- * What the check found, in words and with a tick, and the button that finishes the step. A step that moves on by
- * itself has no button: [onDone] is null, and the tick shows for the moment before the next step opens.
+ * For a phone outside the S23 family: an invitation to try it and say how it went, in the page's own quiet colours,
+ * not a warning. Owners of other phones are who the report link is for.
  */
 @Composable
-private fun Met(step: SetupStep, onDone: (() -> Unit)?) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(Tabler.Outline.Check, contentDescription = null)
-        Text(stringResource(step.met), style = emphasizedBody)
-    }
-    if (onDone != null) BurkanButton(onClick = onDone) { Text(stringResource(R.string.setup_done_action)) }
-}
-
-/**
- * Pairing is two things to do, one after the other, and the user does both outside the app: open the pairing dialog in
- * Wireless debugging, then type its code into the notification. Each is its own line, and the one to do now has the
- * button or the wait under it. A pairing that failed says why and starts again from the first.
- */
-@Composable
-private fun PairDetail(pairing: PairingStatus, onAction: () -> Unit) {
-    if (pairing is PairingStatus.Failed) {
-        FailureWithRetry(pairing.error, onAction)
-        return
-    }
-    val opened = pairing != PairingStatus.Idle
-    PairAction(number = 1, text = stringResource(R.string.setup_pair_open_text), isDone = opened) {
-        if (!opened) {
-            BurkanButton(onClick = onAction) { Text(stringResource(R.string.setup_pair_open_action)) }
-        } else if (pairing == PairingStatus.WaitingForCode) {
-            // Back in the app with the dialog closed: it is opened again from here, under the action it repeats.
-            BurkanTonalButton(onClick = onAction) { Text(stringResource(R.string.setup_pair_open_action)) }
-        }
-    }
-    PairAction(number = 2, text = stringResource(R.string.setup_pair_type_text), isDone = false) {
-        when (pairing) {
-            PairingStatus.WaitingForCode -> Progress(stringResource(R.string.setup_pair_waiting))
-
-            PairingStatus.Pairing, PairingStatus.Paired -> Progress(stringResource(R.string.setup_pair_in_progress))
-            else -> Unit
-        }
-    }
-}
-
-/** One of pairing's two actions: its number, or a tick once done, beside what to do, and under it what it offers. */
-@Composable
-private fun PairAction(number: Int, text: String, isDone: Boolean, content: @Composable ColumnScope.() -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(modifier = Modifier.size(20.dp), contentAlignment = Alignment.Center) {
-            if (isDone) {
-                Icon(Tabler.Outline.Check, contentDescription = stringResource(R.string.setup_step_done))
-            } else {
-                Text(
-                    number.toString(),
-                    style = emphasis(
-                        MaterialTheme.typography.labelLarge,
-                        MaterialTheme.typography.labelLargeEmphasized,
-                    ),
-                )
-            }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(text)
-            content()
-        }
-    }
-}
-
-@Composable
-private fun Progress(label: String) {
+private fun OtherModelNotice() {
+    val uriHandler = LocalUriHandler.current
     Row(
+        modifier = Modifier.padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        BurkanLoadingIndicator(modifier = Modifier.size(40.dp))
-        Text(label)
-    }
-}
-
-@Composable
-private fun FailureWithRetry(error: AppError, onRetry: () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(
-            Tabler.Outline.AlertCircle,
+            MaterialSymbols.Outlined.Devices,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.error,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
         )
-        Text(stringResource(error.messageRes()), color = MaterialTheme.colorScheme.error)
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                stringResource(R.string.setup_other_model),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            BurkanTextButton(
+                onClick = { uriHandler.openIfPossible(About.REPORT_URL) },
+                // Level with the text above it, not with the button's own padding.
+                modifier = Modifier.offset(x = (-12).dp),
+            ) {
+                Text(stringResource(R.string.setup_report_problem))
+            }
+        }
     }
-    BurkanButton(onClick = onRetry) { Text(stringResource(R.string.setup_try_again)) }
 }
 
-/** The step's own text, set heavier: what the check found, or what stands in the step's way. */
-private val emphasizedBody: TextStyle
-    @Composable
-    get() = emphasis(MaterialTheme.typography.bodyMedium, MaterialTheme.typography.bodyMediumEmphasized)
+private val SetupStep.icon: ImageVector
+    get() = when (this) {
+        SetupStep.Notifications -> MaterialSymbols.Outlined.Notifications
+        SetupStep.DeveloperOptions -> MaterialSymbols.Outlined.Developer_mode
+        SetupStep.WirelessDebugging -> MaterialSymbols.Outlined.Wifi
+        SetupStep.Pair, SetupStep.Finishing -> MaterialSymbols.Outlined.Link
+        SetupStep.KeepPairing -> MaterialSymbols.Outlined.Timer_off
+        SetupStep.Battery -> MaterialSymbols.Outlined.Battery_charging_full
+        SetupStep.Shizuku -> MaterialSymbols.Outlined.Key
+    }
 
 private val SetupStep.title: Int
     get() = when (this) {
@@ -761,21 +683,25 @@ private val SetupStep.title: Int
         SetupStep.WirelessDebugging -> R.string.setup_wireless_debugging_title
         SetupStep.Pair -> R.string.setup_pair_title
         SetupStep.Finishing -> R.string.setup_finishing_title
+        SetupStep.KeepPairing -> R.string.setup_keep_pairing_title
         SetupStep.Battery -> R.string.setup_battery_title
         SetupStep.Shizuku -> R.string.setup_shizuku_title
     }
 
-/** What a step asks, which for Finishing is told differently when Shizuku is the connection. */
+/**
+ * What a step asks, which for notifications is told differently when Shizuku is the connection. Steps done in Settings
+ * say only what to do there: the rows under the text show the way.
+ */
 private fun SetupStep.text(backend: ShellBackend): Int? = when (this) {
     // Pairing, which Shizuku does without, is what the notification is first needed for.
-    SetupStep.Notifications ->
-        if (backend == ShellBackend.Shizuku) R.string.setup_notifications_shizuku_text else R.string.setup_notifications_text
-    SetupStep.DeveloperOptions -> R.string.setup_developer_options_text
-    SetupStep.WirelessDebugging -> R.string.setup_wireless_debugging_text
-    // Pairing's two actions carry its instructions.
-    SetupStep.Pair -> null
-    SetupStep.Finishing ->
-        if (backend == ShellBackend.Shizuku) R.string.setup_finishing_shizuku_text else R.string.setup_finishing_text
+    SetupStep.Notifications -> when (backend) {
+        ShellBackend.Shizuku -> R.string.setup_notifications_shizuku_text
+        ShellBackend.WirelessDebugging -> R.string.setup_notifications_text
+    }
+    SetupStep.DeveloperOptions -> null // The highlighted Build number row already says how many times to tap.
+    SetupStep.WirelessDebugging -> R.string.setup_wireless_debugging_short
+    SetupStep.Pair, SetupStep.Finishing -> R.string.setup_pair_text
+    SetupStep.KeepPairing -> R.string.pairing_limit_text
     SetupStep.Battery -> R.string.setup_battery_text
     SetupStep.Shizuku -> R.string.setup_shizuku_text
 }
@@ -788,11 +714,12 @@ private val SetupStep.met: Int
         SetupStep.WirelessDebugging -> R.string.setup_wireless_debugging_met
         SetupStep.Pair -> R.string.setup_pair_met
         SetupStep.Finishing -> R.string.setup_finishing_met
+        SetupStep.KeepPairing -> R.string.setup_keep_pairing_met
         SetupStep.Battery -> R.string.setup_battery_met
         SetupStep.Shizuku -> R.string.setup_shizuku_met
     }
 
-/** The single action of a step that has one button; Pair, Finishing and Battery build their own. */
+/** The single action of a step that has one button; Pair, KeepPairing and Battery build their own. */
 private fun SetupStep.action(state: SetupState): Int = when (this) {
     SetupStep.Notifications -> R.string.setup_notifications_action
     SetupStep.DeveloperOptions -> R.string.setup_developer_options_action
@@ -825,15 +752,17 @@ private fun sample(
 )
 
 @Composable
-private fun SetupPreviewContent(state: SetupState) {
+private fun SetupPreviewContent(state: SetupState, reviewing: Int? = null) {
     SetupContent(
         state = state,
         onAction = {},
-        onDone = {},
-        onSkipBattery = {},
+        onPass = {},
         onSwitchBackend = {},
         onApplyFirst = {},
         onSkipFirstApply = {},
+        onBack = {},
+        reviewing = reviewing,
+        softwareInformation = true,
     )
 }
 
@@ -862,17 +791,6 @@ private fun SetupNotificationsShizukuPreview() =
 @PreviewWrapper(BurkanPreviewWrapper::class)
 @BurkanPreview
 @Composable
-private fun SetupFinishingMetPreview() = SetupPreviewContent(sample(SetupStep.Finishing, isMet = true))
-
-@PreviewWrapper(BurkanPreviewWrapper::class)
-@BurkanPreview
-@Composable
-private fun SetupWirelessDebuggingNoWifiPreview() =
-    SetupPreviewContent(sample(SetupStep.WirelessDebugging, isWifiMissing = true))
-
-@PreviewWrapper(BurkanPreviewWrapper::class)
-@BurkanPreview
-@Composable
 private fun SetupUntestedModelPreview() =
     SetupPreviewContent(sample(SetupStep.Notifications, isUntestedModel = true))
 
@@ -880,6 +798,21 @@ private fun SetupUntestedModelPreview() =
 @BurkanPreview
 @Composable
 private fun SetupDeveloperOptionsPreview() = SetupPreviewContent(sample(SetupStep.DeveloperOptions))
+
+/** A finished step gone back to: its tick, and the way on. */
+@PreviewWrapper(BurkanPreviewWrapper::class)
+@BurkanPreview
+@Composable
+private fun SetupDeveloperOptionsReviewPreview() =
+    SetupPreviewContent(sample(SetupStep.Pair), reviewing = SetupStep.DeveloperOptions.ordinal)
+
+@Preview(showBackground = true, widthDp = 320, heightDp = 640)
+@Composable
+private fun SetupReviewOneUiLargeTextPreview() {
+    BurkanPreviewTheme(appStyle = AppStyle.OneUi, fontScale = 2f) {
+        SetupPreviewContent(sample(SetupStep.Pair), reviewing = SetupStep.DeveloperOptions.ordinal)
+    }
+}
 
 @PreviewWrapper(BurkanPreviewWrapper::class)
 @BurkanPreview
@@ -890,7 +823,20 @@ private fun SetupWirelessDebuggingPreview() =
 @PreviewWrapper(BurkanPreviewWrapper::class)
 @BurkanPreview
 @Composable
+private fun SetupWirelessDebuggingNoWifiPreview() =
+    SetupPreviewContent(sample(SetupStep.WirelessDebugging, isWifiMissing = true))
+
+@PreviewWrapper(BurkanPreviewWrapper::class)
+@BurkanPreview
+@Composable
 private fun SetupPairPreview() = SetupPreviewContent(sample(SetupStep.Pair))
+
+/** From Android 17 on, before its question about nearby devices. */
+@PreviewWrapper(BurkanPreviewWrapper::class)
+@BurkanPreview
+@Composable
+private fun SetupPairNearbyPreview() =
+    SetupPreviewContent(sample(SetupStep.Pair).copy(asksForNearbyDevices = true))
 
 @PreviewWrapper(BurkanPreviewWrapper::class)
 @BurkanPreview
@@ -908,40 +854,30 @@ private fun SetupPairInProgressPreview() =
 @BurkanPreview
 @Composable
 private fun SetupPairWrongCodePreview() =
-    SetupPreviewContent(
-        sample(
-            SetupStep.Pair,
-            pairing = PairingStatus.Failed(PairingError.WrongCode),
-        ),
-    )
+    SetupPreviewContent(sample(SetupStep.Pair, pairing = PairingStatus.Failed(PairingError.WrongCode)))
 
 @PreviewWrapper(BurkanPreviewWrapper::class)
 @BurkanPreview
 @Composable
 private fun SetupPairDialogClosedPreview() =
-    SetupPreviewContent(
-        sample(
-            SetupStep.Pair,
-            pairing = PairingStatus.Failed(PairingError.DialogClosed),
-        ),
-    )
+    SetupPreviewContent(sample(SetupStep.Pair, pairing = PairingStatus.Failed(PairingError.DialogClosed)))
 
 @PreviewWrapper(BurkanPreviewWrapper::class)
 @BurkanPreview
 @Composable
 private fun SetupPairTimedOutPreview() =
-    SetupPreviewContent(
-        sample(
-            SetupStep.Pair,
-            pairing = PairingStatus.Failed(PairingError.TimedOut),
-        ),
-    )
+    SetupPreviewContent(sample(SetupStep.Pair, pairing = PairingStatus.Failed(PairingError.TimedOut)))
 
 @PreviewWrapper(BurkanPreviewWrapper::class)
 @BurkanPreview
 @Composable
 private fun SetupFinishingPreview() =
     SetupPreviewContent(sample(SetupStep.Finishing, isConnecting = true))
+
+@PreviewWrapper(BurkanPreviewWrapper::class)
+@BurkanPreview
+@Composable
+private fun SetupFinishingMetPreview() = SetupPreviewContent(sample(SetupStep.Finishing, isMet = true))
 
 @PreviewWrapper(BurkanPreviewWrapper::class)
 @BurkanPreview
@@ -953,18 +889,31 @@ private fun SetupFinishingNoWifiPreview() =
 @BurkanPreview
 @Composable
 private fun SetupFinishingRefusedPreview() =
-    SetupPreviewContent(
-        sample(
-            SetupStep.Finishing,
-            failure = ConnectionError.WirelessDebuggingRefused,
-        ),
-    )
+    SetupPreviewContent(sample(SetupStep.Finishing, failure = ConnectionError.WirelessDebuggingRefused))
 
 @PreviewWrapper(BurkanPreviewWrapper::class)
 @BurkanPreview
 @Composable
 private fun SetupGrantFailedPreview() =
     SetupPreviewContent(sample(SetupStep.Finishing, failure = SetupError.GrantFailed))
+
+@PreviewWrapper(BurkanPreviewWrapper::class)
+@BurkanPreview
+@Composable
+private fun SetupKeepPairingPreview() = SetupPreviewContent(sample(SetupStep.KeepPairing))
+
+@Preview(showBackground = true, widthDp = 320, heightDp = 640)
+@Composable
+private fun SetupKeepPairingOneUiLargeTextPreview() {
+    BurkanPreviewTheme(appStyle = AppStyle.OneUi, fontScale = 2f) {
+        SetupPreviewContent(sample(SetupStep.KeepPairing))
+    }
+}
+
+@PreviewWrapper(BurkanPreviewWrapper::class)
+@BurkanPreview
+@Composable
+private fun SetupBatteryPreview() = SetupPreviewContent(sample(SetupStep.Battery))
 
 @PreviewWrapper(BurkanPreviewWrapper::class)
 @BurkanPreview
@@ -990,11 +939,6 @@ private fun SetupFirstApplyOneUiDarkPreview() {
     }
 }
 
-@PreviewWrapper(BurkanPreviewWrapper::class)
-@BurkanPreview
-@Composable
-private fun SetupBatteryPreview() = SetupPreviewContent(sample(SetupStep.Battery))
-
 @BurkanPreview
 @Composable
 private fun SetupPairDarkPreview() {
@@ -1013,27 +957,22 @@ private fun SetupPairOneUiDarkPreview() {
 @Composable
 private fun SetupPairWrongCodeDarkPreview() {
     BurkanPreviewTheme(themeMode = ThemeMode.Dark) {
-        SetupPreviewContent(
-            sample(
-                SetupStep.Pair,
-                pairing = PairingStatus.Failed(PairingError.WrongCode),
-            ),
-        )
+        SetupPreviewContent(sample(SetupStep.Pair, pairing = PairingStatus.Failed(PairingError.WrongCode)))
     }
 }
 
 @BurkanPreview
 @Composable
 private fun SetupBatteryLargeTextPreview() {
-    BurkanPreviewTheme(fontScale = LargeFontScale) {
-        SetupPreviewContent(sample(SetupStep.Battery, isUntestedModel = true))
+    BurkanPreviewTheme(fontScale = LARGE_FONT_SCALE) {
+        SetupPreviewContent(sample(SetupStep.Battery))
     }
 }
 
 @BurkanPreview
 @Composable
-private fun SetupFinishingTealPreview() {
-    BurkanPreviewTheme(seedColor = SeedColors.Teal) {
-        SetupPreviewContent(sample(SetupStep.Finishing))
+private fun SetupDeveloperOptionsLargeTextPreview() {
+    BurkanPreviewTheme(fontScale = LARGE_FONT_SCALE) {
+        SetupPreviewContent(sample(SetupStep.DeveloperOptions, isUntestedModel = true))
     }
 }

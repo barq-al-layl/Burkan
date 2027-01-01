@@ -72,4 +72,16 @@ class LicencesViewModelTest {
             expectSideEffect(LicencesSideEffect.Back)
         }
     }
+
+    @Test
+    fun `a library opens on a screen of its own`() = runTest {
+        val catalogue = object : LibraryCatalogue {
+            override suspend fun read() = libraries.right()
+        }
+
+        LicencesViewModel(LibraryStore(catalogue, backgroundScope)).testWithInternalState(this) {
+            containerHost.open("org.example:library")
+            expectSideEffect(LicencesSideEffect.Open("org.example:library"))
+        }
+    }
 }

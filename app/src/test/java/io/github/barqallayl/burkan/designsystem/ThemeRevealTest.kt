@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import io.github.barqallayl.burkan.RoborazziTestApplication
@@ -36,10 +37,10 @@ class ThemeRevealTest {
     private val shown = mutableListOf<String>()
     private var scene: RevealScene? = null
 
-    private fun start() {
+    private fun start(shapeOf: (from: String, to: String) -> RevealShape = { _, _ -> RevealShape.Wipe }) {
         rule.mainClock.autoAdvance = false
         rule.setContent {
-            ThemeReveal(target) { applied ->
+            ThemeReveal(target, shapeOf) { applied ->
                 if (shown.lastOrNull() != applied) shown += applied
                 scene = LocalRevealScene.current
                 Box(Modifier.fillMaxSize())
@@ -55,16 +56,26 @@ class ThemeRevealTest {
     private fun pass(millis: Long) {
         var left = millis
         do {
-            shadowOf(Looper.getMainLooper()).idle()
+            settleMainThread()
             val step = minOf(left, FRAME_MILLIS)
             rule.mainClock.advanceTimeBy(step, ignoreFrameDuration = true)
             left -= step
         } while (left > 0)
-        shadowOf(Looper.getMainLooper()).idle()
+        settleMainThread()
         rule.mainClock.advanceTimeByFrame()
     }
 
-    private fun radius(): Float = checkNotNull(scene).radius()
+    /**
+     * The changes are announced from here, and not left to Compose. It announces them through one message to the main
+     * thread, and sends no other until that one has arrived. A message still on its way when an earlier test ended is
+     * thrown away with that test's main thread, and Compose then announces nothing more to any test after it.
+     */
+    private fun settleMainThread() {
+        Snapshot.sendApplyNotifications()
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    private fun reveals(): List<Reveal> = checkNotNull(scene).reveals.toList()
 
     private companion object {
         const val FRAME_MILLIS = 16L
@@ -92,23 +103,62 @@ class ThemeRevealTest {
     }
 
     @Test
-    fun `a change made during a reveal takes over from it and spreads in its turn`() {
+    fun `a change made during a reveal starts its own, and the first runs on to its end`() {
         start()
         target = "second"
         pass(200)
         assertEquals("second", shown.last())
-        val firstReveal = radius()
-        assertTrue(firstReveal > 0f, "the first reveal has not begun")
+        val first = reveals().single()
+        val firstAtTheTap = first.progress.value
+        assertTrue(firstAtTheTap > 0f, "the first reveal has not begun")
 
         target = "third"
         pass(48)
-        val afterTheTap = radius()
+        val second = reveals().last()
+        val secondAfterTheTap = second.progress.value
         pass(48)
 
-        // The new look is shown already, in a circle of its own that starts small and is growing.
+        // The new look is shown already, in a reveal of its own over the first, which goes on as it was.
         assertEquals(listOf("first", "second", "third"), shown)
-        assertTrue(afterTheTap < firstReveal, "the second reveal began at $afterTheTap, where the first had got to")
-        assertTrue(radius() > afterTheTap, "the second reveal stood still at ${radius()}")
+        assertEquals(listOf(first, second), reveals())
+        assertTrue(first.progress.value > firstAtTheTap, "the first reveal stood still at ${first.progress.value}")
+        assertTrue(second.progress.value > secondAfterTheTap, "the second reveal stood still")
+        assertTrue(second.progress.value < first.progress.value, "the second reveal did not start from its beginning")
+    }
+
+    @Test
+    fun `reveals are over once the last has covered the screen`() {
+        start()
+        target = "second"
+        pass(200)
+        target = "third"
+        pass(1000)
+
+        assertEquals(emptyList(), reveals())
+    }
+
+    @Test
+    fun `a reveal that ends after a newer one leaves the next alone`() {
+        // The circle takes 550 ms and the wipe 500, so the wipe, begun just after it, covers the screen first.
+        start { _, to -> if (to == "second") RevealShape.Circle else RevealShape.Wipe }
+        target = "second"
+        frame()
+        target = "third"
+        var waited = 0
+        do frame() while ((reveals().isNotEmpty() || shown.last() != "third") && ++waited < 100)
+
+        target = "fourth"
+        repeat(10) { frame() }
+
+        // The circle has ended by now, and the fourth look is still on its way down the screen.
+        assertEquals("fourth", shown.last())
+        assertTrue(reveals().single().progress.value in 0.01f..0.9f, "the last reveal was cut off: ${reveals()}")
+    }
+
+    private fun frame() {
+        settleMainThread()
+        rule.mainClock.advanceTimeByFrame()
+        settleMainThread()
     }
 
     @Test

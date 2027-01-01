@@ -15,9 +15,11 @@ JDK 25 toolchain by itself.
 ./gradlew :app:verifyRoborazziDebug       # compare every preview against its baseline
 ./gradlew :app:recordRoborazziDebug       # re-record after an intentional UI change
 ./gradlew :app:lintDebug
+./gradlew spotlessApply                   # format every Kotlin file and build script
 ```
 
-Run the tests, the screenshot comparison, a debug build and lint before opening a pull request, as CI does.
+Format the code, then run the tests, the screenshot comparison, a debug build and lint before opening a pull request, as
+CI does. CI fails on a file `spotlessApply` would change.
 
 Screenshot baselines are recorded on macOS. Another platform anti-aliases a few edges differently, so compare and
 record on the same one.
@@ -45,6 +47,9 @@ One UI cannot be tested without the device.
 - **Read device state before changing it and restore it afterwards**, including when a run fails or is cancelled.
   What was read is kept on the phone until it is back, so it also goes back when the connection is lost for good
   or the app's process dies under the run.
+- **Vulkan is tried before the phone is moved to it, and watched while it is** (`VulkanProbe`, `CrashWatch`). A phone
+  whose graphics driver crashes on it is unusable from the moment the launcher is restarted, so nothing of the phone is
+  restarted on Vulkan by a way that skips them.
 - **Wireless debugging is switched off again after a run** when the app was the one that switched it on.
 - **Shizuku is a choice, and the default stays wireless debugging.** A change that touches how the shell is got
   keeps the default's behaviour and its tests as they were. With Shizuku the app switches nothing on and starts
@@ -90,15 +95,15 @@ One UI cannot be tested without the device.
 | Concern | Library |
 |---|---|
 | UI | Jetpack Compose, Material 3 Expressive |
-| Theme colour | MaterialKolor, from a seed the user can change |
+| Theme colour | MaterialKolor, from the chosen seed and palette style; Android's dynamic scheme for Wallpaper |
 | State | Orbit MVI |
 | Dependency injection | Metro (`metrox-android`, `metrox-viewmodel-compose`) |
-| Navigation | Navigation 3 |
+| Navigation | Navigation 3, an alpha, with the Compose alpha it needs |
 | Errors | Arrow `Either` |
 | Settings storage | DataStore Preferences |
 | Secret storage | KSafe |
 | Logging | Kermit |
-| Icons | Tabler outline (`com.composables:icons-tabler-outline-cmp`) |
+| Icons | Material Symbols outlined (`com.composables:icons-material-symbols-outlined-cmp`) |
 | Blur | Haze (`dev.chrisbanes.haze:haze`, `haze-blur`), for the Material style's frosted bars |
 | ADB client | `libadb-android` with Conscrypt |
 | Shizuku client | `dev.rikka.shizuku:api` and `provider`, through a user service declared in AIDL |
@@ -108,9 +113,10 @@ One UI cannot be tested without the device.
 | Tests | JUnit 4, `kotlin-test` with the power-assert plugin, `kotlinx-coroutines-test`, `orbit-test` |
 
 Versions live only in `gradle/libs.versions.toml`; `./gradlew versionCatalogUpdate` refreshes them. Dependabot
-(`.github/dependabot.yml`) also proposes updates every Monday, for the libraries, the Gradle wrapper and the
-actions in the workflows, once a release is a week old. It leaves the pinned versions alone and groups the rest:
-Kotlin with Metro, the ADB client with its cryptography, the screenshot tools, and everything else together.
+(`.github/dependabot.yml`) also proposes updates every Monday, for the libraries, the Gradle wrapper and the actions
+in the workflows, once a release is a week old. It leaves the pinned versions alone, Compose and Navigation 3 among
+them while they are alphas, and groups the rest: Kotlin with Metro, the ADB client with its cryptography, the
+screenshot tools, and everything else together.
 
 `.github/workflows/dependabot-auto-merge.yml` merges the minor and patch updates of the libraries and Gradle once the
 checks `main` requires have passed. Three kinds are merged by hand: a major update; the ADB client's group, to be
@@ -173,6 +179,10 @@ Three functions, in `feature/<feature>/ui/<Name>Screen.kt`:
    reads: everything arrives as a parameter, so a preview can supply it.
 3. **A preview** of the content composable with sample state.
 
+**A screen too large for one file** keeps those three in `<Name>Screen.kt`, and gives each part of it a file of its own
+beside it, named after the screen: `HomeNotices.kt`, `HomeSurfaces.kt`. What only one file uses stays `private` in it.
+The previews stay with the screen, also those of a part: a screenshot is named after the file its preview is in.
+
 ```kotlin
 @Composable
 fun SettingsScreen() {
@@ -225,7 +235,7 @@ Navigation 3, used directly:
 
 - Routes are `@Serializable` objects and classes implementing `NavKey`, all declared in `core/navigation/`.
 - `Navigator` wraps the back stack and exposes `push`, `pop`, `replaceAll`. It is created in `App.kt` and provided
-  through `LocalNavigator`.
+  through `LocalNavigator`. A screen already on top is not pushed again, so two quick taps open it once.
 - **The start route is read once; moving elsewhere altogether is `replaceAll`.** Never give `NavDisplay` a new back
   stack in place of the old one, by a changing start route or a key: a stack dropped whole takes nothing off it, so
   its screens' ViewModels are not cleared, and the next time one of those screens opens it gets the old ViewModel
@@ -234,10 +244,16 @@ Navigation 3, used directly:
 - One `entryProvider` maps every route to its screen.
 - **Every route round-trips through serialization in a test**, so a route that cannot be saved fails a test
   instead of crashing on the first rotation.
-- **Every destination change uses the style's transition** in `core/navigation/ScreenTransition.kt`:
-  `slideTransition` in the Material style and `oneUiTransition` in One UI, passed to `NavDisplay` for going forward,
-  going back and the back gesture alike. What each one does is under UI, below. A screen does not set its own
-  transition.
+- **Every destination change moves by the style's `ScreenMotion`** (`core/navigation/ScreenTransition.kt`): a transition
+  for going forward and back, and where both screens are while a finger holds the back gesture. `ScreenHost` gives it
+  to `NavDisplay` for the app's screens, and `PageHost` to setup's pages. What each style does is under UI, below. A
+  screen does not set its own transition.
+- **Navigation 3 stays on 1.3 or later.** There the gesture only places the screens (`predictivePopTransformSpec`),
+  and as the finger lifts the way back takes over from where they are, at their speed. 1.2 plays the gesture's own
+  transition to its end instead, at an even pace, and stops dead. 1.3 needs Compose 1.14, so both are pinned as
+  alphas in `gradle/libs.versions.toml` and moved together by hand. Compose UI and Foundation have to be of one
+  version, or the app crashes at the first drag; `ComposeVersionsTest` checks it. Try a drag, a swipe back and a sheet
+  on a device after each move.
 - **A Settings screen opens as Settings' own window** (`Context.openSettings`), not inside the app's entry under
   recent apps.
 - **A link opens with `openIfPossible`** (`feature/settings/ui/Links.kt`), not with Compose's own `openUri`, which
@@ -344,30 +360,91 @@ Metro, one graph:
   Material's medium size: give the button `heightIn(min = ActionHeight)`, `burkanButtonShapes(ActionHeight)` and
   the label `ButtonDefaults.textStyleFor(ActionHeight)`. The height is a least height, never a fixed one: at a
   large text size the label has to be able to grow. One filled button to a screen where that can be had.
+  Use `burkanButtonColors()` for a filled action and `accentTextColor` for accent text. In One UI the fill
+  is dark enough for white labels, and the text colour depends on the surface. Marks and large words keep the
+  original blue. Quiet text is `onSurfaceVariant`; on what One UI raises off its cards, a neutral pill or the
+  floating search, it is `raisedQuietText`, a shade stronger. A sheet sets that for everything on it.
+  In `ActionPair`, put the main button first. When both labels do not fit side by side at their requested
+  size, the main action goes above the alternative. Sheet actions lose their optional icons first.
+- **A tooltip names what an icon alone does not, and says what a word of Android's means** (`BurkanTooltip`):
+  every `BurkanIconButton` shows its label when touched and held, and Home's renderer cells say what part of the
+  phone each is, in a bubble above the cell where the finger does not hide it. A tap shows it too wherever a tap
+  does nothing else, as on those cells; such a bubble is persistent (`rememberTooltipState(isPersistent = true)`)
+  and stays until the next touch elsewhere, long enough to read a sentence. A tooltip is never the only place for
+  something that must be read; nor is it on a row whose tap does something else, or in a sheet, which say what
+  they mean in words.
   A quieter button takes `burkanTonalButtonColors()`: Material's secondary container in the Material style, grey
   in One UI. Neither is set at a call site.
+  At rest Home docks its actions in Material's split button (`SplitButtonLayout`): the main action, and a menu of
+  the rarer ones beside it, so there is one place to act and the content holds no action rows. From the start of a
+  run until Done there is one thing to do, and its button takes the whole width.
 - **Text that stands out takes `emphasis(base, emphasized)`** (`designsystem/Emphasis.kt`): Material's emphasized
   twin of the style in the Material style, a heavier weight of the same style in One UI. No `fontWeight` is set
   on a Material screen.
 - **A wait of a few seconds turns Material's loading indicator; a longer one, a progress indicator.** Reading the
   status and the light apply are the first kind, restarting every app the second.
-- **Material's bars are frosted glass** (`designsystem/component/Glass.kt`, built on Haze). A screen's list runs
-  under its top bar, and under a bar of buttons at the bottom, and shows through them blurred and washed with the
-  screen's colour. The screen marks its scrolling content with `Modifier.glassSource(appBar)`; `BurkanTopBar`
-  frosts itself, and a bottom bar takes `Modifier.glass(appBar, risingOver = GlassRise)` with that much padding
-  above its buttons. A screen does not set a bar's colours. A large title still shrinks into its bar, through
-  `rememberBurkanAppBar(large = true)` and `Modifier.topBarScroll` on the scaffold. One UI's bars are not glass:
-  its content fades out under them.
+- **A list being read is a skeleton of itself, never a spinner** (`designsystem/component/BurkanSkeleton.kt`):
+  `BurkanSkeletonItem` rows in the list's own shape, with soft blocks where their icon, lines and control will be,
+  each line exactly one line of its text style tall, and what is already known (a search field, a filter bar as
+  `BurkanFilterRowSkeleton`) in its place. They breathe together with the screen's `rememberSkeletonPulse`, and
+  are still with Android's animations removed. The first row tells a screen reader what is loading; the rest say
+  nothing. The list arrives in the same place and nothing moves. Exclusions and the licences do this.
+- **An indicator for a read from the phone itself waits `waitedLongEnough` (200 ms) before it shows**, so a read
+  that is over in a frame or two shows nothing rather than an indicator that flashes. The log and Settings do this.
+- **Material's top bars are frosted glass** (`designsystem/component/Glass.kt`, built on Haze). A screen's list
+  runs under its top bar and shows through it blurred and washed with the screen's colour. The screen marks its
+  scrolling content with `Modifier.glassSource(appBar)`, and `BurkanTopBar` frosts itself as the content is scrolled
+  under it, which it learns from `contentScroll`. A screen whose list is
+  searched, Never restart these apps and the licences, has the search as its top bar instead (`BurkanSearchAppBar`):
+  the way back and the field, glass too, going as the list is scrolled on and back on the first scroll the other
+  way, with the screen's title heading the list (`BurkanListTitle`). Material's own `AppBarWithSearch` is not used,
+  as it keeps the keyboard from its field until a search of its own opens. Buttons docked at the
+  foot are not glass, as Material blurs nothing behind its own docked and floating actions: they float over the
+  content on their own fill, and the foot takes `Modifier.footFade()`, a fade of the screen's colour from
+  the middle of the lowest button to its end, so that a row does not come out below it cut in half. Above that nothing is
+  laid behind the buttons; a disabled one, whose fill is a see-through tint, is backed with the screen's colour so
+  the content does not show through it. `FadeRise` is the room kept above the buttons. A blur reads across a whole
+  bar; around a button it only smears the text under it. A screen does not set a bar's colours. A screen's title is as large as its
+  `rememberBurkanAppBar(BarSize…)` asks, with `Modifier.topBarScroll` on the scaffold: medium on Home and on the
+  screens that list things or are reached from Settings, large on Settings, small on a report (the crash screen).
+  Getting started after Welcome has no title in its bar: each page is a `GettingStartedPage`, whose heading is the
+  page's own, under its mark, with its action docked at its foot. A medium or large title shrinks into the bar as
+  the content scrolls, and wraps to a second line rather than be cut; a count or a state of what the screen holds is the bar's `subtitle`. In a window
+  less than 480 dp tall every bar is small, so the content keeps the window. One UI's bars are not glass:
+  its content fades out under them, and is gone altogether under the status bar and the navigation buttons.
+  With Android's three navigation buttons in place of gestures, a Material screen whose content scrolls to the foot
+  has a strip of the same glass behind them: `bottomBar = { NavigationButtonsGlass(appBar) }`, or under what is
+  docked there. Android's own strip is off in the app's window, and `BurkanBottomSheet` turns it off in its own, which
+  is a separate one. Look at a new screen with the buttons too:
+  `adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton`, and the same
+  with `gestural` to go back.
   Previews draw the glass without its blur, as an all but solid wash: the screenshot tests' renderer cannot
-  compile the blur's shader.
+  compile the blur's shader. The phone gets the same wash in battery saver and while One UI's "Reduce transparency
+  and blur" is on (`designsystem/GlassPreference.kt`; device notes, section 14).
+  Android's own word on blur, `isCrossWindowBlurEnabled`, is not followed: the S23 is not built for blur between
+  windows, so it is false there all the time.
 - **Motion comes from `burkanMotion`** (`designsystem/Motion.kt`), not from a spring or a tween written at a call
   site. In the Material style what moves, changes size or changes colour rides the theme's motion scheme: a
   spatial spring for the first two, an effects spring for colour. A fade that makes way for another is timed
   (`vanish()`, then `appear()`), because the second has to wait for the first and a spring cannot wait. In One UI
-  they are that style's fixed curve. Going from one screen to the next, Material slides a short way and fades
-  (`slideTransition`); One UI slides the new screen over the old (`oneUiTransition`). Both turn round in a
-  right-to-left layout. A whole screen slides on `slide()`, never on a scheme's spring as it comes: that one does
-  not know when a position is close enough, and runs on long after the screen has visibly stopped.
+  they are that style's fixed curve. Going from one screen to the next is the exception: each style
+  has the system's own motion, with the system's own values. Material's is the one Material 3 has had since 1.6 and
+  Android draws between two of its screens: both slide a fifth of the width and change places in one short fade
+  (`slideTransition`), and under the back gesture both shrink, the one before under a scrim, and follow the finger up
+  and down (`slideSwipe`), with the leaving one's corners rounded (`SwipedCorners`), which a transition cannot do. It is
+  Material's `HorizontalSharedAxisNavigationTransitions` written out, because that does not turn round right to left;
+  `MaterialTransitionTest` runs both and compares every frame. Both screens fade at once, so what is behind them shows
+  for a moment: keep the app's surface the colour of its screens. One UI slides the new screen over the old, which
+  gives way and dims (`oneUiTransition`): the phone's own, measured in its Settings (device notes, section 18). Under
+  the back gesture (`oneUiSwipe`) the screen stays with the finger to the middle and goes on slower. Change a value
+  there only with a new measurement, which `OneUiTransitionTest` then holds it to. Setup's pages use the same motions.
+  All of them turn round in a right-to-left layout.
+  - The same object names the common changes, so a screen does not build them: `swapInPlace()` for a small thing
+    replaced in its place, an icon or an indicator, which shrinks away as the new one grows in;
+    `expandInPlace()` and `shrinkInPlace()` for a line that opens under what is there; and
+    `Modifier.listRowMotion(this, motion)` on a lazy list's row, which fades in and out and glides to its new place
+    when a filter or a search changes the rows before it. A list whose rows open in place passes `glides = false`:
+    the rows under an opening one would chase each new height and trail it.
 - **A control that changes the app's look holds still until the look changes.** The old look is pictured the
   moment the control is tapped, so anything of it still moving would be frozen half way in the picture. Such a
   control draws no ripple, does not change shape while pressed, and shows its own new state through
@@ -377,8 +454,25 @@ Metro, one graph:
   parts. Text that changes by itself, as Home's status and its notices do, is a polite live region.
 - **Material's margin follows the window**: `ScreenMargin` and `ContentMargin` are 16 dp in a compact window and
   24 dp from 600 dp of width up. One UI's do not change.
-- **A sheet or a dialog frosts the screens behind it**, in both styles: it calls `GlassBehindWindow()`, and `App`
-  blurs its screens for as long as one is open (`glassBackdrop`). The blur is the app's own. Android's blur behind
+- **A question that interrupts is `BurkanConfirm`**: Material's dialog in the Material style, with an icon at its
+  head, a centred title, text that scrolls while the buttons stay put, and a confirm button that names its action.
+  A confirm that removes something, as redoing setup forgets the pairing, is `destructive`, and it and the icon are
+  in the error colour. One UI asks the same on its floating sheet. A choice is never a dialog: it is a sheet.
+- **A sheet ends once, and a question is answered once.** What a button in a sheet does goes in `hide { … }`: it runs when
+  the sheet has gone, and only the first tap counts, whatever is touched on the way (`SheetExit`). `BurkanConfirm` takes
+  the first answer alone too. What an answer does names what it is to be (`choose(target)`), never "the other one": done
+  twice, that would undo itself.
+- **A setting of the phone's that the look follows is read with `rememberGlobalSetting`**, which reads it again each time
+  the app comes to the front: Android may hold back word of a change from an app that is behind Settings.
+- **What can be taken back is done at once, and offered back**: no question first, then `BurkanSnackbarHost` says
+  what was done, with Undo, for Android's long snackbar time (longer with a screen reader). A screen has one
+  `SnackbarHostState`, and shows its host in one place at a time: in its `Scaffold`, or inside a sheet open over
+  it, which would otherwise hide it, between the sheet's content and its buttons. Undo shows its result where the
+  user can see it. Ask first, with `BurkanConfirm`, only for what cannot be taken back.
+- **A sheet or a dialog frosts the screens behind it**, in both styles, and `App` blurs its screens for them
+  (`glassBackdrop`). A sheet takes `Modifier.frostsBehind()`: the blur is as strong as the sheet is up, so it clears under
+  the finger that pulls the sheet down and is gone when the sheet is. A dialog, which comes and goes in its place, calls
+  `GlassBehindWindow()`. The blur is the app's own. Android's blur behind
   a window (`FLAG_BLUR_BEHIND`) does nothing on the Galaxy S23, which is not built with it.
 - **What floats over the content in One UI is a piece of glass** (`Modifier.glassPane`): the round buttons of its
   bar, and its floating search. It blurs less than a bar and keeps half of its own colour, so that a line of
@@ -394,31 +488,45 @@ Metro, one graph:
   is a `BurkanSegmentItem`; anything else goes in a `BurkanSegment`. Pass each its index and the group's count.
   There is no free-standing card and no divider: a group of one is still a segment.
   - A group has a `BurkanSectionTitle` when the screen has more than one kind of group.
-  - A segment that needs to stand out takes a container colour from the scheme: `primaryContainer` for the status
-    headline and the current setup step, `secondaryContainer` for a notice.
+  - A segment that needs to stand out takes a container colour from the scheme: `primaryContainer` for the row to
+    tap in a setup page's way through Settings, the held-up container for a notice in One UI. A notice in the
+    Material style keeps the segment's own colour, and only its badge is held up: nothing on Home outweighs the
+    picture.
+  - Home's status is not a segment in the Material style: it is the phone set on a shape of the state (`PhoneHero`,
+    over `MorphingShape`), the shape and its fill saying the state before a word is read, and morphing from one state
+    to the next. Welcome and Home share `PhoneDrawing` and `PhoneShapes`. The smaller phone on Home keeps the
+    volcano and uses fewer, larger keys. During a run it carries the progress, a wavy ring round the shape
+    (`HomeHero`), and what is under it stays folded so that the picture keeps the screen.
   - A click or a toggle goes inside the segment (`onClick`, `interaction`), so its ripple follows the corners.
 - **The look is tuned through preferences, not code.** `BurkanTheme` takes every appearance choice as a
   parameter: the scheme's inputs go to MaterialKolor's `DynamicMaterialExpressiveTheme`. The typeface is not a
-  preference, and the app carries none: both styles are set in the phone's own font, the Material style on
-  Material's own type scale and the One UI style on One UI's. The only defaults are those in
+  preference: the Material style is set in Google Sans Flex on `MaterialTypography`, and the One UI style in the
+  phone's own font on One UI's type scale. The only defaults are those in
   `SettingsStorage.Defaults`.
 - **The appearance preferences** are stored in `SettingsStorage` and edited in Settings:
 
   | Preference | Options | Default |
   |---|---|---|
-  | Style | Material, One UI | One UI on a Samsung phone, Material elsewhere |
-  | Dark theme | Follow system, light, dark | Follow system |
-  | Seed colour | The list in `SeedColors` | `SeedColors.Default` |
-  | Palette style (Material only) | The list in `PaletteStyles` (every MaterialKolor style) | Tonal spot |
+  | Style | Material, One UI | Material. An install from before this default, on a Samsung phone, keeps One UI |
+  | Dark theme | System, light, dark | System |
+  | Pure black (Material only, under Dark theme) | On, off | On |
+  | Color (Material only) | Wallpaper, blue, indigo, purple, pink, red, orange, green, teal | Blue |
+  | Palette style (Material only; set by the phone with Wallpaper) | The ten MaterialKolor styles | Tonal spot |
 
   The size of text is the phone's own setting, and the app does not change it.
 
   `SettingsStorage.appearance()` combines their flows into one `Appearance`; `App.kt` collects it through
-  `AppViewModel` and passes the values to `BurkanTheme`. The scheme is always generated under Material's 2026
-  colour spec. A change of theme or colour is revealed in a circle growing from where the user tapped
-  (`ThemeReveal`); a sheet, being a window of its own, joins the same circle as a `RevealParticipant`. `App` reports whether the
-  app is dark through `onThemeChange`, and `MainActivity` colours the system bars' icons to match. Defaults live
-  in one `Defaults` object in the storage class, so a preview and a fresh install agree.
+  `AppViewModel` and passes the values to `BurkanTheme`. The Material style's scheme is generated from the chosen
+  colour in the chosen palette style, under Material's 2026 colour spec; with Wallpaper it is Android's own dynamic
+  scheme, which carries the wallpaper's other colours and the phone's style and follows its contrast setting. One UI
+  takes its accent from `BurkanBlue` whatever the Material style's colour is. The colour and the palette style are
+  stored under the keys version 1.2.0 used, so a choice made then comes back. A change of theme or colour spreads from the tap in a circle; a
+  change of style is wiped down the screen, a level line running from the top edge to the bottom with the new look
+  above it (`ThemeReveal`, with the shape from `ThemeColors.revealShapeTo`). A change made during a reveal starts
+  its own over it, from the look then in place, and the first runs on to its end underneath. A sheet, being a
+  window of its own, changes in the same circle or on the same line as a `RevealParticipant`. `App` reports whether
+  the app is dark through `onThemeChange`, and `MainActivity` colours the system bars' icons to match. Defaults
+  live in one `Defaults` object in the storage class, so a preview and a fresh install agree.
 - **A list row is `BurkanSegmentItem`**, Material's segmented list item: a pressed row and a selected or ticked one
   change shape as well as colour. A setting that is switched on is not a selected row; only its switch shows it.
 - **A choice is made in a bottom sheet** (`BurkanBottomSheet`), open in full or closed, never half open. In the
@@ -426,11 +534,25 @@ Metro, one graph:
   its groups a tone higher. In One UI it is a card floating above the bottom of the screen. A preview draws a
   sheet's content inside `BurkanSheetPreview`, so it is on the sheet's own colour.
   One option out of several is a `BurkanChoiceList` of radio segments and applies at once with the sheet left
-  open.
-- **No font is bundled or downloaded.** Text is in the phone's own font, and what has to line up in columns, the
-  log's steps and the crash report, is in the phone's fixed-width one (`FontFamily.Monospace`). If a font is
-  ever added, it goes in `res/font` with an entry in `app/aboutlibraries/libraries/`, so it appears on the
-  licences screen.
+  open, so a theme can be compared in place; the style's sheet closes as a style is chosen, since the sheet
+  changes with it, and the new style wipes down the screen once the sheet has gone.
+- **A row that removes or forgets something** (Redo setup) has its name and icon in the error colour in the
+  Material style, its line under them in the quiet colour, and asks in `BurkanConfirm` with `destructive`.
+- **A filter over a list is `BurkanFilterRow`**, one option at a time with its count: Material's connected toggle
+  buttons in the Material style, sharing the width while they fit and turning into chips that scroll sideways once
+  they do not, and chips in One UI. A list with nothing in it shows no filter. A short choice of settings, the dark
+  theme, takes `FilterFit.Shrink`: it stays one bar of buttons sharing the width at any text size. When the labels
+  do not fit, the buttons drop their icons first, then the labels get smaller together until the longest fits, down
+  to 11 sp.
+- **Body text breaks its lines by the paragraph** (`withEvenLines`), which leaves them closer to one length. Titles and
+  labels, which are short, break as they come, and so does a licence, whose web addresses it would break.
+- **One font is bundled, and none is downloaded.** The Material style is set in Google Sans Flex, Material 3
+  Expressive's own face, carried as one variable file in `res/font` and set at each weight the scale asks for
+  (`designsystem/Typography.kt`): display and the larger headlines bold, titles semibold, labels medium, body
+  regular, and each emphasized style a step heavier. One UI keeps the phone's own font, which is part of its look.
+  What has to line up in columns, the log's steps and the crash report, is in the phone's fixed-width font
+  (`FontFamily.Monospace`) in both. A font has an entry in `app/aboutlibraries/libraries/`, with its licence in
+  `app/aboutlibraries/licenses/`, so it appears on the licences screen.
 - **English only.** One `res/values/strings.xml`. No user-facing string as a literal, in a composable or a
   ViewModel.
 - **Say it in fewer words.** If a word can go, it goes. In particular:
@@ -443,12 +565,40 @@ Metro, one graph:
   - To send the user to a setting, give a button that opens it, rather than a path in words. Where no button can
     go, as in the Log, name the screen, not every step to it.
 - Use `start`/`end`, never `left`/`right`.
-- **Icons are Tabler outline**, in both styles and in the top bars too. Do not hand-roll a vector the set has.
-  Anything that points — back, a chevron, an arrow — is `Icons.AutoMirrored.Outlined.*`.
+- **The app is English on every phone, and reads as English on every phone.** A paragraph takes the direction of its own
+  words and keeps to the side the screen starts from (`inItsOwnDirection`, which `BurkanTheme` lays over both type
+  scales), so a text's style comes from the theme; left to the phone's language, an Arabic phone put the full stops at the
+  wrong end. Numbers are written 0 to 9 (`Context.westernDigits`, laid over the application and
+  `MainActivity`). A digit that is typed may be any language's: read it with `digitToIntOrNull`, never against `[0-9]`.
+- **Icons are Material Symbols outlined** (`MaterialSymbols.Outlined.*`), in both styles and in the top bars too.
+  Do not hand-roll a vector the set has. Anything that points, back, a chevron, an undo, comes from `BurkanIcons`
+  (`designsystem/BurkanIcons.kt`), where each is mirrored once for a right-to-left layout: the set has no mirrored
+  copies of its own.
+- **The phone answers in touch where an outcome matters**, through Compose's `LocalHapticFeedback`: a switch ticks
+  on and off (`ToggleOn`, `ToggleOff`), and a run the user watched on Home ends in `Confirm` when it went as it
+  should and `Reject` when it failed. Nothing else vibrates: a haptic that fires on every tap stops meaning anything.
 - **Never colour alone** to carry meaning. Pair a status colour with an icon or a label: "Vulkan" and "OpenGL"
   are written out, not shown as green and red dots.
-- **Status colours are fixed, not generated**, because the Material scheme follows a seed the user chooses. They
-  live in the theme next to the scheme, with a light and a dark set.
+- **Marks are round, and Material's expressive shapes lead** (`designsystem/component/BurkanBadge.kt`): an icon
+  badge (`BurkanIconBadge`) and an outcome, a run's result or a step done (`BurkanStatusMark`), sit in a circle of
+  their tone's container on rows, cards and sheets. The shape library is kept for the few marks that lead a screen:
+  the drawn phone on its shape on Welcome and Home (`PhoneHero`), a setup page's working mark in a
+  nine-sided cookie and its step done in a soft burst, and the chosen colour's swatch. Material asks for those shapes
+  sparingly; on every row they would compete with Home's. The shape follows what the mark stands for, never its state,
+  which the tone and the glyph say. One UI's marks are all round.
+- **Illustrations** live in `designsystem/illustration`, one drawing for each style. Material's
+  (`MaterialPictures`) is an object in rounded lines, in two tones of the theme's colour, on one pale shape. One
+  UI's (`OneUiPictures`) is one solid white symbol on a rounded tile, in a gradient of close colours that belongs
+  to its subject and does not follow the accent. In both, leave out the app's logo, sparkles and small detail. Draw
+  each piece on a 160-unit square, with its pivot in the same coordinates. The words beside it must make sense on
+  their own. An empty list or an error moves once, a prompt plays three times, and finishing setup gets one
+  celebration. Previews and reduced motion show the last frame.
+- **A state has colours of its own, never the accent.** Good and held up are generated as roles with containers
+  (`designsystem/StatusColors.kt`, read through `burkanStatusColors`) from fixed seeds, One UI's own green and
+  orange, at the tones of Material's error role, so they stay apart from the app's blue.
+  The colour is for text and icons on a surface, the container for a fill, with its `on…Container` on it.
+  What has failed is the scheme's error role. The primary means chosen or in progress, never a state.
+  `StatusColorsTest` holds each container's text to 4.5:1.
 
 ---
 
@@ -458,7 +608,7 @@ Metro, one graph:
   `@PreviewWrapper(BurkanPreviewWrapper::class)`, the preview renders in the app's theme with the default
   preferences, in Android Studio and in screenshot tests alike. `@PreviewWrapper` can only annotate a function,
   so it goes on each preview rather than inside `@BurkanPreview`. A preview that needs dark, large text or
-  another seed leaves the wrapper off and wraps its body in `BurkanPreviewTheme(…)`.
+  the other style leaves the wrapper off and wraps its body in `BurkanPreviewTheme(…)`.
 - **Preview the stateless content composable with sample state.** A preview that resolves a ViewModel renders in
   neither Android Studio nor a screenshot test.
 - **Sample data is pinned to a fixed date**, and nothing in a preview reads the real clock.
@@ -483,19 +633,22 @@ Metro, one graph:
 
   - **Baselines are committed**, under `app/src/test/screenshots`. Left in `build/`, a clean wipes them and
     `verify` compares against nothing and passes.
-  - **`RoborazziTestApplication`** implements `MetroApplication` with empty provider maps. `metrox-android`'s
-    component factory casts the application to it, and Robolectric's plain `Application` dies with a
-    `ClassCastException` before rendering anything.
+  - **`RoborazziTestApplication`** implements `MetroApplication` with stand-ins for the receivers. Robolectric creates
+    the manifest's receivers as it starts, and ours take constructor arguments, which its plain `Application` has none to
+    give.
   - Robolectric may not start on the newest SDK; render at one it supports. The `apiLevel` in a preview annotation
     names the image and does not select the runtime.
   - `android.testOptions.unitTests.isIncludeAndroidResources = true`, or every screenshot is blank.
-- **Look at the new images before keeping them.** Recording accepts whatever renders.
+- **Look at the new images before keeping them.** Recording accepts whatever renders. One preview is recorded alone
+  with `./gradlew :app:testDebugUnitTest -Proborazzi.test.record=true --tests '*Name*'`.
+- **The image of a deleted or renamed preview comes back**: recording copies whatever is left in
+  `app/build/intermediates/roborazzi`. Delete it there as well as from `app/src/test/screenshots`.
 - **A state worth looking at deserves a preview**: loading, failed, not set up, dark, large text. They are the
   states awkward to reach on a real phone.
 - **Every screen that loads has a loading, an empty and a failed preview**, where the screen has such a state. A
-  list that is empty or could not be read shows `BurkanMessage` (`designsystem/component/`): an icon, a title,
+  list that is empty or could not be read shows `BurkanMessage` (`designsystem/component/`): a picture, a title,
   a sentence saying what will appear or what went wrong, and a way on where there is one. Loading keeps the layout
-  of what is loading where it can, so nothing jumps when it arrives.
+  of what is loading where it can, so nothing jumps when it arrives: a list's is its skeleton.
 
 ---
 
@@ -510,6 +663,8 @@ Metro, one graph:
   compares the exact command list, in order.
 - **Unit tests construct no Android framework types** (`Application`, `Context`). Code that needs one sits behind
   an interface.
+- `ComposeVersionsTest` holds Compose's UI and Foundation to one version. A library updated ahead of the BOM can raise
+  one alone, which every other test passes and the first drag in the app crashes on.
 - A fake that reimplements a production rule shares that rule's code, so an assertion against the fake means
   something.
 - **Assertions are `kotlin.test`'s,** which Kotlin's power-assert plugin rewrites in test code so that a failure
@@ -555,9 +710,14 @@ Metro, one graph:
   tab, the workflow builds the signed APKs of `main` and keeps them as an artifact, publishing nothing.
 - **The release tasks**, `checkRelease` and `githubRelease`, are in `app/release.gradle.kts`, which the app's
   build script applies after handing it the version, whether there is a signing key, and the NDK.
-- **Every push to `main` and every pull request is checked** by `.github/workflows/check.yml`: the unit tests,
-  the screenshots, a debug build and lint. When it fails, the run keeps the reports and the screenshot
-  comparisons.
+- **Every push to `main` and every pull request is checked** by `.github/workflows/check.yml`: the
+  formatting, the unit tests, the screenshots, a debug build and lint. When it fails, the run keeps the reports and the
+  screenshot comparisons.
+- **Spotless formats the Kotlin with ktlint** (`spotless` in the root build script). The rules are in `.editorconfig`, with
+  the reason beside each that is off, and the IDE's own reformat agrees with them. Turn a rule off there, for everyone,
+  and not with a suppression in a file.
+- **Lint fails on a constant newer than `minSdk`** (`InlinedApi`), which an older phone would not understand. Check
+  `Build.VERSION.SDK_INT` before using one.
 - **Lint warns only about what can be wrong.** A check that cannot apply to this app is turned off in the
   `lint {}` block with the reason beside it, and a version held back in `gradle/libs.versions.toml` carries
   `# @pin`, its reason and a `#noinspection` line for the newer-version checks.

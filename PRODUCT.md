@@ -40,8 +40,8 @@ performance gains it does not measure.
 ## Operating Context
 
 - Setup happens once: notifications, Developer options, Wireless Debugging, pairing with a 6-digit code typed into
-  a notification, then the secure settings permission and the battery exemption. Each step opens the right place
-  in Settings.
+  a notification, then the secure settings permission, Android's 7-day limit on pairings and the battery exemption.
+  Each step opens the right place in Settings.
 - After a restart, Burkan works unseen: it waits for a trusted Wi-Fi network if needed, applies, and restarts
   System UI at the next lock. A notification says when it is done.
 - By hand: Apply now, Restart all apps (all, or the 30 or 70 most recent), restarting open apps still on OpenGL,
@@ -63,11 +63,12 @@ performance gains it does not measure.
 
 ## Brand Commitments
 
-- The name is Burkan: "Vulkan" sounds like "volcano", which is *burkan* in Arabic. The logo is to be redesigned;
-  until then nothing new is built on the current one.
-- Two designs are kept, both first-class and kept in step: a One UI style that follows Samsung's own system apps,
-  the default on Samsung phones, and Material 3 Expressive with dynamic colour elsewhere. Dark and light modes in
-  both.
+- The name is Burkan: "Vulkan" sounds like "volcano", which is *burkan* in Arabic. The logo is a pale volcano on
+  Burkan's blue, with an ember above its V-shaped crater. The launcher, themed, notification and store icons draw it.
+- Two designs are kept, both first-class and kept in step: Material 3 Expressive, which a new install starts in on
+  every phone, and a One UI style that follows Samsung's own system apps. The Material style starts in Burkan's own
+  blue and offers a choice of colour, the wallpaper's among them, and of palette style; One UI keeps the one blue,
+  as Samsung's own apps do. Dark and light modes in both.
 - Wording is plain and honest. Every message says what happened and why in everyday language, and what to do next
   where there is something to do. Burkan does not claim smoother animations, cooler running or longer battery life
   as its own results; it reports what it applied and what it checked.

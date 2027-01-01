@@ -95,10 +95,20 @@ object ShellCommands {
         )
 
     /**
-     * Stops the home app, gives it about two seconds, and starts home again. The exit status is that of starting it.
+     * Stops the home app, gives it about two seconds, and starts home again if the home screen is what was in front, or
+     * nothing was. Behind another app it is left at that: Android brings back by itself the home app that shows the
+     * recent apps, any other starts with the next press of home, and starting it here would take whoever uses the phone
+     * out of what they are doing. The exit status is that of starting it, or 0.
+     *
+     * The app in front is asked for by `mFocusedApp`, which names it under a locked screen too.
      */
     fun restartLauncher(launcher: PackageName): ShellCommand =
-        ShellCommand("am force-stop $launcher; sleep 2; am start -a $ACTION_MAIN -c $CATEGORY_HOME", ShortTimeout)
+        ShellCommand(
+            "front=\"\$(dumpsys window displays 2>/dev/null | grep -m 1 mFocusedApp=)\"; " +
+                "am force-stop $launcher; sleep 2; " +
+                "case \"\$front\" in ''|*=null*|*\" $launcher/\"*) am start -a $ACTION_MAIN -c $CATEGORY_HOME;; esac",
+            ShortTimeout,
+        )
 
     /** The activity that answers the home intent: the user's home app, or the chooser when none is set. */
     fun resolveHomeActivity(): ShellCommand =
@@ -112,12 +122,24 @@ object ShellCommands {
 
     /**
      * Launches each package. A package with no launcher activity is passed over. [front] is launched last, so it
-     * is the one left in front: without it, whichever app was reopened last stays on the screen.
+     * is the one left in front: without it, whichever app was reopened last stays on the screen. It is given a moment
+     * first, as an app may open a second screen by itself just after its first.
      */
     fun launchAll(packages: List<PackageName>, front: PackageName? = null): ShellCommand =
         ShellCommand(
-            (packages + listOfNotNull(front)).joinToString(separator = "") { "${launch(it)}; " } + "true",
+            packages.joinToString(separator = "") { "${launch(it)}; " } +
+                (if (front == null) "" else "sleep 2; ${launch(front)}; ") + "true",
             BulkTimeout,
+        )
+
+    /**
+     * Why the processes of [packages] ended, the last few of each, from Android's own record: a crash in native code, as
+     * a graphics driver's is, is told apart there from `am crash` and `force-stop`.
+     */
+    fun exitInfo(packages: List<PackageName>): ShellCommand =
+        ShellCommand(
+            packages.joinToString(separator = "") { "dumpsys activity exit-info $it; " } + "true",
+            DumpTimeout,
         )
 
     /** What new processes will render with: `skiavk` when Vulkan is set, an empty line when nothing is. */
@@ -136,6 +158,9 @@ object ShellCommands {
     fun dumpWallpaper(): ShellCommand = ShellCommand("dumpsys wallpaper", DumpTimeout)
 
     fun dumpProcesses(): ShellCommand = ShellCommand("dumpsys activity processes", DumpTimeout)
+
+    /** The recent apps, as the list of them shows: what the user has opened and not swiped away. */
+    fun dumpRecents(): ShellCommand = ShellCommand("dumpsys activity recents", DumpTimeout)
 
     fun dumpAppWidgets(): ShellCommand = ShellCommand("dumpsys appwidget", DumpTimeout)
 
@@ -161,7 +186,8 @@ object ShellCommands {
     /**
      * Starts the package's launcher activity, as tapping its icon would: the activity is looked up, then started
      * by name. A package without one answers the lookup with a sentence instead of `package/activity`, and is
-     * passed over.
+     * passed over. So is one with two icons, as the Google app has: the answer is then Android's own chooser, which
+     * would ask the user which of them to open.
      *
      * Not with `monkey`, the usual shortcut for this: `monkey` unlocks the screen's rotation as it exits, which
      * switches auto-rotate on for a user who had it off, once for every app it launches. And not with `am start`
@@ -170,7 +196,7 @@ object ShellCommands {
      */
     private fun launch(packageName: PackageName): String =
         "c=\$(cmd package resolve-activity --brief -a $ACTION_MAIN -c $CATEGORY_LAUNCHER $packageName | tail -n 1); " +
-            "case \"\$c\" in */*) am start -n \"\$c\" -a $ACTION_MAIN -c $CATEGORY_LAUNCHER >/dev/null 2>&1;; esac"
+            "case \"\$c\" in android/*) ;; */*) am start -n \"\$c\" -a $ACTION_MAIN -c $CATEGORY_LAUNCHER >/dev/null 2>&1;; esac"
 
     /** Single quotes keep `$`, `;`, spaces and the rest literal; an embedded quote closes, escapes and reopens. */
     private fun quote(value: String): String = "'" + value.replace("'", "'\\''") + "'"

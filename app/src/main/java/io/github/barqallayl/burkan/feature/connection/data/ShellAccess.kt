@@ -17,6 +17,7 @@ import io.github.barqallayl.burkan.core.shell.ShellExecutor
 import io.github.barqallayl.burkan.core.storage.DeviceStateStorage
 import io.github.barqallayl.burkan.core.storage.SettingsStorage
 import io.github.barqallayl.burkan.feature.connection.model.ConnectionError
+import io.github.barqallayl.burkan.feature.connection.model.ConnectionRoute
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -57,6 +58,12 @@ interface ShellAccess {
         block: suspend (ShellExecutor) -> T,
     ): Either<AppError, T>
 
+    /**
+     * How the shell of [backend] now open was reached, for the block running with it to ask; null while none is open.
+     * As with [withShell], only [BackendShellAccess] reads [backend].
+     */
+    fun route(backend: ShellBackend): ConnectionRoute?
+
     /** Closes the connection now instead of keeping it for the next block, and switches wireless debugging back. */
     suspend fun release()
 }
@@ -87,6 +94,11 @@ class AdbShellAccess(
     /** The open connection, also while it lingers between blocks. Guarded by [mutex]. */
     private var connection: OpenConnection? = null
     private var closing: Job? = null
+
+    /** The open connection was made while the switch read as off: Android hides it, and it says nothing. */
+    private var switchHidden = false
+
+    override fun route(backend: ShellBackend): ConnectionRoute? = connection?.route
 
     init {
         // What the app switched on is the app's to switch off, and the flag that says so outlives the process. But
@@ -140,12 +152,21 @@ class AdbShellAccess(
         ensure(discovery.isAllowed()) { ConnectionError.LocalNetworkDenied }
         val settling = launch { delay(settle) }
         val alreadyOn = wirelessDebugging.isOn()
-        val switchedOn = switchOn()
+        // Reading as off with no permission to write it: Android may be hiding a switch that is on, as it does during
+        // setup on some builds of Android 17 (device notes, section 15). adbd answering is what tells.
+        val unsure = !alreadyOn && wirelessDebugging.isWifiConnected() && !wirelessDebugging.canSwitch()
+        val switchedOn = if (unsure) false else switchOn()
         try {
             settling.join()
-            val endpoint = findDaemon(alreadyOn) ?: raise(ConnectionError.DaemonNotFound)
-            connect(endpoint).bind()
-            OpenConnection(switchedOn)
+            val endpoint = if (unsure) {
+                discovery.find(AdbService.Connect, RECONNECT_DISCOVERY_TIMEOUT)
+                    ?: raise(ConnectionError.WirelessDebuggingOff)
+            } else {
+                findDaemon(alreadyOn) ?: raise(notFound())
+            }
+            val route = connectFirst(endpoint).bind()
+            switchHidden = !wirelessDebugging.isOn()
+            OpenConnection(switchedOn, route)
         } catch (e: Throwable) {
             if (switchedOn) withContext(NonCancellable) { switchOff() }
             throw e
@@ -165,6 +186,29 @@ class AdbShellAccess(
         return discovery.find(AdbService.Connect, DISCOVERY_TIMEOUT)
     }
 
+    /** What it means that the switch is on and no adbd was found. */
+    private fun notFound(): ConnectionError = if (wirelessDebugging.staysOnWhereRefused) {
+        ConnectionError.WirelessDebuggingNotStarted
+    } else {
+        ConnectionError.DaemonNotFound
+    }
+
+    /**
+     * The first [connect]. For some seconds after wireless debugging went off and on again, as when the status is read
+     * right after a cancelled run, Android can still answer with the old port, where nothing listens. So a port that
+     * refuses is looked up again every [RECONNECT_PAUSE], up to [CONNECT_RETRIES] times.
+     */
+    private suspend fun connectFirst(endpoint: AdbEndpoint): Either<ConnectionError, ConnectionRoute> {
+        var result = connect(endpoint)
+        var retries = CONNECT_RETRIES
+        while (result == Either.Left(ConnectionError.ConnectFailed) && retries-- > 0) {
+            delay(RECONNECT_PAUSE)
+            val again = discovery.find(AdbService.Connect, RECONNECT_DISCOVERY_TIMEOUT) ?: break
+            result = connect(again)
+        }
+        return result
+    }
+
     private suspend fun close() {
         val open = connection ?: return
         connection = null
@@ -177,8 +221,9 @@ class AdbShellAccess(
      * an earlier process that died before it could switch it off: what it switched on is still the app's.
      */
     private suspend fun Raise<ConnectionError>.switchOn(): Boolean {
-        if (wirelessDebugging.isOn()) return deviceState.switchedOnWirelessDebugging.first()
+        // Asked first, also of a switch that is on: from Android 17 it can be on with no Wi-Fi, and nothing behind it.
         ensure(wirelessDebugging.isWifiConnected()) { ConnectionError.NoWifi }
+        if (wirelessDebugging.isOn()) return deviceState.switchedOnWirelessDebugging.first()
         // Written down first, so that a process dying from here on still leaves the switch to be put back.
         deviceState.setSwitchedOnWirelessDebugging(true)
         if (!wirelessDebugging.set(true)) {
@@ -195,7 +240,12 @@ class AdbShellAccess(
         }
         if (!wirelessDebugging.isOn()) {
             deviceState.setSwitchedOnWirelessDebugging(false)
-            raise(ConnectionError.WirelessDebuggingRefused)
+            // Or it was on all along and Android hides that: writing what is already there changes nothing, so it goes
+            // on reading as off. With adbd behind it, it is the user's own switch, and stays on.
+            ensure(discovery.find(AdbService.Connect, RECONNECT_DISCOVERY_TIMEOUT) != null) {
+                ConnectionError.WirelessDebuggingRefused
+            }
+            return false
         }
         return true
     }
@@ -220,7 +270,7 @@ class AdbShellAccess(
         var restarted = false
         while (true) {
             delay(RECONNECT_PAUSE)
-            if (!wirelessDebugging.isOn()) return false
+            if (!switchHidden && !wirelessDebugging.isOn()) return false
             val endpoint = discovery.find(AdbService.Connect, RECONNECT_DISCOVERY_TIMEOUT)
             if (endpoint == null) {
                 if (!restarted && wirelessDebugging.canSwitch()) {
@@ -229,10 +279,13 @@ class AdbShellAccess(
                 }
                 continue
             }
-            when (connect(endpoint).leftOrNull()) {
-                null -> return true
-                ConnectionError.NotAuthorised -> return false
-                else -> Unit
+            when (val result = connect(endpoint)) {
+                is Either.Right -> {
+                    if (result.value == ConnectionRoute.WifiAddress) connection?.route = ConnectionRoute.WifiAddress
+                    return true
+                }
+
+                is Either.Left -> if (result.value == ConnectionError.NotAuthorised) return false
             }
         }
     }
@@ -248,10 +301,10 @@ class AdbShellAccess(
         wirelessDebugging.set(true)
     }
 
-    private suspend fun connect(endpoint: AdbEndpoint): Either<ConnectionError, Unit> {
-        val loopback = client.connect(LOOPBACK, endpoint.port)
+    private suspend fun connect(endpoint: AdbEndpoint): Either<ConnectionError, ConnectionRoute> {
+        val loopback = client.connect(LOOPBACK, endpoint.port).map { ConnectionRoute.Loopback }
         val result = if (loopback == Either.Left(ConnectionError.ConnectFailed)) {
-            client.connect(endpoint.host, endpoint.port)
+            client.connect(endpoint.host, endpoint.port).map { ConnectionRoute.WifiAddress }
         } else {
             loopback
         }
@@ -264,13 +317,19 @@ class AdbShellAccess(
         return result
     }
 
-    /** [switchedOn]: this app switched wireless debugging on for the connection, so it switches it off after. */
-    private class OpenConnection(val switchedOn: Boolean)
+    /**
+     * [switchedOn]: this app switched wireless debugging on for the connection, so it switches it off after. [route] is
+     * how it was made, or made again when it was lost: once loopback has not answered, it stays the Wi-Fi address.
+     */
+    private class OpenConnection(val switchedOn: Boolean, var route: ConnectionRoute)
 
     companion object {
         const val LOOPBACK = "127.0.0.1"
         val SETTLE_TIME = 2.seconds
         val DISCOVERY_TIMEOUT = 30.seconds
+
+        /** How often a port that refused the first connection is looked up again: about as long as an old one stays. */
+        const val CONNECT_RETRIES = 12
 
         /** How long a connection is kept after a block, for the next one to reuse. */
         val LINGER = 10.seconds

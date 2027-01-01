@@ -20,8 +20,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.launch
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
@@ -125,7 +125,9 @@ class KeyguardLockEvents(private val application: Application) : LockEvents {
      * hidden from the SDK, and whether an app may read it on One UI has not been tried on a phone.
      */
     private fun lockDelay(): Duration? = try {
-        Settings.Secure.getLong(application.contentResolver, LOCK_AFTER_TIMEOUT, UNKNOWN).takeIf { it >= 0 }?.milliseconds
+        Settings.Secure.getLong(application.contentResolver, LOCK_AFTER_TIMEOUT, UNKNOWN)
+            .takeIf { it >= 0 }
+            ?.milliseconds
     } catch (_: SecurityException) {
         null
     }

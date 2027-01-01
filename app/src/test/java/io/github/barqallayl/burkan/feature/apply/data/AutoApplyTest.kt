@@ -1,6 +1,8 @@
 package io.github.barqallayl.burkan.feature.apply.data
 
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import io.github.barqallayl.burkan.core.model.AppError
+import io.github.barqallayl.burkan.core.model.AppErrorType
 import io.github.barqallayl.burkan.core.model.ShellBackend
 import io.github.barqallayl.burkan.core.shell.FakeShellExecutor
 import io.github.barqallayl.burkan.core.shell.PackageName
@@ -19,25 +21,39 @@ import io.github.barqallayl.burkan.feature.apply.FakeRecentApps
 import io.github.barqallayl.burkan.feature.apply.FakeRunAlerts
 import io.github.barqallayl.burkan.feature.apply.FakeRunAnnouncer
 import io.github.barqallayl.burkan.feature.apply.FakeSystemUiRestarts
+import io.github.barqallayl.burkan.feature.apply.FakeUnfinishedRuns
+import io.github.barqallayl.burkan.feature.apply.FakeVulkanProbe
 import io.github.barqallayl.burkan.feature.apply.FakeWifiWatch
+import io.github.barqallayl.burkan.feature.apply.model.ApplyError
 import io.github.barqallayl.burkan.feature.apply.model.ApplyKind
 import io.github.barqallayl.burkan.feature.apply.model.AutoApplyState
 import io.github.barqallayl.burkan.feature.apply.model.RunTrigger
+import io.github.barqallayl.burkan.feature.apply.model.StepKind
 import io.github.barqallayl.burkan.feature.apply.model.WaitReason
 import io.github.barqallayl.burkan.feature.connection.data.FakeShellAccess
 import io.github.barqallayl.burkan.feature.connection.data.FakeShizukuClient
 import io.github.barqallayl.burkan.feature.connection.data.FakeWirelessDebugging
 import io.github.barqallayl.burkan.feature.connection.model.ConnectionError
 import io.github.barqallayl.burkan.feature.log.data.FakeRunLogStorage
+import io.github.barqallayl.burkan.feature.log.model.LoggedStep
+import io.github.barqallayl.burkan.feature.log.model.RunLogEntry
 import io.github.barqallayl.burkan.feature.log.model.RunResult
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 class AutoApplyTest {
@@ -51,8 +67,27 @@ class AutoApplyTest {
     private val alerts = FakeRunAlerts()
     private val lockEvents = FakeLockEvents()
     private val bootCount = FakeBootCount()
-    private val autoApply =
-        AutoApply(settings, deviceState, storage, wirelessDebugging, wifiWatch, launcher, alerts, lockEvents, bootCount)
+    private val unfinishedRuns = FakeUnfinishedRuns()
+    private val log = FakeRunLogStorage()
+    private val autoApply = autoApply(storage)
+
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private fun autoApply(storage: AutoApplyStorage) = AutoApply(
+        settings,
+        deviceState,
+        storage,
+        wirelessDebugging,
+        wifiWatch,
+        launcher,
+        alerts,
+        lockEvents,
+        bootCount,
+        unfinishedRuns,
+        log,
+        FixedClock,
+    )
 
     @Test
     fun `a restart on Wi-Fi starts the run`() = runTest {
@@ -402,6 +437,44 @@ class AutoApplyTest {
     }
 
     @Test
+    fun `on Android 17 wireless debugging that never started waits for another network too`() = runTest {
+        autoApply.onRunFinished(
+            RunTrigger.Boot,
+            RunOutcome(RunResult.Failed, ConnectionError.WirelessDebuggingNotStarted),
+        )
+
+        // Not that this one is not allowed: Android does not say.
+        assertEquals(AutoApplyState(WaitReason.AnotherNetwork, triedNetwork = HOME_NETWORK), storage.state.value)
+        assertTrue(wifiWatch.watching)
+        assertEquals(listOf<AppError?>(ConnectionError.WirelessDebuggingNotStarted), alerts.failures)
+    }
+
+    @Test
+    fun `a restart away from Wi-Fi with the switch left on, as Android 17 leaves it, waits for Wi-Fi`() = runTest {
+        wirelessDebugging.on = true
+        wirelessDebugging.wifi = false
+
+        autoApply.onBoot()
+
+        assertEquals(0, launcher.automaticStarts)
+        assertEquals(AutoApplyState(WaitReason.Wifi), storage.state.value)
+        assertTrue(wifiWatch.watching)
+    }
+
+    @Test
+    fun `at the lock, wireless debugging that has not started yet is tried again`() = runTest {
+        storage.state.value = AutoApplyState(systemUiAtNextLock = true)
+
+        autoApply.onRunFinished(
+            RunTrigger.AtLock,
+            RunOutcome(RunResult.Failed, ConnectionError.WirelessDebuggingNotStarted),
+        )
+
+        assertEquals(AutoApplyState(systemUiAtNextLock = true, lockRetries = 1), storage.state.value)
+        assertTrue(alerts.failures.isEmpty())
+    }
+
+    @Test
     fun `any other failure is reported once and nothing waits`() = runTest {
         wifiWatch.watching = true
 
@@ -503,6 +576,8 @@ class AutoApplyTest {
             FixtureDevice.Self,
             FakeRunAnnouncer(),
             FakeShizukuClient(),
+            unfinishedRuns,
+            FakeVulkanProbe(),
         )
         storage.state.value = AutoApplyState(systemUiAtNextLock = true)
 
@@ -615,5 +690,188 @@ class AutoApplyTest {
         autoApply.onRunFinished(RunTrigger.Boot, RunOutcome(RunResult.Failed, ConnectionError.NoWifi))
 
         assertEquals(0, alerts.applied)
+    }
+
+    @Test
+    fun `Vulkan that crashes the phone switches the apply after a restart off, whatever run met it`() = runTest {
+        for (trigger in RunTrigger.entries) {
+            settings.applyOnBoot.value = true
+            storage.state.value = AutoApplyState(systemUiAtNextLock = true)
+
+            autoApply.onRunFinished(trigger, RunOutcome(RunResult.Failed, ApplyError.CrashesOnVulkan))
+
+            assertFalse(settings.applyOnBoot.value, "$trigger")
+            assertEquals(AutoApplyState(), storage.state.value, "$trigger")
+            assertEquals(ApplyError.CrashesOnVulkan, alerts.failures.last())
+        }
+        assertEquals(RunTrigger.entries.size, alerts.failures.size)
+    }
+
+    @Test
+    fun `a phone that restarted itself after the trouble is told again why Vulkan is off`() = runTest {
+        settings.applyOnBoot.value = false
+        val trouble = RunLogEntry(
+            startedAt = FixedClock.now() - 1.minutes,
+            trigger = RunTrigger.Boot,
+            kind = ApplyKind.Light,
+            result = RunResult.Failed,
+            duration = 8.seconds,
+            steps = listOf(LoggedStep(StepKind.RestartLauncher, AppErrorType.CrashesOnVulkan)),
+        )
+        log.add(trouble)
+
+        autoApply.onBoot()
+        // Also in the same boot: Android can start its own parts again without counting one.
+        autoApply.onBoot()
+        assertEquals(List<AppError?>(2) { ApplyError.CrashesOnVulkan }, alerts.failures)
+
+        // Long after, or with the apply after a restart switched on again, it is no news.
+        settings.applyOnBoot.value = true
+        autoApply.onBoot()
+        settings.applyOnBoot.value = false
+        log.runs.value = listOf(trouble.copy(startedAt = FixedClock.now() - 6.minutes))
+        autoApply.onBoot()
+        assertEquals(2, alerts.failures.size)
+    }
+
+    @Test
+    fun `it is switched off also when the user cancelled the run while it went back`() = runTest {
+        // The app's own storage: a cancelled job is stopped at the first thing it reads there.
+        val store = PreferenceDataStoreFactory.create(
+            scope = backgroundScope,
+            produceFile = { File(folder.root, "device_state.preferences_pb") },
+        )
+        val stored = DataStoreAutoApplyStorage(store)
+        val autoApply = autoApply(stored)
+        val trouble = RunOutcome(RunResult.Failed, ApplyError.CrashesOnVulkan)
+
+        launch {
+            coroutineContext.cancel()
+            autoApply.onRunFinished(RunTrigger.Boot, trouble)
+        }.join()
+        assertFalse(settings.applyOnBoot.value)
+        assertEquals(listOf<AppError?>(ApplyError.CrashesOnVulkan), alerts.failures)
+
+        // And at the lock, where the wait and the run are one job.
+        settings.applyOnBoot.value = true
+        stored.set(AutoApplyState(systemUiAtNextLock = true))
+        val wait = launch {
+            autoApply.restartSystemUiAtLocks {
+                coroutineContext.cancel()
+                trouble
+            }
+        }
+        runCurrent()
+        lockEvents.lock()
+        wait.join()
+        assertFalse(settings.applyOnBoot.value)
+        assertEquals(AutoApplyState(), stored.state.first())
+    }
+
+    @Test
+    fun `where only Android's core started again, a phone that could not go back is still told to restart`() = runTest {
+        settings.applyOnBoot.value = false
+        val end = FixedClock.now() - 1.minutes
+        log.add(
+            RunLogEntry(
+                startedAt = end - 8.seconds,
+                trigger = RunTrigger.Boot,
+                kind = ApplyKind.Light,
+                result = RunResult.Failed,
+                duration = 8.seconds,
+                steps = listOf(
+                    LoggedStep(StepKind.RestartLauncher, AppErrorType.CrashesOnVulkan),
+                    LoggedStep(StepKind.GoBack, AppErrorType.NotBackOnOpenGl),
+                ),
+            ),
+        )
+
+        bootCount.startedAt = end - 5.minutes
+        autoApply.onBoot()
+        assertEquals(ApplyError.NotBackOnOpenGl, alerts.failures.last(), "the property outlives Android's core")
+
+        bootCount.startedAt = end + 20.seconds
+        autoApply.onBoot()
+        assertEquals(ApplyError.CrashesOnVulkan, alerts.failures.last(), "the restart it asked for has been made")
+    }
+
+    @Test
+    fun `runs that Android's core cut short twice leave the phone on Vulkan, which is what is said`() = runTest {
+        unfinishedRuns.inARow = 1
+        unfinishedRuns.begins(FixedClock.now() - 1.minutes)
+        bootCount.count = 2
+        bootCount.startedAt = FixedClock.now() - 10.minutes
+
+        autoApply.onBoot()
+
+        assertFalse(settings.applyOnBoot.value)
+        assertEquals(listOf<AppError?>(ApplyError.NotBackOnOpenGl), alerts.failures)
+        assertEquals(AppErrorType.NotBackOnOpenGl, log.runs.value.single().error)
+    }
+
+    @Test
+    fun `restarts long after runs that lost their connection leave the apply after a restart on`() = runTest {
+        repeat(3) { restart ->
+            unfinishedRuns.begins(FixedClock.now() - 3.days)
+            bootCount.count = restart + 2
+            autoApply.onBoot()
+        }
+
+        assertTrue(settings.applyOnBoot.value)
+        assertEquals(3, launcher.automaticStarts)
+        assertTrue(alerts.failures.isEmpty())
+    }
+
+    @Test
+    fun `any other failure leaves the apply after a restart on`() = runTest {
+        autoApply.onRunFinished(RunTrigger.Boot, RunOutcome(RunResult.Failed, ApplyError.SystemUiNotOnVulkan))
+
+        assertTrue(settings.applyOnBoot.value)
+    }
+
+    @Test
+    fun `a restart in the middle of a run is let go once, and the second in a row ends it`() = runTest {
+        unfinishedRuns.begins(FixedClock.now())
+        bootCount.count = 2
+        autoApply.onBoot()
+        assertEquals(1, launcher.automaticStarts)
+        assertTrue(settings.applyOnBoot.value)
+
+        unfinishedRuns.begins(FixedClock.now())
+        bootCount.count = 3
+        autoApply.onBoot()
+
+        assertEquals(1, launcher.automaticStarts, "not started again")
+        assertFalse(settings.applyOnBoot.value)
+        assertEquals(listOf<AppError?>(ApplyError.RestartedDuringRuns), alerts.failures)
+        val entry = log.runs.value.single()
+        assertEquals(RunTrigger.Boot to RunResult.Failed, entry.trigger to entry.result)
+        assertEquals(AppErrorType.RestartedDuringRuns, entry.error)
+    }
+
+    @Test
+    fun `switched on again after that, it applies after the next restart`() = runTest {
+        unfinishedRuns.inARow = 1
+        unfinishedRuns.begins(FixedClock.now())
+        autoApply.onBoot()
+        assertFalse(settings.applyOnBoot.value)
+
+        autoApply.setEnabled(true)
+        bootCount.count = 5
+        autoApply.onBoot()
+
+        assertEquals(1, launcher.automaticStarts)
+    }
+
+    @Test
+    fun `with the apply after a restart off, restarts in the middle of a run say nothing`() = runTest {
+        settings.applyOnBoot.value = false
+        unfinishedRuns.inARow = 1
+        unfinishedRuns.begins(FixedClock.now())
+
+        autoApply.onBoot()
+
+        assertTrue(alerts.failures.isEmpty())
+        assertTrue(log.runs.value.isEmpty())
     }
 }

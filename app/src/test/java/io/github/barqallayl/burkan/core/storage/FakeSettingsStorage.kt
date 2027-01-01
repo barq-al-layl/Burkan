@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.update
 class FakeSettingsStorage : SettingsStorage {
     override val appStyle = MutableStateFlow(SettingsStorage.Defaults.appStyle)
     override val themeMode = MutableStateFlow(SettingsStorage.Defaults.themeMode)
+    override val pureBlack = MutableStateFlow(SettingsStorage.Defaults.PURE_BLACK)
     override val seedColor = MutableStateFlow(SettingsStorage.Defaults.seedColor)
     override val paletteStyle = MutableStateFlow(SettingsStorage.Defaults.paletteStyle)
     override val applyOnBoot = MutableStateFlow(SettingsStorage.Defaults.APPLY_ON_BOOT)
@@ -28,6 +29,10 @@ class FakeSettingsStorage : SettingsStorage {
 
     override suspend fun setThemeMode(mode: ThemeMode) {
         themeMode.value = mode
+    }
+
+    override suspend fun setPureBlack(enabled: Boolean) {
+        pureBlack.value = enabled
     }
 
     override suspend fun setSeedColor(color: SeedColors) {

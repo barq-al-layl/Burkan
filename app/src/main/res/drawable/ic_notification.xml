@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    The launcher icon's volcano and drop, cut for 24 dp: the status bar, notifications and the Quick Settings tile.
-    The crater is a little deeper and the drop sits a little higher than in the launcher icon, so both still show at
-    this size. The same-colour stroke only rounds the corners.
--->
+<!-- A wider gap keeps the ember separate at status bar and Quick Settings sizes. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
@@ -11,11 +7,8 @@
     android:viewportHeight="24">
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M3.09,20.13 Q6.65,16.76 8.83,10.23 L9.94,10.23 A2.25,2.25 0 0 0 14.06,10.23 L15.17,10.23 Q17.35,16.76 20.91,20.13 Z"
-        android:strokeWidth="1.39"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeLineJoin="round" />
+        android:pathData="M10.712 1.788 Q12 -0.328 13.288 1.788 L14.392 3.7 Q15.312 5.192 13.932 6.572 L12.828 7.676 Q12 8.504 11.172 7.676 L10.068 6.572 Q8.688 5.192 9.608 3.7 Z" />
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M12,3.18 C12.73,4.58 13.54,5.65 13.54,6.5 A1.54,1.54 0 0 1 10.46,6.5 C10.46,5.65 11.27,4.58 12,3.18 Z" />
+        android:pathData="M6.204 9.7 Q6.756 8.136 8.044 8.136 Q8.78 8.136 9.516 8.872 L11.172 10.528 Q12 11.356 12.828 10.528 L14.484 8.872 Q15.22 8.136 15.956 8.136 Q17.244 8.136 17.796 9.7 C18.9 13.012 20.28 15.128 21.844 17.428 C22.856 18.9 22.12 20.28 20.28 20.28 H3.72 C1.88 20.28 1.144 18.9 2.156 17.428 C3.72 15.128 5.1 13.012 6.204 9.7 Z" />
 </vector>

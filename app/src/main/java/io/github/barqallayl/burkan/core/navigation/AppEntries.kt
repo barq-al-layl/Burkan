@@ -3,6 +3,7 @@ package io.github.barqallayl.burkan.core.navigation
 import androidx.navigation3.runtime.NavEntry
 import io.github.barqallayl.burkan.feature.log.ui.LogScreen
 import io.github.barqallayl.burkan.feature.settings.ui.ExclusionsScreen
+import io.github.barqallayl.burkan.feature.settings.ui.LicenceScreen
 import io.github.barqallayl.burkan.feature.settings.ui.LicencesScreen
 import io.github.barqallayl.burkan.feature.settings.ui.SettingsScreen
 import io.github.barqallayl.burkan.feature.setup.ui.ConnectionScreen
@@ -21,5 +22,6 @@ fun appEntryProvider(route: Route): NavEntry<Route> = NavEntry(route) { key ->
         LogRoute -> LogScreen()
         ExclusionsRoute -> ExclusionsScreen()
         LicencesRoute -> LicencesScreen()
+        is LicenceRoute -> LicenceScreen(key.id)
     }
 }

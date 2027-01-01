@@ -59,20 +59,23 @@ class ExternalTrigger(
      * One of the app's own shortcuts was used. [action] is the shortcut's: the same three runs as a broadcast
      * offers, under names of their own. True when a run was started.
      */
-    suspend fun onShortcut(action: String?): Boolean {
+    suspend fun onShortcut(action: String?, onSetupRequired: () -> Unit = {}): Boolean {
         val kind = when (action) {
             SHORTCUT_APPLY -> ApplyKind.Light
             SHORTCUT_RESTART_ALL -> ApplyKind.Full
             else -> return false
         }
-        return start(kind)
+        return start(kind, onSetupRequired)
     }
 
     /** The Quick Settings tile was tapped: an apply. */
     suspend fun onTile(): Boolean = start(ApplyKind.Light)
 
-    private suspend fun start(kind: ApplyKind): Boolean {
-        if (!deviceState.isSetupComplete.first()) return false
+    private suspend fun start(kind: ApplyKind, onSetupRequired: () -> Unit = {}): Boolean {
+        if (!deviceState.isSetupComplete.first()) {
+            onSetupRequired()
+            return false
+        }
         val started = launcher.startUnattended(kind, RunTrigger.External)
         if (!started) alerts.showNotStarted(kind)
         return started

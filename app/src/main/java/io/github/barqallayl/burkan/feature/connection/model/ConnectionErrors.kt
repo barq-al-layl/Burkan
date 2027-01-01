@@ -13,6 +13,12 @@ sealed interface ConnectionError : AppError {
     /** The app switched wireless debugging on and the system switched it straight back off. */
     data object WirelessDebuggingRefused : ConnectionError
 
+    /**
+     * Wireless debugging is on and never started. From Android 17 the switch stays on where the system does not allow
+     * it, so this is what a network the user has not allowed looks like there.
+     */
+    data object WirelessDebuggingNotStarted : ConnectionError
+
     /** The app may not look for services on the network, so it cannot find the port. */
     data object LocalNetworkDenied : ConnectionError
 

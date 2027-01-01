@@ -17,6 +17,7 @@ import io.github.barqallayl.burkan.feature.apply.model.ApplyKind
 import io.github.barqallayl.burkan.feature.apply.model.RestoredSetting
 import io.github.barqallayl.burkan.feature.apply.model.RunTrigger
 import io.github.barqallayl.burkan.feature.apply.model.StepKind
+import io.github.barqallayl.burkan.feature.connection.model.ConnectionRoute
 import io.github.barqallayl.burkan.feature.log.model.LoggedStep
 import io.github.barqallayl.burkan.feature.log.model.RunLogEntry
 import io.github.barqallayl.burkan.feature.log.model.RunResult
@@ -84,7 +85,6 @@ class DataStoreRunLogStorage(private val dataStore: DataStore<Preferences>) : Ru
 
     private data class Read(val runs: List<RunLogEntry>, val unreadable: Boolean)
 
-
     private companion object {
         val KEY = stringPreferencesKey("run_log")
         val json = Json { ignoreUnknownKeys = true }
@@ -107,6 +107,7 @@ private data class StoredRun(
     val preparingMillis: Long? = null,
     val behind: Int? = null,
     val detail: String? = null,
+    val route: String? = null,
 )
 
 @Serializable
@@ -142,6 +143,7 @@ private fun RunLogEntry.toStored() = StoredRun(
     preparingMillis = preparing?.inWholeMilliseconds,
     behind = behind,
     detail = detail,
+    route = route?.name,
 )
 
 private fun RendererStatus.toStored(): List<String> = listOf(newApps, systemUi, launcher, keyboard).map { it.name }
@@ -176,6 +178,7 @@ private fun StoredRun.toEntry(): RunLogEntry? {
         preparing = preparingMillis?.milliseconds,
         behind = behind,
         detail = detail,
+        route = enumOrNull<ConnectionRoute>(route),
     )
 }
 
@@ -185,6 +188,7 @@ private val StepKind.storedName: String
         StepKind.ClearRenderer -> "ClearRenderer"
         is StepKind.StopApps -> "StopApps"
         StepKind.RestartSystemUi -> "RestartSystemUi"
+        StepKind.GoBack -> "GoBack"
         StepKind.RestartLauncher -> "RestartLauncher"
         is StepKind.RelaunchApps -> "RelaunchApps"
         StepKind.RestartKeyboard -> "RestartKeyboard"
@@ -196,6 +200,7 @@ private fun StoredStep.toKind(): StepKind? = when (kind) {
     "ClearRenderer" -> StepKind.ClearRenderer
     "StopApps" -> count?.let(StepKind::StopApps)
     "RestartSystemUi" -> StepKind.RestartSystemUi
+    "GoBack" -> StepKind.GoBack
     "RestartLauncher" -> StepKind.RestartLauncher
     "RelaunchApps" -> count?.let(StepKind::RelaunchApps)
     "RestartKeyboard" -> StepKind.RestartKeyboard

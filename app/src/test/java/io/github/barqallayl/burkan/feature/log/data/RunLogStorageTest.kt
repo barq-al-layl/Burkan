@@ -12,6 +12,7 @@ import io.github.barqallayl.burkan.feature.apply.model.ApplyKind
 import io.github.barqallayl.burkan.feature.apply.model.RestoredSetting
 import io.github.barqallayl.burkan.feature.apply.model.RunTrigger
 import io.github.barqallayl.burkan.feature.apply.model.StepKind
+import io.github.barqallayl.burkan.feature.connection.model.ConnectionRoute
 import io.github.barqallayl.burkan.feature.log.model.LoggedStep
 import io.github.barqallayl.burkan.feature.log.model.RunLogEntry
 import io.github.barqallayl.burkan.feature.log.model.RunResult
@@ -76,12 +77,14 @@ class RunLogStorageTest {
                     duration = 3.seconds,
                     detail = "exit 1: Error: Activity not started",
                 ),
+                LoggedStep(StepKind.GoBack, AppErrorType.NotBackOnOpenGl, duration = 9.seconds),
             ),
             before = RendererStatus(Renderer.OpenGL, Renderer.OpenGL, Renderer.Unknown, Renderer.OpenGL),
             after = RendererStatus(Renderer.Vulkan, Renderer.OpenGL, Renderer.Unknown, Renderer.OpenGL),
             preparing = 4.seconds,
             behind = 2,
             detail = "exit 255: device offline",
+            route = ConnectionRoute.WifiAddress,
         )
 
         storage.add(detailed)

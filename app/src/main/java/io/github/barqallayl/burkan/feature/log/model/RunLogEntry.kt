@@ -7,6 +7,7 @@ import io.github.barqallayl.burkan.feature.apply.model.ApplyError
 import io.github.barqallayl.burkan.feature.apply.model.ApplyKind
 import io.github.barqallayl.burkan.feature.apply.model.RunTrigger
 import io.github.barqallayl.burkan.feature.apply.model.StepKind
+import io.github.barqallayl.burkan.feature.connection.model.ConnectionRoute
 import kotlin.time.Duration
 import kotlin.time.Instant
 
@@ -34,7 +35,8 @@ enum class RunResult {
  * - [before] and [after]: what the phone ran on when the run read it at its start, and at its end;
  * - [preparing]: how long it took to connect and read the phone, before the first step;
  * - [behind]: how many open apps the run left on the other renderer;
- * - [detail]: with [error], the failed command's own words (see [commandDetail]).
+ * - [detail]: with [error], the failed command's own words (see [commandDetail]);
+ * - [route]: how the run reached the phone's shell.
  */
 data class RunLogEntry(
     val startedAt: Instant,
@@ -49,6 +51,7 @@ data class RunLogEntry(
     val preparing: Duration? = null,
     val behind: Int? = null,
     val detail: String? = null,
+    val route: ConnectionRoute? = null,
 )
 
 /**

@@ -1,9 +1,10 @@
 package io.github.barqallayl.burkan.feature.apply.data
 
-import io.github.barqallayl.burkan.core.shell.ShellCommands
 import io.github.barqallayl.burkan.core.model.Renderer
+import io.github.barqallayl.burkan.core.shell.PackageName
 import io.github.barqallayl.burkan.core.shell.SettingKey
 import io.github.barqallayl.burkan.core.shell.ShellCommand
+import io.github.barqallayl.burkan.core.shell.ShellCommands
 import io.github.barqallayl.burkan.feature.apply.model.RestoredSetting
 import io.github.barqallayl.burkan.feature.apply.model.StepKind
 
@@ -11,8 +12,18 @@ import io.github.barqallayl.burkan.feature.apply.model.StepKind
 sealed interface ApplyStep {
     val kind: StepKind
 
-    /** Runs [command]; a non-zero exit fails the step. */
-    data class Run(override val kind: StepKind, val command: ShellCommand) : ApplyStep
+    /**
+     * Runs [commands] in order; a non-zero exit fails the step at that command. A step over many apps sends them a
+     * batch at a time, and [appCounts] says how many apps each command covers, so the run can say how far it has got;
+     * it is empty for a step that counts nothing.
+     */
+    data class Run(
+        override val kind: StepKind,
+        val commands: List<ShellCommand>,
+        val appCounts: List<Int> = emptyList(),
+    ) : ApplyStep {
+        constructor(kind: StepKind, command: ShellCommand) : this(kind, listOf(command))
+    }
 
     /** Writes a captured [value] back, then reads it back until it matches. */
     data class RestoreSetting(val setting: RestoredSetting, val value: String) : ApplyStep {
@@ -32,6 +43,11 @@ data class ApplyPlan(
     val restartSystemUi: Boolean = false,
     val target: Renderer = Renderer.Vulkan,
 ) {
+    /** Every step the plan means to take, in the order it takes them. */
+    val kinds: List<StepKind>
+        get() = steps.map { it.kind } + restore.map { it.kind } +
+            listOfNotNull(StepKind.RestartSystemUi.takeIf { restartSystemUi })
+
     /** True when there is nothing to do: the property and every surface are on the target already. */
     val changesNothing: Boolean
         get() = steps.isEmpty() && !restartSystemUi
@@ -46,6 +62,30 @@ fun rendererStep(now: Renderer, target: Renderer): ApplyStep.Run? = when {
     target == Renderer.Vulkan -> ApplyStep.Run(StepKind.SetRenderer, ShellCommands.setVulkanRenderer())
     else -> ApplyStep.Run(StepKind.ClearRenderer, ShellCommands.clearRenderer())
 }
+
+/**
+ * A step over [packages], sent [APPS_PER_COMMAND] at a time by [command], which is told whether its batch is the last.
+ * One command for six hundred apps runs for most of a minute with nothing to show for it, and cannot be stopped part
+ * way; in batches, Home and the notification show how far it has got, and Cancel takes effect at the next batch.
+ */
+fun appsStep(
+    kind: StepKind,
+    packages: List<PackageName>,
+    command: (batch: List<PackageName>, last: Boolean) -> ShellCommand,
+): ApplyStep.Run {
+    val batches = packages.chunked(APPS_PER_COMMAND)
+    return ApplyStep.Run(
+        kind,
+        commands = batches.mapIndexed { index, batch -> command(batch, index == batches.lastIndex) },
+        appCounts = batches.map { it.size },
+    )
+}
+
+/**
+ * Apps a command, in a step over many: enough that the connection's round trips stay a small part of the time, few
+ * enough that a bar moves every second or two. Not yet measured on a phone.
+ */
+const val APPS_PER_COMMAND = 25
 
 /**
  * Whether the keyboard, reporting [now], has to be restarted to be on [target]. One that reports nothing is not

@@ -2,12 +2,14 @@ package io.github.barqallayl.burkan.feature.connection.data
 
 import arrow.core.left
 import arrow.core.right
+import io.github.barqallayl.burkan.core.model.ShellBackend
 import io.github.barqallayl.burkan.core.shell.ShellCommands
 import io.github.barqallayl.burkan.core.shell.ShellError
 import io.github.barqallayl.burkan.core.shell.ShellResult
 import io.github.barqallayl.burkan.core.storage.FakeDeviceStateStorage
 import io.github.barqallayl.burkan.core.storage.FakeSettingsStorage
 import io.github.barqallayl.burkan.feature.connection.model.ConnectionError
+import io.github.barqallayl.burkan.feature.connection.model.ConnectionRoute
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
@@ -154,6 +156,57 @@ class AdbShellAccessTest {
     }
 
     @Test
+    fun `a switch that is on with no Wi-Fi, as Android 17 can leave it, is no Wi-Fi all the same`() = runTest {
+        wirelessDebugging.on = true
+        wirelessDebugging.wifi = false
+
+        assertEquals(ConnectionError.NoWifi.left(), access().withShell { })
+        assertEquals(emptyList(), wirelessDebugging.writes)
+        assertEquals(emptyList(), discovery.searches, "nothing is searched for")
+    }
+
+    @Test
+    fun `where the switch stays on though refused, a daemon that never comes is not started, not missing`() = runTest {
+        wirelessDebugging.staysOnWhereRefused = true
+        discovery.endpoints.clear()
+
+        assertEquals(ConnectionError.WirelessDebuggingNotStarted.left(), access().withShell { })
+        assertEquals(listOf(true, false), wirelessDebugging.writes)
+    }
+
+    @Test
+    fun `the block can ask how its shell was reached, and nobody can once it is closed`() = runTest {
+        wirelessDebugging.on = true
+        val access = access()
+        val ask = { access.route(ShellBackend.WirelessDebugging) }
+
+        assertEquals(ConnectionRoute.Loopback.right(), access.withShell { ask() })
+        access.release()
+        assertEquals(null, ask())
+
+        client.connectResults["127.0.0.1"] = ConnectionError.ConnectFailed.left()
+        assertEquals(ConnectionRoute.WifiAddress.right(), access.withShell { ask() })
+    }
+
+    @Test
+    fun `a connection made again by the Wi-Fi address says so, and goes on saying so`() = runTest {
+        wirelessDebugging.on = true
+        val access = access()
+
+        val routes = access.withShell { shell ->
+            client.dropOpens = 1
+            client.connectResults["127.0.0.1"] = ConnectionError.ConnectFailed.left()
+            val lostOnce = shell.run(ShellCommands.echoOk()).map { access.route(ShellBackend.WirelessDebugging) }
+            client.dropOpens = 1
+            client.connectResults.clear()
+            val lostTwice = shell.run(ShellCommands.echoOk()).map { access.route(ShellBackend.WirelessDebugging) }
+            listOf(lostOnce, lostTwice)
+        }
+
+        assertEquals(List(2) { ConnectionRoute.WifiAddress.right() }.right(), routes)
+    }
+
+    @Test
     fun `no Wi-Fi is reported before touching the switch`() = runTest {
         wirelessDebugging.wifi = false
 
@@ -165,18 +218,81 @@ class AdbShellAccessTest {
     @Test
     fun `without the permission the switch stays off`() = runTest {
         wirelessDebugging.permitted = false
+        discovery.endpoints.clear()
 
         assertEquals(ConnectionError.WirelessDebuggingOff.left(), access().withShell { })
         assertEquals(emptyList(), client.calls)
     }
 
     @Test
+    fun `without the permission, a switch that Android hides but adbd answers behind is used and left on`() = runTest {
+        wirelessDebugging.permitted = false
+
+        assertTrue(access().withShell { }.isRight())
+        afterLinger()
+
+        assertEquals(listOf("connect 127.0.0.1:37215", "disconnect"), client.calls)
+        assertEquals(emptyList(), wirelessDebugging.writes)
+        assertFalse(deviceState.switchedOnWirelessDebugging.value)
+    }
+
+    @Test
     fun `a switch the system puts back is refused, not retried`() = runTest {
         wirelessDebugging.systemRefuses = true
+        discovery.endpoints.clear()
 
         assertEquals(ConnectionError.WirelessDebuggingRefused.left(), access().withShell { })
         assertEquals(listOf(true), wirelessDebugging.writes)
-        assertEquals(emptyList(), discovery.searches)
+        assertEquals(emptyList(), client.calls)
+    }
+
+    @Test
+    fun `a switch that was on and that Android goes on hiding is used and left on`() = runTest {
+        wirelessDebugging.on = true
+        wirelessDebugging.hidden = true
+
+        assertTrue(access().withShell { }.isRight())
+        afterLinger()
+
+        assertEquals(listOf(true), wirelessDebugging.writes)
+        assertEquals(listOf("connect 127.0.0.1:37215", "disconnect"), client.calls)
+        assertFalse(deviceState.switchedOnWirelessDebugging.value)
+    }
+
+    @Test
+    fun `a port left over from before the switch went off and on is looked up again`() = runTest {
+        client.refusedPorts += 37_215
+        // The new port is found only once the old one has been tried a few times.
+        discovery.onSearch = {
+            if (discovery.searches.size == 4) {
+                discovery.endpoints[AdbService.Connect] = AdbEndpoint("192.168.1.20", 40_001)
+            }
+        }
+
+        assertTrue(access().withShell { }.isRight())
+
+        assertEquals("connect 127.0.0.1:40001", client.calls.last())
+        assertEquals(listOf(true), wirelessDebugging.writes)
+    }
+
+    @Test
+    fun `a port that goes on refusing fails, and the switch goes back off`() = runTest {
+        client.refusedPorts += 37_215
+
+        assertEquals(ConnectionError.ConnectFailed.left(), access().withShell { })
+        assertEquals(1 + AdbShellAccess.CONNECT_RETRIES, discovery.searches.size)
+        assertEquals(listOf(true, false), wirelessDebugging.writes)
+    }
+
+    @Test
+    fun `a connection lost part way is found again while Android hides the switch`() = runTest {
+        wirelessDebugging.on = true
+        wirelessDebugging.hidden = true
+        client.dropOpens = 1
+
+        val result = access().withShell { it.run(ShellCommands.echoOk()) }
+
+        assertEquals(ShellResult(0, "ok\n", "").right().right(), result)
     }
 
     @Test

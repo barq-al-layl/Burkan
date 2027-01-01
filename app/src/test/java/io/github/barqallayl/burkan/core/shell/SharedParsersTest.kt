@@ -1,10 +1,10 @@
 package io.github.barqallayl.burkan.core.shell
 
-import kotlin.test.assertTrue
 import io.github.barqallayl.burkan.core.model.Renderer
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class SharedParsersTest {
 
@@ -17,7 +17,8 @@ class SharedParsersTest {
 
     @Test
     fun `a process that is running but has drawn nothing is told apart from one that is not running`() {
-        val heading = "Applications Graphics Acceleration Info:\n\n** Graphics info for pid 2210 [com.samsung.android.honeyboard] **\n\nStats since: 9120001133ns\n"
+        val heading = "Applications Graphics Acceleration Info:\n\n" +
+            "** Graphics info for pid 2210 [com.samsung.android.honeyboard] **\n\nStats since: 9120001133ns\n"
 
         assertEquals(Renderer.NotDrawn, parseRenderer(heading))
         assertEquals(Renderer.Unknown, parseRenderer("Applications Graphics Acceleration Info:\n"))

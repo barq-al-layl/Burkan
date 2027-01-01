@@ -9,6 +9,7 @@ import io.github.barqallayl.burkan.core.model.AppError
 import io.github.barqallayl.burkan.core.model.ShellBackend
 import io.github.barqallayl.burkan.core.shell.ShellExecutor
 import io.github.barqallayl.burkan.core.storage.SettingsStorage
+import io.github.barqallayl.burkan.feature.connection.model.ConnectionRoute
 import kotlinx.coroutines.flow.first
 import kotlin.time.Duration
 
@@ -34,6 +35,11 @@ class BackendShellAccess(
     ): Either<AppError, T> = when (backend ?: settings.shellBackend.first()) {
         ShellBackend.WirelessDebugging -> wirelessDebugging.withShell(settle, patience, block = block)
         ShellBackend.Shizuku -> shizuku.withShell(settle, patience, block = block)
+    }
+
+    override fun route(backend: ShellBackend): ConnectionRoute? = when (backend) {
+        ShellBackend.WirelessDebugging -> wirelessDebugging.route(backend)
+        ShellBackend.Shizuku -> shizuku.route(backend)
     }
 
     /** Both: a shell kept from before the choice changed is closed too. */

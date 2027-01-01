@@ -4,31 +4,23 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
@@ -48,46 +40,56 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
-import com.composables.icons.tabler.Tabler
-import com.composables.icons.tabler.outline.AlertCircle
-import com.composables.icons.tabler.outline.ChevronDown
-import com.composables.icons.tabler.outline.CircleCheck
-import com.composables.icons.tabler.outline.History
-import com.composables.icons.tabler.outline.Share
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Check_circle
+import com.composables.icons.materialsymbols.outlined.Error
+import com.composables.icons.materialsymbols.outlined.Expand_more
+import com.composables.icons.materialsymbols.outlined.Share
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import io.github.barqallayl.burkan.R
 import io.github.barqallayl.burkan.core.model.AppErrorType
 import io.github.barqallayl.burkan.core.model.Renderer
 import io.github.barqallayl.burkan.core.model.RendererStatus
 import io.github.barqallayl.burkan.core.navigation.LocalNavigator
+import io.github.barqallayl.burkan.core.ui.LocalToday
+import io.github.barqallayl.burkan.core.ui.dayHeading
+import io.github.barqallayl.burkan.core.ui.dayOf
 import io.github.barqallayl.burkan.core.ui.durationText
 import io.github.barqallayl.burkan.designsystem.AppStyle
-import io.github.barqallayl.burkan.designsystem.SeedColors
-import io.github.barqallayl.burkan.designsystem.preview.LargeFontScale
+import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 import io.github.barqallayl.burkan.designsystem.ThemeMode
-import io.github.barqallayl.burkan.designsystem.component.scrolledPx
-import io.github.barqallayl.burkan.designsystem.component.listInset
-import io.github.barqallayl.burkan.designsystem.component.rememberBurkanAppBar
-import io.github.barqallayl.burkan.designsystem.component.listTop
-import io.github.barqallayl.burkan.designsystem.component.topBarScroll
-import io.github.barqallayl.burkan.designsystem.component.oneUiScrollFade
-import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
-import io.github.barqallayl.burkan.designsystem.component.BurkanMessage
 import io.github.barqallayl.burkan.designsystem.burkanMotion
+import io.github.barqallayl.burkan.designsystem.component.BarSize
+import io.github.barqallayl.burkan.designsystem.component.BurkanFilterRow
 import io.github.barqallayl.burkan.designsystem.component.BurkanIconButton
-import io.github.barqallayl.burkan.designsystem.component.BurkanTonalButton
-import io.github.barqallayl.burkan.designsystem.component.glassSource
-import io.github.barqallayl.burkan.designsystem.component.readableWidth
+import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
+import io.github.barqallayl.burkan.designsystem.component.BurkanMessage
+import io.github.barqallayl.burkan.designsystem.component.BurkanSectionTitle
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegment
+import io.github.barqallayl.burkan.designsystem.component.BurkanTextButton
+import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
 import io.github.barqallayl.burkan.designsystem.component.GroupGap
+import io.github.barqallayl.burkan.designsystem.component.NavigationButtonsGlass
 import io.github.barqallayl.burkan.designsystem.component.ScreenMargin
 import io.github.barqallayl.burkan.designsystem.component.SegmentGap
-import io.github.barqallayl.burkan.designsystem.component.bleedsToScreenEdges
+import io.github.barqallayl.burkan.designsystem.component.glassSource
+import io.github.barqallayl.burkan.designsystem.component.listInset
+import io.github.barqallayl.burkan.designsystem.component.listTop
+import io.github.barqallayl.burkan.designsystem.component.oneUiScrollFade
+import io.github.barqallayl.burkan.designsystem.component.readableWidth
+import io.github.barqallayl.burkan.designsystem.component.rememberBurkanAppBar
+import io.github.barqallayl.burkan.designsystem.component.scrolledPx
+import io.github.barqallayl.burkan.designsystem.component.topBarScroll
+import io.github.barqallayl.burkan.designsystem.component.waitedLongEnough
+import io.github.barqallayl.burkan.designsystem.illustration.Illustration
+import io.github.barqallayl.burkan.designsystem.listRowMotion
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewTheme
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewWrapper
+import io.github.barqallayl.burkan.designsystem.preview.LARGE_FONT_SCALE
 import io.github.barqallayl.burkan.feature.apply.model.ApplyKind
 import io.github.barqallayl.burkan.feature.apply.model.RestoredSetting
 import io.github.barqallayl.burkan.feature.apply.model.RunTrigger
@@ -97,14 +99,10 @@ import io.github.barqallayl.burkan.feature.apply.ui.text
 import io.github.barqallayl.burkan.feature.log.model.LoggedStep
 import io.github.barqallayl.burkan.feature.log.model.RunLogEntry
 import io.github.barqallayl.burkan.feature.log.model.RunResult
-import java.time.ZoneId
-import java.time.ZoneOffset
-import io.github.barqallayl.burkan.core.ui.LocalToday
-import io.github.barqallayl.burkan.core.ui.dayOf
-import io.github.barqallayl.burkan.core.ui.dayHeading
-import io.github.barqallayl.burkan.designsystem.component.BurkanSectionTitle
 import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
+import java.time.ZoneId
+import java.time.ZoneOffset
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -137,16 +135,16 @@ fun LogScreen() {
 }
 
 @Composable
-private fun LogContent(
+internal fun LogContent(
     state: LogState,
     zone: ZoneId,
     onToggle: (RunLogEntry) -> Unit,
-    onShare: () -> Unit,
+    onShare: (List<RunLogEntry>) -> Unit,
     onBack: () -> Unit,
     filter: LogFilter = LogFilter.All,
     onFilter: (LogFilter) -> Unit = {},
 ) {
-    val appBar = rememberBurkanAppBar()
+    val appBar = rememberBurkanAppBar(BarSize.Medium)
     val listState = rememberLazyListState()
     val found = remember(state.runs, filter) { state.runs.orEmpty().filter { filter.accepts(it.result) } }
     Scaffold(
@@ -158,36 +156,30 @@ private fun LogContent(
                 contentScroll = { listState.scrolledPx() },
                 // How many runs there are, under the title: the list is long and this is its size. With a filter on,
                 // how many of them are shown.
-                title = {
-                    Column {
-                        Text(stringResource(R.string.log_title))
-                        val count = state.runs?.size ?: 0
-                        if (count > 0) {
-                            Text(
-                                if (filter == LogFilter.All) {
-                                    pluralStringResource(R.plurals.log_run_count, count, count)
-                                } else {
-                                    pluralStringResource(R.plurals.log_run_count_filtered, count, found.size, count)
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                title = stringResource(R.string.log_title),
+                subtitle = (state.runs?.size ?: 0).takeIf { it > 0 }?.let { count ->
+                    if (filter == LogFilter.All) {
+                        pluralStringResource(R.plurals.log_run_count, count, count)
+                    } else {
+                        pluralStringResource(R.plurals.log_run_count_filtered, count, found.size, count)
                     }
                 },
                 actions = {
-                    if (!state.runs.isNullOrEmpty()) {
+                    if (found.isNotEmpty()) {
                         BurkanIconButton(
-                            icon = Tabler.Outline.Share,
+                            icon = MaterialSymbols.Outlined.Share,
                             label = stringResource(R.string.log_share),
-                            onClick = onShare,
+                            onClick = { onShare(found) },
                         )
                     }
                 },
             )
         },
+        bottomBar = { NavigationButtonsGlass(appBar) },
     ) { innerPadding ->
         val runs = state.runs
+        // The log is read from the phone in a frame or two: an indicator shows only if it takes longer.
+        val slow = waitedLongEnough(runs == null)
         when {
             runs == null -> Box(
                 Modifier
@@ -195,26 +187,24 @@ private fun LogContent(
                     .padding(innerPadding),
                 contentAlignment = Alignment.Center,
             ) {
-                BurkanLoadingIndicator()
+                if (slow) BurkanLoadingIndicator()
             }
 
             runs.isEmpty() && state.isUnreadable -> BurkanMessage(
-                icon = Tabler.Outline.AlertCircle,
+                picture = Illustration.Unreadable,
                 title = stringResource(R.string.log_unreadable_title),
                 text = stringResource(R.string.log_unreadable_text),
                 modifier = Modifier.padding(innerPadding),
+                fullScreen = true,
             )
 
             runs.isEmpty() -> BurkanMessage(
-                icon = Tabler.Outline.History,
+                picture = Illustration.History,
                 title = stringResource(R.string.log_empty_title),
                 text = stringResource(R.string.log_empty_text),
                 modifier = Modifier.padding(innerPadding),
-            ) {
-                BurkanTonalButton(onClick = onBack) {
-                    Text(stringResource(R.string.log_empty_action))
-                }
-            }
+                fullScreen = true,
+            )
 
             else -> {
                 // Under a heading for each day, newest first: what happened after last night's restart is found by
@@ -252,21 +242,26 @@ private fun LogContent(
                         item(key = "day:$day") {
                             BurkanSectionTitle(
                                 resources.dayHeading(day, today),
-                                modifier = Modifier.padding(top = if (day == days.first().first) 0.dp else 8.dp),
+                                modifier = Modifier
+                                    .listRowMotion(this, burkanMotion, glides = false)
+                                    .padding(top = if (day == days.first().first) 0.dp else 8.dp),
                             )
                         }
                         itemsIndexed(
                             dayRuns,
                             key = { _, run -> run.startedAt.toEpochMilliseconds() },
                         ) { index, run ->
-                            RunItem(
-                                run = run,
-                                index = index,
-                                count = dayRuns.size,
-                                expanded = run.startedAt in state.expanded,
-                                zone = zone,
-                                onClick = { onToggle(run) },
-                            )
+                            // A run opens in place, so the runs under it do not glide: they would trail it.
+                            Box(Modifier.listRowMotion(this, burkanMotion, glides = false)) {
+                                RunItem(
+                                    run = run,
+                                    index = index,
+                                    count = dayRuns.size,
+                                    expanded = run.startedAt in state.expanded,
+                                    zone = zone,
+                                    onClick = { onToggle(run) },
+                                )
+                            }
                         }
                     }
                 }
@@ -277,7 +272,11 @@ private fun LogContent(
 
 /** Which runs the log shows, by how they ended. */
 enum class LogFilter {
-    All, Failed, Succeeded, Other;
+    All,
+    Failed,
+    Succeeded,
+    Other,
+    ;
 
     fun accepts(result: RunResult): Boolean = when (this) {
         All -> true
@@ -295,7 +294,7 @@ private val LogFilter.label: Int
         LogFilter.Other -> R.string.log_filter_other
     }
 
-/** One chip for each kind of result the log holds, with how many runs ended that way. */
+/** One button for each kind of result the log holds, with how many runs ended that way. */
 @Composable
 private fun Filters(
     runs: List<RunLogEntry>,
@@ -303,36 +302,19 @@ private fun Filters(
     selected: LogFilter,
     onSelect: (LogFilter) -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .bleedsToScreenEdges()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = ScreenMargin)
-            .padding(bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        present.forEach { option ->
-            val count = runs.count { option.accepts(it.result) }
-            FilterChip(
-                selected = option == selected,
-                onClick = { onSelect(option) },
-                label = {
-                    Text(
-                        stringResource(
-                            R.string.filter_with_count,
-                            stringResource(option.label),
-                            count,
-                        ),
-                    )
-                },
-                shape = CircleShape,
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ),
+    BurkanFilterRow(
+        options = present,
+        selected = selected,
+        onSelect = onSelect,
+        label = { option ->
+            stringResource(
+                R.string.filter_with_count,
+                stringResource(option.label),
+                runs.count { option.accepts(it.result) },
             )
-        }
-    }
+        },
+        modifier = Modifier.padding(bottom = 8.dp),
+    )
 }
 
 /**
@@ -362,17 +344,17 @@ private fun RunItem(
         ) {
             RunResultBadge(run.result)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                RunSummary(run, zone, timeOnly = true)
                 // Why it failed, without opening it: what the Log is most often opened for. Opened, the steps say it.
-                val reason = run.failureReason
+                val reason = run.failureMessage
+                RunSummary(run, zone, timeOnly = true, reasonShown = reason != null)
                 AnimatedVisibility(
                     visible = reason != null && !expanded,
-                    enter = expandVertically(motion.settle()) + fadeIn(),
-                    exit = shrinkVertically(motion.settle()) + fadeOut(),
+                    enter = motion.expandInPlace(),
+                    exit = motion.shrinkInPlace(),
                 ) {
                     if (reason != null) {
                         Text(
-                            stringResource(reason.logResource),
+                            stringResource(reason),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.error,
                         )
@@ -380,9 +362,9 @@ private fun RunItem(
                 }
             }
             if (hasDetail) {
-                val turn by animateFloatAsState(if (expanded) HALF_TURN else 0f, label = "chevron")
+                val turn by animateFloatAsState(if (expanded) HALF_TURN else 0f, motion.move(), label = "chevron")
                 Icon(
-                    Tabler.Outline.ChevronDown,
+                    MaterialSymbols.Outlined.Expand_more,
                     contentDescription = stringResource(if (expanded) R.string.log_collapse else R.string.log_expand),
                     modifier = Modifier.rotate(turn),
                 )
@@ -391,8 +373,8 @@ private fun RunItem(
         // Under the header, so opening a run moves nothing in it: the card only grows.
         AnimatedVisibility(
             visible = expanded && hasDetail,
-            enter = expandVertically(motion.settle()) + fadeIn(),
-            exit = shrinkVertically(motion.settle()) + fadeOut(),
+            enter = motion.expandInPlace(),
+            exit = motion.shrinkInPlace(),
         ) {
             RunSteps(run)
         }
@@ -401,60 +383,126 @@ private fun RunItem(
 
 @Composable
 private fun RunSteps(run: RunLogEntry) {
-    // The steps are the log proper, on a panel of the screen's own colour set into the card. They are sentences, so
-    // they are set in the body face; the durations use figures of one width, so they line up down their column.
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surface,
-    ) {
-        ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
-            Column(
-                modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                val small = LocalTextStyle.current.merge(MaterialTheme.typography.bodySmall)
-                val figures = small.copy(fontFeatureSettings = "tnum")
-                val quiet = MaterialTheme.colorScheme.onSurfaceVariant
-                run.error?.let {
+    // The steps are the log proper. In Material they go on in the run's own segment, under its header, as one more
+    // part of the same thing; One UI sets them on a panel of the screen's own colour inside its card. They are
+    // sentences, so they are set in the body face; the durations use figures of one width, so they line up down
+    // their column.
+    if (LocalAppStyle.current == AppStyle.OneUi) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surface,
+        ) {
+            RunStepLines(run, Modifier.padding(14.dp))
+        }
+    } else {
+        RunStepLines(run, Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 16.dp))
+    }
+}
+
+/** A run's error, its steps with their durations, and what stands behind them, one under the other. */
+@Composable
+private fun RunStepLines(run: RunLogEntry, modifier: Modifier) {
+    ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
+        Column(
+            modifier = modifier,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            val small = LocalTextStyle.current.merge(MaterialTheme.typography.bodySmall)
+            val figures = small.copy(fontFeatureSettings = "tnum")
+            val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+            val resources = LocalResources.current
+            if (run.result == RunResult.Failed && run.error == null) {
+                run.steps.firstOrNull { it.error != null }?.let {
                     Text(
-                        stringResource(it.logResource),
+                        stringResource(R.string.log_failed_operation, it.kind.label().text()),
+                        style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
-                run.detail?.let { Text(it, style = small, color = quiet) }
-                run.steps.forEach { step ->
-                    Column {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalAlignment = Alignment.Top,
-                        ) {
-                            RunResultIcon(failed = step.error != null, modifier = Modifier.size(20.dp))
-                            Text(step.kind.label().text(), modifier = Modifier.weight(1f))
-                            // How long the step took, at the end of its line where the eye can run down them.
-                            step.duration?.let { Text(durationText(it), style = figures, color = quiet) }
+            }
+            run.error?.let {
+                Text(
+                    stringResource(it.logResource),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            run.detail?.let { Text(it, style = small, color = quiet) }
+            RendererChanges(resources.rendererSummary(run))
+            run.steps.forEach { step ->
+                Column {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        RunResultIcon(failed = step.error != null, modifier = Modifier.size(20.dp))
+                        Text(step.kind.label().text(), modifier = Modifier.weight(1f))
+                        // How long the step took, at the end of its line where the eye can run down them.
+                        step.duration?.let { Text(durationText(it), style = figures, color = quiet) }
+                    }
+                    // Under the step's line and as wide as the card, level with its name: beside the
+                    // duration, a sentence was squeezed into a few words a line.
+                    Column(modifier = Modifier.padding(start = 30.dp)) {
+                        step.errorMessage?.let {
+                            Text(
+                                stringResource(it),
+                                color = MaterialTheme.colorScheme.error,
+                            )
                         }
-                        // Under the step's line and as wide as the card, level with its name: beside the
-                        // duration, a sentence was squeezed into a few words a line.
-                        Column(modifier = Modifier.padding(start = 30.dp)) {
-                            step.error?.let {
-                                Text(
-                                    stringResource(it.logResource),
-                                    color = MaterialTheme.colorScheme.error,
-                                )
-                            }
-                            step.detail?.let { Text(it, style = small, color = quiet) }
-                        }
+                        step.detail?.let { Text(it, style = small, color = quiet) }
                     }
                 }
-                // What stands behind the steps, for whoever is looking for a fault: quieter, and after them.
-                val lines = LocalResources.current.runDetailLines(run)
-                if (lines.isNotEmpty()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        lines.forEach { Text(it, style = small, color = quiet) }
-                    }
+            }
+            val lines = resources.runDetailLines(run, includeReadings = false)
+            if (lines.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    lines.forEach { Text(it, style = small, color = quiet) }
+                }
+            }
+            val readings = resources.runReadings(run)
+            if (readings.isNotEmpty()) ReadingDetails(readings)
+        }
+    }
+}
+
+@Composable
+private fun RendererChanges(lines: List<String>) {
+    if (lines.isEmpty()) return
+    if (LocalAppStyle.current == AppStyle.OneUi) {
+        Text(lines.joinToString(" "), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    } else {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        ) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                lines.forEach { Text(it) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReadingDetails(readings: List<String>) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val motion = burkanMotion
+    val turn by animateFloatAsState(if (open) HALF_TURN else 0f, motion.move(), label = "readings")
+    Column {
+        BurkanTextButton(onClick = { open = !open }) {
+            Text(stringResource(R.string.log_details))
+            Icon(MaterialSymbols.Outlined.Expand_more, contentDescription = null, modifier = Modifier.rotate(turn))
+        }
+        AnimatedVisibility(visible = open, enter = motion.expandInPlace(), exit = motion.shrinkInPlace()) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                readings.forEach {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }
@@ -468,14 +516,14 @@ private const val HALF_TURN = 180f
 fun RunResultIcon(failed: Boolean, modifier: Modifier = Modifier) {
     if (failed) {
         Icon(
-            Tabler.Outline.AlertCircle,
+            MaterialSymbols.Outlined.Error,
             contentDescription = stringResource(R.string.result_failed),
             modifier = modifier,
             tint = MaterialTheme.colorScheme.error,
         )
     } else {
         Icon(
-            Tabler.Outline.CircleCheck,
+            MaterialSymbols.Outlined.Check_circle,
             contentDescription = null,
             modifier = modifier,
             tint = MaterialTheme.colorScheme.primary,
@@ -565,6 +613,42 @@ private fun LogExpandedPreview() {
     LogContent(state, ZoneOffset.UTC, onToggle = {}, onShare = {}, onBack = {})
 }
 
+/** Vulkan crashed the launcher after System UI had come up well on it, so the run went back but for System UI. */
+@PreviewWrapper(BurkanPreviewWrapper::class)
+@BurkanPreview
+@Composable
+private fun LogWentBackPreview() {
+    val run = sampleRuns.first().copy(
+        kind = ApplyKind.Light,
+        duration = 24.seconds,
+        steps = listOf(
+            LoggedStep(StepKind.SetRenderer, duration = 1.seconds),
+            LoggedStep(StepKind.RestartLauncher, duration = 3.seconds),
+            LoggedStep(StepKind.RestartSystemUi, duration = 6.seconds),
+            LoggedStep(StepKind.GoBack, AppErrorType.SystemUiLeftOnVulkan, duration = 5.seconds),
+        ),
+        error = AppErrorType.CrashesOnVulkan,
+        after = RendererStatus(Renderer.OpenGL, Renderer.Vulkan, Renderer.OpenGL, Renderer.OpenGL),
+        behind = null,
+    )
+    val state = LogState(listOf(run) + sampleRuns.drop(2), expanded = setOf(run.startedAt))
+    LogContent(state, ZoneOffset.UTC, onToggle = {}, onShare = {}, onBack = {})
+}
+
+@Preview(showBackground = true, widthDp = 320, heightDp = 900)
+@Composable
+private fun LogChangesLargeTextPreview() {
+    BurkanPreviewTheme(fontScale = 1.5f) {
+        val run = sampleRuns.first().copy(
+            result = RunResult.Postponed,
+            steps = listOf(LoggedStep(StepKind.RestartLauncher, duration = 3.seconds)),
+            after = RendererStatus(Renderer.Vulkan, Renderer.OpenGL, Renderer.Vulkan, Renderer.NotDrawn),
+        )
+        val state = LogState(listOf(run), expanded = setOf(run.startedAt))
+        LogContent(state, ZoneOffset.UTC, onToggle = {}, onShare = {}, onBack = {})
+    }
+}
+
 @PreviewWrapper(BurkanPreviewWrapper::class)
 @BurkanPreview
 @Composable
@@ -604,17 +688,9 @@ private fun LogExpandedDarkPreview() {
 @BurkanPreview
 @Composable
 private fun LogExpandedLargeTextPreview() {
-    BurkanPreviewTheme(fontScale = LargeFontScale) {
+    BurkanPreviewTheme(fontScale = LARGE_FONT_SCALE) {
         val state = LogState(sampleRuns, expanded = setOf(sampleRuns[0].startedAt))
         LogContent(state, ZoneOffset.UTC, onToggle = {}, onShare = {}, onBack = {})
-    }
-}
-
-@BurkanPreview
-@Composable
-private fun LogTealPreview() {
-    BurkanPreviewTheme(seedColor = SeedColors.Teal) {
-        LogContent(LogState(sampleRuns), ZoneOffset.UTC, onToggle = {}, onShare = {}, onBack = {})
     }
 }
 

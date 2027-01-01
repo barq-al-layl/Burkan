@@ -96,7 +96,11 @@ class ExternalTriggerTest {
         deviceState.isSetupComplete.value = false
 
         assertFalse(trigger.onBroadcast(ExternalTrigger.ACTION_APPLY))
-        assertFalse(trigger.onShortcut(ExternalTrigger.SHORTCUT_APPLY))
+        var reminders = 0
+        assertFalse(trigger.onShortcut(ExternalTrigger.SHORTCUT_APPLY) { reminders++ })
+        assertFalse(trigger.onShortcut(ExternalTrigger.SHORTCUT_RESTART_ALL) { reminders++ })
+        assertFalse(trigger.onShortcut(null) { reminders++ })
+        assertEquals(2, reminders)
         assertTrue(alerts.notStarted.isEmpty(), "nothing to offer either")
     }
 

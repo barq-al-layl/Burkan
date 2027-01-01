@@ -16,7 +16,6 @@ import io.github.barqallayl.burkan.designsystem.component.PHONE_REDRAW_MILLIS
 import io.github.barqallayl.burkan.designsystem.component.PartLook
 import io.github.barqallayl.burkan.designsystem.component.PhoneDrawing
 import io.github.barqallayl.burkan.designsystem.component.PhoneLooks
-import io.github.barqallayl.burkan.designsystem.component.PhoneRedrawEasing
 import io.github.barqallayl.burkan.designsystem.component.animationsRemoved
 import io.github.barqallayl.burkan.feature.apply.data.ApplyRunState
 import io.github.barqallayl.burkan.feature.status.model.Headline
@@ -85,14 +84,14 @@ fun HomePhone(state: HomeState, modifier: Modifier = Modifier) {
             from = to
             to = target
             sweep.snapTo(0f)
-            sweep.animateTo(1f, tween(PHONE_REDRAW_MILLIS, easing = PhoneRedrawEasing))
+            sweep.animateTo(1f, tween(PHONE_REDRAW_MILLIS, easing = LinearEasing))
         } else {
             from = target
             to = target
             sweep.snapTo(1f)
         }
     }
-    PhoneDrawing(from = from, to = to, sweep = sweep.value, modifier = modifier)
+    PhoneDrawing(from, to, modifier, compact = true) { sweep.value }
 }
 
 /** The phone's height in the status card: large enough for its three parts to be told apart at a glance. */

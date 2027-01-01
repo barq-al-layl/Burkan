@@ -19,8 +19,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Keeps the pairing notification up while a session runs. An entry point only: the work is in [PairingRepository].
@@ -77,6 +79,9 @@ class PairingService(
             val updates = launch { pairing.status.drop(1).collect(notifications::update) }
             pairing.runSession()
             updates.cancel()
+            // System UI closes the reply field a moment after the code was sent from it. Taken away before that, the
+            // notification stays in the shade, up to Android 14 at least, beside the word that the phone is paired.
+            delay(REPLY_CLOSES)
             stopForeground(STOP_FOREGROUND_REMOVE)
             notifications.showOutcome(pairing.status.value)
             stopSelf()
@@ -90,18 +95,29 @@ class PairingService(
 
     companion object {
         const val ACTION_REPLY = "io.github.barqallayl.burkan.action.PAIRING_REPLY"
+
+        /** Measured at under half a second. */
+        private val REPLY_CLOSES = 1.seconds
     }
 }
 
 /** Starts a pairing session. */
 interface PairingLauncher {
     fun start()
+
+    /** Takes away the notification a finished session left behind. */
+    fun clearOutcome()
 }
 
 @Inject
 @ContributesBinding(AppScope::class)
-class ServicePairingLauncher(private val application: Application) : PairingLauncher {
+class ServicePairingLauncher(
+    private val application: Application,
+    private val notifications: PairingNotifications,
+) : PairingLauncher {
     override fun start() {
         application.startForegroundService(Intent(application, PairingService::class.java))
     }
+
+    override fun clearOutcome() = notifications.cancelOutcome()
 }

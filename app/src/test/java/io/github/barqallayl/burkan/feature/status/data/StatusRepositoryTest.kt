@@ -1,9 +1,5 @@
 package io.github.barqallayl.burkan.feature.status.data
 
-import kotlin.test.assertNull
-import io.github.barqallayl.burkan.feature.status.model.BehindApp
-import io.github.barqallayl.burkan.core.storage.FakeSettingsStorage
-import io.github.barqallayl.burkan.feature.settings.data.FakeInstalledApps
 import arrow.core.left
 import arrow.core.right
 import io.github.barqallayl.burkan.core.model.Renderer
@@ -14,13 +10,17 @@ import io.github.barqallayl.burkan.core.shell.SettingKey
 import io.github.barqallayl.burkan.core.shell.ShellCommands
 import io.github.barqallayl.burkan.core.shell.ShellError
 import io.github.barqallayl.burkan.core.shell.fixture
+import io.github.barqallayl.burkan.core.storage.FakeSettingsStorage
 import io.github.barqallayl.burkan.feature.apply.data.FixtureDevice
 import io.github.barqallayl.burkan.feature.connection.data.FakeShellAccess
 import io.github.barqallayl.burkan.feature.connection.data.FakeWirelessDebugging
 import io.github.barqallayl.burkan.feature.connection.model.ConnectionError
+import io.github.barqallayl.burkan.feature.settings.data.FakeInstalledApps
+import io.github.barqallayl.burkan.feature.status.model.BehindApp
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class StatusRepositoryTest {

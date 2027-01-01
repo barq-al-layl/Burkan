@@ -111,10 +111,15 @@ android {
         includeInBundle = false
     }
     lint {
+        // A constant newer than minSdk is compiled into the app and works nowhere older: the call that takes it finds
+        // nothing there. Lint only warns about one, and a warning stops nothing.
+        error += "InlinedApi"
         // MetroAppComponentFactory constructs activities, services and receivers, so they take constructor arguments.
         disable += "Instantiatable"
         // The splits include x86_64, but from a list lint cannot read, so it reports the ABI as missing.
         disable += "ChromeOsAbiSupport"
+        // About an app bundle, which leaves out the languages a phone does not ask for. This is an APK, and in one language.
+        disable += "AppBundleLocaleChanges"
         // Only inside bcpkix and libadb: ADB's TLS to the phone's own adbd has no certificate authority to check
         // against, as adbd's certificate is its own. The app's own code has no trust manager.
         disable += "TrustAllX509TrustManager"
@@ -170,7 +175,9 @@ powerAssert {
     @OptIn(ExperimentalKotlinGradlePluginApi::class)
     functions = listOf(
         "kotlin.assert",
+        "kotlin.test.assertContains",
         "kotlin.test.assertEquals",
+        "kotlin.test.assertIs",
         "kotlin.test.assertNotEquals",
         "kotlin.test.assertTrue",
         "kotlin.test.assertFalse",
@@ -229,7 +236,6 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.aboutlibraries.core)
     implementation(libs.androidx.activity.compose)
-    implementation(libs.androidx.compose.material.icons.core)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
@@ -242,6 +248,8 @@ dependencies {
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.arrow.core)
     implementation(libs.bouncycastle.pkix)
+    implementation(libs.composeIcons.materialSymbols.outlined)
+    implementation(libs.composeIcons.materialSymbols.outlinedFilled)
     implementation(libs.conscrypt.android)
     implementation(libs.kermit)
     implementation(libs.kotlinx.serialization.json)
@@ -256,7 +264,6 @@ dependencies {
     implementation(libs.shizuku.provider)
     implementation(libs.haze)
     implementation(libs.haze.blur)
-    implementation(libs.tabler.icons.outline)
 
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)

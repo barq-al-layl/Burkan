@@ -1,12 +1,11 @@
 package io.github.barqallayl.burkan.feature.status.ui
 
-import io.github.barqallayl.burkan.feature.status.model.BehindApp
-import io.github.barqallayl.burkan.core.shell.PackageName
-import io.github.barqallayl.burkan.feature.settings.data.FakeInstalledApps
 import io.github.barqallayl.burkan.core.model.Renderer
 import io.github.barqallayl.burkan.core.model.RendererStatus
+import io.github.barqallayl.burkan.core.model.ShellBackend
 import io.github.barqallayl.burkan.core.model.UnexpectedError
 import io.github.barqallayl.burkan.core.shell.FakeShellExecutor
+import io.github.barqallayl.burkan.core.shell.PackageName
 import io.github.barqallayl.burkan.core.shell.SettingKey
 import io.github.barqallayl.burkan.core.shell.ShellCommands
 import io.github.barqallayl.burkan.core.shell.ShellError
@@ -17,13 +16,19 @@ import io.github.barqallayl.burkan.core.store.SettingsStore
 import io.github.barqallayl.burkan.feature.apply.FakeAppIcons
 import io.github.barqallayl.burkan.feature.apply.FakeApplyLauncher
 import io.github.barqallayl.burkan.feature.apply.FakeAutoApplyStorage
+import io.github.barqallayl.burkan.feature.apply.FakeBootCount
 import io.github.barqallayl.burkan.feature.apply.FakeCapturedSettingsStorage
 import io.github.barqallayl.burkan.feature.apply.FakeDeviceSettings
 import io.github.barqallayl.burkan.feature.apply.FakeLockEvents
 import io.github.barqallayl.burkan.feature.apply.FakeRecentApps
+import io.github.barqallayl.burkan.feature.apply.FakeRunAlerts
 import io.github.barqallayl.burkan.feature.apply.FakeRunAnnouncer
 import io.github.barqallayl.burkan.feature.apply.FakeSystemUiRestarts
+import io.github.barqallayl.burkan.feature.apply.FakeUnfinishedRuns
+import io.github.barqallayl.burkan.feature.apply.FakeVulkanProbe
+import io.github.barqallayl.burkan.feature.apply.FakeWifiWatch
 import io.github.barqallayl.burkan.feature.apply.data.ApplyController
+import io.github.barqallayl.burkan.feature.apply.data.AutoApply
 import io.github.barqallayl.burkan.feature.apply.data.CapturedSettings
 import io.github.barqallayl.burkan.feature.apply.data.FixtureDevice
 import io.github.barqallayl.burkan.feature.apply.data.FixtureDevice.replyLikeFixtureDevice
@@ -41,7 +46,9 @@ import io.github.barqallayl.burkan.feature.connection.data.FakeWirelessDebugging
 import io.github.barqallayl.burkan.feature.connection.model.ConnectionError
 import io.github.barqallayl.burkan.feature.log.data.FakeRunLogStorage
 import io.github.barqallayl.burkan.feature.log.data.RunLogStore
+import io.github.barqallayl.burkan.feature.settings.data.FakeInstalledApps
 import io.github.barqallayl.burkan.feature.status.data.StatusRepository
+import io.github.barqallayl.burkan.feature.status.model.BehindApp
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -51,6 +58,7 @@ import org.orbitmvi.orbit.test.Item
 import org.orbitmvi.orbit.test.OrbitScopedTestContextInternal
 import org.orbitmvi.orbit.test.testWithInternalState
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -87,6 +95,8 @@ class HomeViewModelTest {
         FixtureDevice.Self,
         announcer,
         FakeShizukuClient(),
+        FakeUnfinishedRuns(),
+        FakeVulkanProbe(),
     )
     private val launcher = FakeApplyLauncher()
     private val installedApps = FakeInstalledApps(mapOf("net.example.reader" to "Reader"))
@@ -94,6 +104,7 @@ class HomeViewModelTest {
     /** How many times the status was read. Each read of it starts by asking for the property. */
     private fun statusReads() = shell.lines.count { it == "getprop debug.hwui.renderer" }
     private val autoApply = FakeAutoApplyStorage()
+    private val wifiWatch = FakeWifiWatch()
 
     private fun TestScope.viewModel() = HomeViewModel(
         StatusRepository(access, installedApps, settings, wirelessDebugging, FixtureDevice.Self),
@@ -101,6 +112,20 @@ class HomeViewModelTest {
         launcher,
         RunLogStore(log, backgroundScope),
         autoApply,
+        AutoApply(
+            settings,
+            FakeDeviceStateStorage(),
+            autoApply,
+            wirelessDebugging,
+            wifiWatch,
+            launcher,
+            FakeRunAlerts(),
+            FakeLockEvents(),
+            FakeBootCount(),
+            FakeUnfinishedRuns(),
+            log,
+            clock,
+        ),
         SettingsStore(settings, FakeDeviceStateStorage(), backgroundScope),
         clock,
         FakeAppIcons(),
@@ -109,6 +134,35 @@ class HomeViewModelTest {
     private val notApplied = StatusState.Loaded(
         RendererStatus(Renderer.OpenGL, Renderer.OpenGL, Renderer.OpenGL, Renderer.OpenGL),
     )
+
+    @Test
+    fun `switching Apply after restart off from Home stores it and stops any wait`() = runTest {
+        autoApply.state.value = AutoApplyState(WaitReason.Wifi)
+        wifiWatch.watching = true
+
+        viewModel().testWithInternalState(this) {
+            containerHost.setApplyOnBoot(false).join()
+            cancelAndIgnoreRemainingItems()
+        }
+
+        assertFalse(settings.applyOnBoot.value)
+        assertEquals(AutoApplyState(), autoApply.state.value)
+        assertFalse(wifiWatch.watching)
+    }
+
+    @Test
+    fun `switching it back on from Home only stores it`() = runTest {
+        settings.applyOnBoot.value = false
+        autoApply.state.value = AutoApplyState(WaitReason.Wifi)
+
+        viewModel().testWithInternalState(this) {
+            containerHost.setApplyOnBoot(true).join()
+            cancelAndIgnoreRemainingItems()
+        }
+
+        assertTrue(settings.applyOnBoot.value)
+        assertEquals(AutoApplyState(WaitReason.Wifi), autoApply.state.value)
+    }
 
     @Test
     fun `opening Home puts back the settings a run left changed when the app died under it`() = runTest {
@@ -159,7 +213,61 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `reading the status says whether Android may forget the pairing`() = runTest {
+    fun `with Shizuku there is no pairing of Burkan's to end`() = runTest {
+        wirelessDebugging.forgetsPairings = true
+        settings.shellBackend.value = ShellBackend.Shizuku
+
+        viewModel().testWithInternalState(this) {
+            val creating = runOnCreate()
+
+            containerHost.refresh()
+
+            assertFalse(awaitState { !it.isRefreshing && it.status != StatusState.Loading }.pairingCanLapse)
+            creating.cancel()
+            cancelAndIgnoreRemainingItems()
+        }
+    }
+
+    @Test
+    fun `turning the limit on pairings off takes its notice away`() = runTest {
+        wirelessDebugging.forgetsPairings = true
+
+        viewModel().testWithInternalState(this) {
+            val creating = runOnCreate()
+            containerHost.refresh()
+            awaitState { it.pairingCanLapse }
+
+            containerHost.keepPairing()
+
+            awaitState { !it.pairingCanLapse }
+            assertFalse(wirelessDebugging.forgetsPairings)
+            creating.cancel()
+            cancelAndIgnoreRemainingItems()
+        }
+    }
+
+    @Test
+    fun `a limit Burkan may not turn off is shown where it is, and its notice stays`() = runTest {
+        wirelessDebugging.forgetsPairings = true
+        wirelessDebugging.permitted = false
+
+        viewModel().testWithInternalState(this) {
+            val creating = runOnCreate()
+            containerHost.refresh()
+            // The open apps are read last: from here on nothing changes the state by itself.
+            awaitState { it.pairingCanLapse && !it.isCheckingBehind }
+
+            containerHost.keepPairing()
+
+            assertEquals(HomeSideEffect.OpenDeveloperOptions, awaitSideEffect())
+            assertTrue(containerHost.container.stateFlow.value.pairingCanLapse)
+            creating.cancel()
+            cancelAndIgnoreRemainingItems()
+        }
+    }
+
+    @Test
+    fun `reading the status says whether Android will end the pairing`() = runTest {
         wirelessDebugging.forgetsPairings = true
 
         viewModel().testWithInternalState(this) {
@@ -361,6 +469,37 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `resuming soon after a read still looks at the limit on pairings, which takes no connection`() = runTest {
+        viewModel().testWithInternalState(this) {
+            val creating = runOnCreate()
+            containerHost.onResume().join()
+
+            wirelessDebugging.forgetsPairings = true
+            containerHost.onResume().join()
+
+            assertEquals(1, statusReads())
+            assertTrue(containerHost.container.stateFlow.value.pairingCanLapse)
+            creating.cancel()
+            cancelAndIgnoreRemainingItems()
+        }
+    }
+
+    @Test
+    fun `the first run's result comes with the limit on pairings, when setup's step was skipped`() = runTest {
+        wirelessDebugging.forgetsPairings = true
+        viewModel().testWithInternalState(this) {
+            val creating = runOnCreate()
+            this@runTest.runCurrent()
+
+            controller.run(ApplyKind.Light, RunTrigger.Manual)
+
+            assertTrue(awaitState { it.lastRun != null && it.status is StatusState.Loaded }.pairingCanLapse)
+            creating.cancel()
+            cancelAndIgnoreRemainingItems()
+        }
+    }
+
+    @Test
     fun `resuming soon after a read shows it as it is, and later reads again`() = runTest {
         viewModel().testWithInternalState(this) {
             val creating = runOnCreate()
@@ -478,11 +617,30 @@ class HomeViewModelTest {
             awaitState { it.isShowingBehind }
             assertTrue(launcher.started.isEmpty())
 
-            // All of them ticked: the run restarts whatever is behind when it reads the phone.
-            containerHost.confirmRestartBehind(setOf(PackageName.known("net.example.reader")))
+            val reviewed = setOf(PackageName.known("net.example.reader"))
+            containerHost.confirmRestartBehind(reviewed)
             awaitState { !it.isShowingBehind }
             assertEquals(listOf(ApplyKind.OpenApps), launcher.started)
-            assertEquals(listOf<Set<PackageName>?>(null), launcher.only)
+            assertEquals(listOf<Set<PackageName>?>(reviewed), launcher.only)
+            creating.cancel()
+            cancelAndIgnoreRemainingItems()
+        }
+    }
+
+    @Test
+    fun `notification review reads the current list and never starts a run`() = runTest {
+        shell.reply(ShellCommands.gfxInfoAll(), stdout = fixture("gfxinfo-all.txt"))
+        viewModel().testWithInternalState(this) {
+            val creating = runOnCreate()
+            containerHost.refresh().join()
+            awaitState { it.status is StatusState.Loaded && !it.isCheckingBehind }
+
+            containerHost.reviewApps()
+            // The old answer gives way at once: the new one takes a few seconds on a phone.
+            awaitState { it.status == StatusState.Loading }
+            val reviewing = awaitState { it.isShowingBehind }
+            assertFalse(reviewing.behind.isNullOrEmpty())
+            assertTrue(launcher.started.isEmpty())
             creating.cancel()
             cancelAndIgnoreRemainingItems()
         }
@@ -530,6 +688,52 @@ class HomeViewModelTest {
             containerHost.keep(reader).join()
 
             assertEquals(emptyList<BehindApp>(), awaitState { it.behind?.isEmpty() == true }.behind)
+            assertTrue(reader in settings.userExclusions.first())
+            creating.cancel()
+            cancelAndIgnoreRemainingItems()
+        }
+    }
+
+    @Test
+    fun `keeping an app can be undone, which puts it back in the list and among the apps restarted`() = runTest {
+        shell.reply(ShellCommands.gfxInfoAll(), stdout = fixture("gfxinfo-all.txt"))
+        val reader = PackageName.known("net.example.reader")
+
+        viewModel().testWithInternalState(this) {
+            val creating = runOnCreate()
+            containerHost.refresh()
+            val before = awaitState { it.behind != null }.behind
+
+            containerHost.keep(reader).join()
+            assertEquals(reader, awaitState { it.justKept != null }.justKept?.packageName)
+
+            containerHost.undoKeep().join()
+            val undone = awaitState { it.justKept == null }
+            assertEquals(before, undone.behind)
+            assertTrue(reader !in settings.userExclusions.first())
+            creating.cancel()
+            cancelAndIgnoreRemainingItems()
+        }
+    }
+
+    @Test
+    fun `an offer to undo that goes unanswered settles the keep, and only that one`() = runTest {
+        shell.reply(ShellCommands.gfxInfoAll(), stdout = fixture("gfxinfo-all.txt"))
+        val reader = PackageName.known("net.example.reader")
+
+        viewModel().testWithInternalState(this) {
+            val creating = runOnCreate()
+            containerHost.refresh()
+            awaitState { it.behind != null }
+            containerHost.keep(reader).join()
+            val kept = awaitState { it.justKept != null }.justKept!!
+
+            // An earlier offer's end leaves this one standing.
+            containerHost.settleKeep(kept.copy(label = "Another")).join()
+            containerHost.settleKeep(kept).join()
+
+            assertEquals(null, awaitState { it.justKept == null }.justKept)
+            containerHost.undoKeep().join()
             assertTrue(reader in settings.userExclusions.first())
             creating.cancel()
             cancelAndIgnoreRemainingItems()

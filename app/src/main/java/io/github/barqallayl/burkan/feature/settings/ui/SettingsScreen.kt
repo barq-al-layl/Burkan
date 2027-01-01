@@ -1,15 +1,6 @@
 package io.github.barqallayl.burkan.feature.settings.ui
 
-import androidx.compose.runtime.remember
 import androidx.compose.foundation.background
-import io.github.barqallayl.burkan.designsystem.isDark
-import com.materialkolor.ktx.rememberDynamicScheme
-import com.materialkolor.dynamiccolor.ColorSpec
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,50 +10,57 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.Icon
-import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
-import com.composables.icons.tabler.Tabler
-import com.composables.icons.tabler.outline.Apps
-import com.composables.icons.tabler.outline.BrandGithub
-import com.composables.icons.tabler.outline.Brush
-import com.composables.icons.tabler.outline.Bug
-import com.composables.icons.tabler.outline.Check
-import com.composables.icons.tabler.outline.ColorSwatch
-import com.composables.icons.tabler.outline.InfoCircle
-import com.composables.icons.tabler.outline.License
-import com.composables.icons.tabler.outline.Palette
-import com.composables.icons.tabler.outline.Power
-import com.composables.icons.tabler.outline.Refresh
-import com.composables.icons.tabler.outline.Scale
-import com.composables.icons.tabler.outline.SunMoon
-import com.composables.icons.tabler.outline.Terminal
-import com.composables.icons.tabler.outline.PlugConnected
-import com.composables.icons.tabler.outline.WifiOff
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Apps
+import com.composables.icons.materialsymbols.outlined.Balance
+import com.composables.icons.materialsymbols.outlined.Brightness_6
+import com.composables.icons.materialsymbols.outlined.Brush
+import com.composables.icons.materialsymbols.outlined.Bug_report
+import com.composables.icons.materialsymbols.outlined.Check
+import com.composables.icons.materialsymbols.outlined.Code
+import com.composables.icons.materialsymbols.outlined.Contrast
+import com.composables.icons.materialsymbols.outlined.Format_paint
+import com.composables.icons.materialsymbols.outlined.Info
+import com.composables.icons.materialsymbols.outlined.License
+import com.composables.icons.materialsymbols.outlined.Notifications
+import com.composables.icons.materialsymbols.outlined.Palette
+import com.composables.icons.materialsymbols.outlined.Plug_connect
+import com.composables.icons.materialsymbols.outlined.Power_settings_new
+import com.composables.icons.materialsymbols.outlined.Refresh
+import com.composables.icons.materialsymbols.outlined.Terminal
+import com.composables.icons.materialsymbols.outlined.Wifi_off
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import io.github.barqallayl.burkan.Appearance
 import io.github.barqallayl.burkan.R
@@ -71,37 +69,55 @@ import io.github.barqallayl.burkan.core.navigation.ExclusionsRoute
 import io.github.barqallayl.burkan.core.navigation.LicencesRoute
 import io.github.barqallayl.burkan.core.navigation.LocalNavigator
 import io.github.barqallayl.burkan.core.storage.SettingsStorage
+import io.github.barqallayl.burkan.core.ui.notificationSettingsIntent
+import io.github.barqallayl.burkan.core.ui.openSettings
 import io.github.barqallayl.burkan.designsystem.AppStyle
+import io.github.barqallayl.burkan.designsystem.BurkanBlue
+import io.github.barqallayl.burkan.designsystem.BurkanIcons
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 import io.github.barqallayl.burkan.designsystem.PaletteStyles
 import io.github.barqallayl.burkan.designsystem.SeedColors
 import io.github.barqallayl.burkan.designsystem.ThemeMode
-import io.github.barqallayl.burkan.designsystem.component.listInset
-import io.github.barqallayl.burkan.designsystem.component.accentTextColor
-import io.github.barqallayl.burkan.designsystem.component.rememberBurkanAppBar
-import io.github.barqallayl.burkan.designsystem.component.listTop
-import io.github.barqallayl.burkan.designsystem.component.topBarScroll
-import io.github.barqallayl.burkan.designsystem.component.oneUiScrollFade
+import io.github.barqallayl.burkan.designsystem.component.BarSize
 import io.github.barqallayl.burkan.designsystem.component.BurkanBottomSheet
-import io.github.barqallayl.burkan.designsystem.component.BurkanConfirm
-import io.github.barqallayl.burkan.designsystem.resolved
 import io.github.barqallayl.burkan.designsystem.component.BurkanChoiceList
+import io.github.barqallayl.burkan.designsystem.component.BurkanConfirm
+import io.github.barqallayl.burkan.designsystem.component.BurkanFilterRow
+import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
 import io.github.barqallayl.burkan.designsystem.component.BurkanPill
 import io.github.barqallayl.burkan.designsystem.component.BurkanSectionTitle
-import io.github.barqallayl.burkan.designsystem.component.BurkanSheetPreview
-import io.github.barqallayl.burkan.designsystem.component.glassSource
-import io.github.barqallayl.burkan.designsystem.component.readableWidth
-import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
-import io.github.barqallayl.burkan.designsystem.component.OneUiSwitch
+import io.github.barqallayl.burkan.designsystem.component.BurkanSegment
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegmentItem
+import io.github.barqallayl.burkan.designsystem.component.BurkanSheetPreview
+import io.github.barqallayl.burkan.designsystem.component.BurkanSwatchGrid
+import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
+import io.github.barqallayl.burkan.designsystem.component.FilterFit
 import io.github.barqallayl.burkan.designsystem.component.GroupGap
+import io.github.barqallayl.burkan.designsystem.component.NavigationButtonsGlass
+import io.github.barqallayl.burkan.designsystem.component.OneUiSwitch
 import io.github.barqallayl.burkan.designsystem.component.ScreenMargin
 import io.github.barqallayl.burkan.designsystem.component.SegmentedColumn
+import io.github.barqallayl.burkan.designsystem.component.SwatchDisc
+import io.github.barqallayl.burkan.designsystem.component.accentTextColor
+import io.github.barqallayl.burkan.designsystem.component.clickLabel
+import io.github.barqallayl.burkan.designsystem.component.glassSource
+import io.github.barqallayl.burkan.designsystem.component.listInset
+import io.github.barqallayl.burkan.designsystem.component.listTop
+import io.github.barqallayl.burkan.designsystem.component.oneUiScrollFade
+import io.github.barqallayl.burkan.designsystem.component.readableWidth
+import io.github.barqallayl.burkan.designsystem.component.rememberBurkanAppBar
+import io.github.barqallayl.burkan.designsystem.component.rememberSwatchColors
+import io.github.barqallayl.burkan.designsystem.component.segmentContainerColor
+import io.github.barqallayl.burkan.designsystem.component.topBarScroll
+import io.github.barqallayl.burkan.designsystem.component.waitedLongEnough
+import io.github.barqallayl.burkan.designsystem.component.wallpaperSwatchColors
+import io.github.barqallayl.burkan.designsystem.emphasis
+import io.github.barqallayl.burkan.designsystem.heldUntilRevealed
+import io.github.barqallayl.burkan.designsystem.isDark
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewTheme
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewWrapper
-import io.github.barqallayl.burkan.designsystem.preview.LargeFontScale
-import androidx.compose.ui.platform.LocalDensity
+import io.github.barqallayl.burkan.designsystem.preview.LARGE_FONT_SCALE
 import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
 
@@ -111,11 +127,13 @@ fun SettingsScreen() {
     val state by viewModel.collectAsState()
     val navigator = LocalNavigator.current
     val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
     viewModel.collectSideEffect { effect ->
         when (effect) {
             SettingsSideEffect.Back -> navigator.pop()
             SettingsSideEffect.OpenExclusions -> navigator.push(ExclusionsRoute)
             SettingsSideEffect.OpenLicences -> navigator.push(LicencesRoute)
+            SettingsSideEffect.OpenNotificationSettings -> context.openSettings(notificationSettingsIntent(context))
             is SettingsSideEffect.OpenUrl -> uriHandler.openIfPossible(effect.url)
         }
     }
@@ -127,10 +145,12 @@ fun SettingsScreen() {
             onTurnOffWirelessDebugging = viewModel::setTurnOffWirelessDebugging,
             onAllowExternalTriggers = viewModel::setAllowExternalTriggers,
             onOpenExclusions = viewModel::openExclusions,
+            onOpenNotifications = viewModel::openNotificationSettings,
             onShow = viewModel::show,
             onDismissDialog = viewModel::dismissDialog,
             onAppStyle = viewModel::setAppStyle,
             onThemeMode = viewModel::setThemeMode,
+            onPureBlack = viewModel::setPureBlack,
             onSeedColor = viewModel::setSeedColor,
             onPaletteStyle = viewModel::setPaletteStyle,
             onConfirmRedoSetup = viewModel::confirmRedoSetup,
@@ -149,14 +169,16 @@ private class SettingsActions(
     val onTurnOffWirelessDebugging: (Boolean) -> Unit = {},
     val onAllowExternalTriggers: (Boolean) -> Unit = {},
     val onOpenExclusions: () -> Unit = {},
+    val onOpenNotifications: () -> Unit = {},
     val onShow: (SettingsDialog) -> Unit = {},
     val onDismissDialog: () -> Unit = {},
     val onAppStyle: (AppStyle) -> Unit = {},
     val onThemeMode: (ThemeMode) -> Unit = {},
+    val onPureBlack: (Boolean) -> Unit = {},
     val onSeedColor: (SeedColors) -> Unit = {},
     val onPaletteStyle: (PaletteStyles) -> Unit = {},
     val onConfirmRedoSetup: () -> Unit = {},
-    val onConfirmSwitchShellBackend: () -> Unit = {},
+    val onConfirmSwitchShellBackend: (ShellBackend) -> Unit = {},
     val onOpenSource: () -> Unit = {},
     val onReportProblem: () -> Unit = {},
     val onOpenLicence: () -> Unit = {},
@@ -166,20 +188,23 @@ private class SettingsActions(
 @Composable
 private fun SettingsContent(state: SettingsState, actions: SettingsActions) {
     // The title starts large and shrinks into the bar as the list is scrolled up.
-    val appBar = rememberBurkanAppBar(large = true)
+    val appBar = rememberBurkanAppBar(BarSize.Large)
     val scrollState = rememberScrollState()
     Scaffold(
         modifier = Modifier.topBarScroll(appBar),
         topBar = {
             BurkanTopBar(
-                title = { Text(stringResource(R.string.settings_title)) },
+                title = stringResource(R.string.settings_title),
                 onBack = actions.onBack,
                 appBar = appBar,
                 contentScroll = { scrollState.value },
             )
         },
+        bottomBar = { NavigationButtonsGlass(appBar) },
     ) { innerPadding ->
         val values = state.values
+        // The settings are read from the phone in a frame or two: an indicator shows only if it takes longer.
+        val slow = waitedLongEnough(values == null)
         if (values == null) {
             Box(
                 Modifier
@@ -187,7 +212,7 @@ private fun SettingsContent(state: SettingsState, actions: SettingsActions) {
                     .padding(innerPadding),
                 contentAlignment = Alignment.Center,
             ) {
-                BurkanLoadingIndicator()
+                if (slow) BurkanLoadingIndicator()
             }
             return@Scaffold
         }
@@ -195,14 +220,12 @@ private fun SettingsContent(state: SettingsState, actions: SettingsActions) {
             modifier = Modifier
                 .fillMaxSize()
                 .glassSource(appBar)
-                .padding(
-                    top = innerPadding.listTop(),
-                    bottom = innerPadding.calculateBottomPadding(),
-                )
+                .padding(top = innerPadding.listTop())
                 .oneUiScrollFade(scrollState)
                 .verticalScroll(scrollState)
                 .padding(top = innerPadding.listInset())
-
+                // Inside the scroll, so the content runs on under the navigation bar and ends above it.
+                .padding(bottom = innerPadding.calculateBottomPadding())
                 .padding(horizontal = ScreenMargin)
                 .padding(bottom = GroupGap)
                 .readableWidth(),
@@ -239,17 +262,28 @@ private fun ApplyingItems(values: SettingsValues, actions: SettingsActions) {
     SwitchItem(
         index = 0,
         count = APPLYING_ITEMS,
-        icon = Tabler.Outline.Power,
+        icon = MaterialSymbols.Outlined.Power_settings_new,
         title = R.string.settings_apply_on_boot,
         text = if (shizuku) R.string.settings_apply_on_boot_shizuku_text else R.string.settings_apply_on_boot_text,
         checked = values.applyOnBoot,
         onCheckedChange = actions.onApplyOnBoot,
     )
     ExclusionsItem(index = 1, count = APPLYING_ITEMS, values = values, actions = actions)
+    // Each kind of notification is on Android's page, which says what each is for: the row needs no line of its own.
+    BurkanSegmentItem(
+        index = 2,
+        count = APPLYING_ITEMS,
+        headline = stringResource(R.string.settings_notifications),
+        modifier = Modifier.clickLabel(stringResource(R.string.settings_open_in_phone_settings)),
+        onClick = actions.onOpenNotifications,
+        leading = { Icon(MaterialSymbols.Outlined.Notifications, contentDescription = null) },
+        trailing = { OutwardArrow() },
+    )
 }
 
 @Composable
 private fun ConnectionItems(values: SettingsValues, actions: SettingsActions) {
+    val oneUi = LocalAppStyle.current == AppStyle.OneUi
     val shizuku = values.shellBackend == ShellBackend.Shizuku
     // Switching wireless debugging off again is its own business: with Shizuku, Burkan switches nothing on. Redo
     // setup closes the group: it sets up the connection again.
@@ -258,18 +292,21 @@ private fun ConnectionItems(values: SettingsValues, actions: SettingsActions) {
     ChoiceItem(
         index = 0,
         count = count,
-        icon = Tabler.Outline.Terminal,
+        icon = MaterialSymbols.Outlined.Terminal,
         title = R.string.settings_connection,
         value = stringResource(
             if (shizuku) R.string.settings_connection_shizuku else R.string.settings_connection_wireless_debugging,
         ),
+        // "Wireless debugging" leaves the name too little room beside it, and the group's other rows have a second
+        // line as well.
+        valueUnderName = true,
         onClick = { actions.onShow(SettingsDialog.SwitchShellBackend) },
     )
     if (!shizuku) {
         SwitchItem(
             index = 1,
             count = count,
-            icon = Tabler.Outline.WifiOff,
+            icon = MaterialSymbols.Outlined.Wifi_off,
             title = R.string.settings_turn_off_wireless_debugging,
             text = R.string.settings_turn_off_wireless_debugging_text,
             checked = values.turnOffWirelessDebugging,
@@ -279,7 +316,7 @@ private fun ConnectionItems(values: SettingsValues, actions: SettingsActions) {
     SwitchItem(
         index = count - 2,
         count = count,
-        icon = Tabler.Outline.PlugConnected,
+        icon = MaterialSymbols.Outlined.Plug_connect,
         title = R.string.settings_external_triggers,
         text = R.string.settings_external_triggers_text,
         checked = values.allowExternalTriggers,
@@ -293,8 +330,12 @@ private fun ConnectionItems(values: SettingsValues, actions: SettingsActions) {
         supporting = stringResource(
             if (shizuku) R.string.settings_redo_setup_shizuku_text else R.string.settings_redo_setup_text,
         ),
+        // In Material a row that forgets something says so in the error colour, its name and icon; its line under
+        // them stays quiet, where the error colour would be too faint to read.
+        contentColor = if (oneUi) contentColorFor(segmentContainerColor) else MaterialTheme.colorScheme.error,
+        supportingColor = if (oneUi) null else MaterialTheme.colorScheme.onSurfaceVariant,
         onClick = { actions.onShow(SettingsDialog.RedoSetup) },
-        leading = { Icon(Tabler.Outline.Refresh, contentDescription = null) },
+        leading = { Icon(MaterialSymbols.Outlined.Refresh, contentDescription = null) },
     )
 }
 
@@ -317,65 +358,111 @@ private fun ExclusionsItem(index: Int, count: Int, values: SettingsValues, actio
         },
         supportingColor = valueColor,
         onClick = actions.onOpenExclusions,
-        leading = { Icon(Tabler.Outline.Apps, contentDescription = null) },
+        leading = { Icon(MaterialSymbols.Outlined.Apps, contentDescription = null) },
         // The count is in the line under the name; a second copy of it at the end would say nothing new.
         trailing = { Chevron() },
     )
 }
 
-/** One row of the Appearance group: a preference, what it is set to, and the sheet that changes it. */
-private class AppearanceRow(
-    val icon: ImageVector,
-    val title: Int,
-    val value: String,
-    val dialog: SettingsDialog,
-    val swatch: Color? = null,
-)
-
+/**
+ * How the app looks. Style opens a sheet: each of its options needs a line. In Material, the dark theme's three
+ * options are chosen where they are shown, under its name, as Material shows a short choice; Pure black follows the
+ * dark theme, as it changes only that. Color and Palette style open sheets of swatches, a choice made by sight; with
+ * the wallpaper's colours the phone's own style is used, and Palette style says so and cannot be opened. One UI opens
+ * a sheet for the dark theme too, as Samsung's own settings do, and keeps its one blue.
+ */
 @Composable
 private fun AppearanceItems(appearance: Appearance, actions: SettingsActions) {
-    val rows = buildList {
-        add(
-            AppearanceRow(
-                Tabler.Outline.Brush,
-                R.string.settings_style,
-                stringResource(appearance.appStyle.label),
-                SettingsDialog.Style,
-            ),
-        )
-        add(
-            AppearanceRow(
-                Tabler.Outline.SunMoon,
-                R.string.settings_theme,
-                stringResource(appearance.themeMode.label),
-                SettingsDialog.ThemeMode,
-            ),
-        )
-        add(
-            AppearanceRow(
-                icon = Tabler.Outline.Palette,
-                title = R.string.settings_seed_color,
-                value = stringResource(appearance.seedColor.label),
-                dialog = SettingsDialog.SeedColor,
-                swatch = appearance.seedColor.resolved(),
-            ),
-        )
-        // Palette styles and typefaces are Material's: One UI has one palette and the phone's own font.
-        if (appearance.appStyle == AppStyle.Material) {
-            add(
-                AppearanceRow(
-                    Tabler.Outline.ColorSwatch,
-                    R.string.settings_palette_style,
-                    stringResource(appearance.paletteStyle.label),
-                    SettingsDialog.PaletteStyle,
-                ),
+    val oneUi = LocalAppStyle.current == AppStyle.OneUi
+    val count = if (oneUi) ONE_UI_APPEARANCE_ITEMS else APPEARANCE_ITEMS
+    ChoiceItem(
+        0,
+        count,
+        MaterialSymbols.Outlined.Brush,
+        R.string.settings_style,
+        stringResource(appearance.appStyle.label),
+    ) {
+        actions.onShow(SettingsDialog.Style)
+    }
+    if (oneUi) {
+        ChoiceItem(
+            1,
+            count,
+            MaterialSymbols.Outlined.Brightness_6,
+            R.string.settings_theme,
+            stringResource(appearance.themeMode.label),
+        ) { actions.onShow(SettingsDialog.ThemeMode) }
+        return
+    }
+    InlineChoiceItem(1, count, MaterialSymbols.Outlined.Brightness_6, R.string.settings_theme) {
+        // The new look spreads from the tap: that circle is the tap's answer, so the buttons draw no ripple of their
+        // own.
+        CompositionLocalProvider(LocalRippleConfiguration provides null) {
+            BurkanFilterRow(
+                options = ThemeMode.entries,
+                selected = heldUntilRevealed(appearance.themeMode),
+                onSelect = actions.onThemeMode,
+                label = { stringResource(it.label) },
+                icon = { it.icon },
+                modifier = Modifier.padding(horizontal = InlineChoicePadding),
+                onContainer = true,
+                fit = FilterFit.Shrink,
             )
         }
     }
-    rows.forEachIndexed { index, row ->
-        ChoiceItem(index, rows.size, row.icon, row.title, row.value, row.swatch) { actions.onShow(row.dialog) }
+    // In a light theme it is there but cannot be used, and says why. Held as the buttons are: the line that says so
+    // moves the rows under it, which the old look must not show before the new one spreads.
+    val dark = heldUntilRevealed(appearance.themeMode.isDark())
+    SwitchItem(
+        index = 2,
+        count = count,
+        icon = MaterialSymbols.Outlined.Contrast,
+        title = R.string.settings_pure_black,
+        text = if (dark) null else R.string.settings_pure_black_unavailable,
+        checked = appearance.pureBlack,
+        onCheckedChange = actions.onPureBlack,
+        changesLook = true,
+        enabled = dark,
+    )
+    ChoiceItem(
+        3,
+        count,
+        MaterialSymbols.Outlined.Palette,
+        R.string.settings_seed_color,
+        stringResource(appearance.seedColor.label),
+    ) { actions.onShow(SettingsDialog.Color) }
+    val byPhone = appearance.seedColor == SeedColors.Wallpaper
+    ChoiceItem(
+        4,
+        count,
+        MaterialSymbols.Outlined.Format_paint,
+        R.string.settings_palette_style,
+        stringResource(if (byPhone) R.string.settings_palette_style_by_phone else appearance.paletteStyle.label),
+        enabled = !byPhone,
+    ) { actions.onShow(SettingsDialog.PaletteStyle) }
+}
+
+/**
+ * A preference whose options are shown under its name, to be chosen where they are, in [content]: its [icon] and
+ * [title] as a row's, and the options under them across the segment's width.
+ */
+@Composable
+private fun InlineChoiceItem(index: Int, count: Int, icon: ImageVector, title: Int, content: @Composable () -> Unit) {
+    BurkanSegment(index, count) {
+        Row(
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(icon, contentDescription = null)
+            Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+        }
+        Box(Modifier.padding(top = 12.dp, bottom = 12.dp)) { content() }
     }
 }
+
+/** How far an inline choice's options keep from its segment's edges. */
+private val InlineChoicePadding = 16.dp
 
 /**
  * What can be done first, then what can be read, and the version last, where it is looked for when a problem is
@@ -383,43 +470,48 @@ private fun AppearanceItems(appearance: Appearance, actions: SettingsActions) {
  */
 @Composable
 private fun AboutItems(version: String, actions: SettingsActions) {
+    // TalkBack says so before the row is tapped: these three leave the app for the browser.
+    val opensInBrowser = Modifier.clickLabel(stringResource(R.string.settings_open_in_browser))
     BurkanSegmentItem(
         index = 0,
         count = ABOUT_ITEMS,
         headline = stringResource(R.string.settings_report_problem),
+        modifier = opensInBrowser,
         onClick = actions.onReportProblem,
-        leading = { Icon(Tabler.Outline.Bug, contentDescription = null) },
-        trailing = { Chevron() },
+        leading = { Icon(MaterialSymbols.Outlined.Bug_report, contentDescription = null) },
+        trailing = { OutwardArrow() },
     )
     BurkanSegmentItem(
         index = 1,
         count = ABOUT_ITEMS,
         headline = stringResource(R.string.settings_source),
+        modifier = opensInBrowser,
         onClick = actions.onOpenSource,
-        leading = { Icon(Tabler.Outline.BrandGithub, contentDescription = null) },
-        trailing = { Chevron() },
+        leading = { Icon(MaterialSymbols.Outlined.Code, contentDescription = null) },
+        trailing = { OutwardArrow() },
     )
     BurkanSegmentItem(
         index = 2,
         count = ABOUT_ITEMS,
         headline = stringResource(R.string.settings_licence),
+        modifier = opensInBrowser,
         onClick = actions.onOpenLicence,
-        leading = { Icon(Tabler.Outline.Scale, contentDescription = null) },
-        trailing = { Chevron() },
+        leading = { Icon(MaterialSymbols.Outlined.Balance, contentDescription = null) },
+        trailing = { OutwardArrow() },
     )
     BurkanSegmentItem(
         index = 3,
         count = ABOUT_ITEMS,
         headline = stringResource(R.string.settings_licences),
         onClick = actions.onOpenLicences,
-        leading = { Icon(Tabler.Outline.License, contentDescription = null) },
+        leading = { Icon(MaterialSymbols.Outlined.License, contentDescription = null) },
         trailing = { Chevron() },
     )
     BurkanSegmentItem(
         index = 4,
         count = ABOUT_ITEMS,
         headline = stringResource(R.string.settings_version),
-        leading = { Icon(Tabler.Outline.InfoCircle, contentDescription = null) },
+        leading = { Icon(MaterialSymbols.Outlined.Info, contentDescription = null) },
         // A value that only informs is a row's trailing text in Material. One UI keeps its pill.
         trailing = {
             if (LocalAppStyle.current == AppStyle.OneUi) BurkanPill(version) else TrailingValue(version)
@@ -436,6 +528,8 @@ private fun SettingsDialogs(
     val appearance = values.appearance
     when (dialog) {
         SettingsDialog.RedoSetup -> BurkanConfirm(
+            icon = MaterialSymbols.Outlined.Refresh,
+            destructive = true,
             title = stringResource(R.string.settings_redo_setup_confirm_title),
             text = stringResource(
                 if (values.shellBackend == ShellBackend.Shizuku) {
@@ -451,28 +545,43 @@ private fun SettingsDialogs(
         )
 
         SettingsDialog.SwitchShellBackend -> {
-            val toShizuku = values.shellBackend == ShellBackend.WirelessDebugging
+            val target = values.shellBackend.other
+            val toShizuku = target == ShellBackend.Shizuku
             BurkanConfirm(
+                icon = MaterialSymbols.Outlined.Terminal,
                 title = stringResource(
-                    if (toShizuku) R.string.settings_use_shizuku_confirm_title else R.string.settings_use_wireless_debugging_confirm_title,
+                    if (toShizuku) {
+                        R.string.settings_use_shizuku_confirm_title
+                    } else {
+                        R.string.settings_use_wireless_debugging_confirm_title
+                    },
                 ),
                 text = stringResource(
-                    if (toShizuku) R.string.settings_use_shizuku_confirm_text else R.string.settings_use_wireless_debugging_confirm_text,
+                    if (toShizuku) {
+                        R.string.settings_use_shizuku_confirm_text
+                    } else {
+                        R.string.settings_use_wireless_debugging_confirm_text
+                    },
                 ),
                 confirm = stringResource(
-                    if (toShizuku) R.string.settings_use_shizuku_confirm_action else R.string.settings_use_wireless_debugging_confirm_action,
+                    if (toShizuku) {
+                        R.string.settings_use_shizuku_confirm_action
+                    } else {
+                        R.string.settings_use_wireless_debugging_confirm_action
+                    },
                 ),
                 dismiss = stringResource(R.string.dialog_cancel),
-                onConfirm = actions.onConfirmSwitchShellBackend,
+                onConfirm = { actions.onConfirmSwitchShellBackend(target) },
                 onDismiss = actions.onDismissDialog,
             )
         }
 
-        else -> BurkanBottomSheet(onDismiss = actions.onDismissDialog) {
+        else -> BurkanBottomSheet(onDismiss = actions.onDismissDialog) { hide ->
             AppearanceChoices(
                 dialog,
                 appearance,
                 actions,
+                hide,
             )
         }
     }
@@ -484,6 +593,7 @@ private fun AppearanceChoices(
     dialog: SettingsDialog,
     appearance: Appearance,
     actions: SettingsActions,
+    hide: (then: () -> Unit) -> Unit = { it() },
 ) {
     when (dialog) {
         SettingsDialog.Style -> BurkanChoiceList(
@@ -492,10 +602,18 @@ private fun AppearanceChoices(
             options = AppStyle.entries,
             selected = appearance.appStyle,
             label = { stringResource(it.label) },
-            onSelect = actions.onAppStyle,
+            // A style changes the sheet as much as the screen, so there is nothing to compare in it: the sheet
+            // goes, and then the new style spreads from the tap across the screen.
+            onSelect = { style ->
+                hide {
+                    actions.onDismissDialog()
+                    actions.onAppStyle(style)
+                }
+            },
             changesLook = true,
         )
 
+        // Only One UI opens this: Material chooses the theme in place.
         SettingsDialog.ThemeMode -> BurkanChoiceList(
             title = stringResource(R.string.settings_theme),
             options = ThemeMode.entries,
@@ -506,81 +624,63 @@ private fun AppearanceChoices(
             changesLook = true,
         )
 
-        SettingsDialog.SeedColor -> BurkanChoiceList(
-            title = stringResource(R.string.settings_seed_color),
-            options = SeedColors.entries,
-            selected = appearance.seedColor,
-            label = { stringResource(it.label) },
-            onSelect = actions.onSeedColor,
-            changesLook = true,
-            leading = {
-                // Material shows what each colour makes under the palette style chosen, as that sheet does. One UI
-                // has no palette styles: the colour alone.
-                if (LocalAppStyle.current == AppStyle.OneUi) {
-                    Box(
-                        Modifier
-                            .size(24.dp)
-                            .background(it.resolved(), CircleShape),
-                    )
-                } else {
-                    PaletteSwatch(appearance.paletteStyle, it.resolved(), appearance.themeMode.isDark())
-                }
-            },
-        )
+        // Only Material opens these two: One UI keeps its one blue.
+        SettingsDialog.Color -> ColorChoices(appearance, actions.onSeedColor)
 
-        SettingsDialog.PaletteStyle -> BurkanChoiceList(
-            title = stringResource(R.string.settings_palette_style),
-            options = PaletteStyles.entries,
-            selected = appearance.paletteStyle,
-            label = { stringResource(it.label) },
-            onSelect = actions.onPaletteStyle,
-            changesLook = true,
-            leading = { PaletteSwatch(it, appearance.seedColor.resolved(), appearance.themeMode.isDark()) },
-        )
+        SettingsDialog.PaletteStyle -> {
+            val isDark = appearance.themeMode.isDark()
+            val seed = appearance.seedColor.color ?: BurkanBlue
+            BurkanChoiceList(
+                title = stringResource(R.string.settings_palette_style),
+                text = stringResource(R.string.settings_palette_style_text),
+                options = PaletteStyles.entries,
+                selected = appearance.paletteStyle,
+                label = { stringResource(it.label) },
+                onSelect = actions.onPaletteStyle,
+                // The names say little: each shows what it makes of the colour.
+                leading = { SwatchDisc(rememberSwatchColors(seed, it.style, isDark)) },
+                changesLook = true,
+            )
+        }
 
         SettingsDialog.RedoSetup, SettingsDialog.SwitchShellBackend -> Unit
     }
 }
 
 /**
- * What a palette style makes of the chosen colour, as one disc: its primary colour over its secondary and its
- * tertiary. The names alone say little, and two styles can differ only in the colours that are not the main one.
- *
- * The three are shown at tones of their own, the same in a light theme and a dark one: the primary light, the
- * secondary lighter still, the tertiary deeper. As the scheme's own roles they are near black in a light theme
- * and pastel in a dark one, and at one tone between them two close hues run together. Stepped in lightness, the
- * three parts stay apart whatever their hues, which is how Android's own colour pickers draw such a disc.
+ * The colours, as swatches of what each makes in the palette style chosen: the wallpaper's as the phone draws them.
+ * The sheet stays open, the app changing behind it, so one colour can be tried after another.
  */
 @Composable
-private fun PaletteSwatch(style: PaletteStyles, seedColor: Color, isDark: Boolean) {
-    // Generated the way the theme generates its own, so the hues are the ones choosing the row would give.
-    val scheme = rememberDynamicScheme(
-        seedColor = seedColor,
-        isDark = isDark,
-        style = style.style,
-        specVersion = ColorSpec.SpecVersion.SPEC_2026,
-    )
-    val primary = Color(scheme.primaryPalette.tone(SWATCH_PRIMARY_TONE))
-    val secondary = Color(scheme.secondaryPalette.tone(SWATCH_SECONDARY_TONE))
-    val tertiary = Color(scheme.tertiaryPalette.tone(SWATCH_TERTIARY_TONE))
-    Canvas(
-        Modifier
-            .size(32.dp)
-            .clip(CircleShape),
-    ) {
-        val half = Size(size.width / 2, size.height / 2)
-        drawRect(primary, size = Size(size.width, half.height))
-        // In the direction of reading: the secondary colour comes before the tertiary.
-        val secondaryFirst = layoutDirection == LayoutDirection.Ltr
-        drawRect(if (secondaryFirst) secondary else tertiary, Offset(0f, half.height), half)
-        drawRect(if (secondaryFirst) tertiary else secondary, Offset(half.width, half.height), half)
+private fun ColorChoices(appearance: Appearance, onSelect: (SeedColors) -> Unit) {
+    val isDark = appearance.themeMode.isDark()
+    Column {
+        Text(
+            stringResource(R.string.settings_seed_color),
+            style = emphasis(MaterialTheme.typography.titleLarge, MaterialTheme.typography.titleLargeEmphasized),
+            modifier = Modifier
+                .padding(horizontal = 24.dp)
+                .semantics { heading() },
+        )
+        BurkanSwatchGrid(
+            options = SeedColors.entries,
+            selected = appearance.seedColor,
+            label = { stringResource(it.label) },
+            onSelect = onSelect,
+            swatch = { color ->
+                val seed = color.color
+                if (seed == null) {
+                    wallpaperSwatchColors()
+                } else {
+                    rememberSwatchColors(seed, appearance.paletteStyle.style, isDark)
+                }
+            },
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(ScreenMargin),
+        )
     }
 }
-
-/** Material's tones run from 0, black, to 100, white. */
-private const val SWATCH_PRIMARY_TONE = 80
-private const val SWATCH_SECONDARY_TONE = 90
-private const val SWATCH_TERTIARY_TONE = 60
 
 @Composable
 private fun SwitchItem(
@@ -588,21 +688,55 @@ private fun SwitchItem(
     count: Int,
     icon: ImageVector,
     title: Int,
-    text: Int,
+    text: Int?,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
+    changesLook: Boolean = false,
+    enabled: Boolean = true,
 ) {
+    val haptics = LocalHapticFeedback.current
+    // A switch that changes the app's look holds still until the new look has begun to spread, with no ripple and no
+    // change of shape under the finger, as the appearance sheets' rows do: the old look is pictured as it is tapped.
+    val shown = if (changesLook) heldUntilRevealed(checked) else checked
+    CompositionLocalProvider(
+        LocalRippleConfiguration provides if (changesLook) null else LocalRippleConfiguration.current,
+    ) {
+        SwitchRow(index, count, icon, title, text, shown, enabled, pressMorph = !changesLook) {
+            // A switch answers the finger as the phone's own do: a tick on, a softer one off.
+            haptics.performHapticFeedback(if (checked) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn)
+            onCheckedChange(!checked)
+        }
+    }
+}
+
+@Composable
+private fun SwitchRow(
+    index: Int,
+    count: Int,
+    icon: ImageVector,
+    title: Int,
+    text: Int?,
+    checked: Boolean,
+    enabled: Boolean,
+    pressMorph: Boolean,
+    onClick: () -> Unit,
+) {
+    // Unavailable, the row keeps its place and dims, as Material dims what cannot be used.
+    val content = contentColorFor(segmentContainerColor).let { if (enabled) it else it.copy(alpha = DISABLED_ALPHA) }
     BurkanSegmentItem(
         index = index,
         count = count,
         headline = stringResource(title),
-        supporting = stringResource(text),
+        supporting = text?.let { stringResource(it) },
+        contentColor = content,
         // A setting that is on is not a selected row: only the switch shows it. The row still reads as a switch.
         modifier = Modifier.semantics(mergeDescendants = true) {
             role = Role.Switch
             toggleableState = ToggleableState(checked)
+            if (!enabled) disabled()
         },
-        onClick = { onCheckedChange(!checked) },
+        onClick = onClick.takeIf { enabled },
+        pressMorph = pressMorph,
         leading = { Icon(icon, contentDescription = null) },
         trailing = {
             if (LocalAppStyle.current == AppStyle.OneUi) {
@@ -611,10 +745,11 @@ private fun SwitchItem(
                 Switch(
                     checked = checked,
                     onCheckedChange = null,
+                    enabled = enabled,
                     thumbContent = {
                         if (checked) {
                             Icon(
-                                Tabler.Outline.Check,
+                                MaterialSymbols.Outlined.Check,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp),
                             )
@@ -625,6 +760,9 @@ private fun SwitchItem(
         },
     )
 }
+
+/** How far an unavailable row's content fades: Material's own for a disabled control. */
+private const val DISABLED_ALPHA = 0.38f
 
 /**
  * A preference that opens a sheet of choices. In Material what is chosen now sits at the end of the row, before the
@@ -639,32 +777,30 @@ private fun ChoiceItem(
     icon: ImageVector,
     title: Int,
     value: String,
-    swatch: Color? = null,
+    enabled: Boolean = true,
+    valueUnderName: Boolean = false,
     onClick: () -> Unit,
 ) {
     val oneUi = LocalAppStyle.current == AppStyle.OneUi
-    val underName = oneUi || LocalDensity.current.fontScale > VALUE_UNDER_NAME_ABOVE_FONT_SCALE
+    val underName = valueUnderName || oneUi || LocalDensity.current.fontScale > VALUE_UNDER_NAME_ABOVE_FONT_SCALE
+    // Unavailable, the row keeps its place and dims, as a switch's row does.
+    val content = contentColorFor(segmentContainerColor).let { if (enabled) it else it.copy(alpha = DISABLED_ALPHA) }
     BurkanSegmentItem(
         index = index,
         count = count,
         headline = stringResource(title),
         supporting = if (underName) value else null,
         supportingColor = valueColor,
-        onClick = onClick,
+        contentColor = content,
+        modifier = Modifier.semantics { if (!enabled) disabled() },
+        onClick = onClick.takeIf { enabled },
         leading = { Icon(icon, contentDescription = null) },
         trailing = {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (swatch != null) Box(
-                    Modifier
-                        .size(14.dp)
-                        .background(swatch, CircleShape),
-                )
-                if (!underName) {
-                    TrailingValue(value)
-                }
+                if (!underName) TrailingValue(value)
                 Chevron()
             }
         },
@@ -692,16 +828,28 @@ private val valueColor: Color?
 /** A value longer than this is cut short, so the row's name always has the room it needs. */
 private val VALUE_MAX_WIDTH = 150.dp
 
-/** Marks a row that opens something: another screen, or a page in the browser. One UI's rows carry no such mark. */
+/** Marks a row that opens another screen or a sheet in the app. One UI's rows carry no such mark. */
 @Composable
 private fun Chevron() {
     if (LocalAppStyle.current == AppStyle.OneUi) return
-    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null)
+    Icon(BurkanIcons.Next, contentDescription = null)
 }
 
-private const val APPLYING_ITEMS = 2
+/**
+ * Marks a row that leaves the app, for a page in the browser or in the phone's Settings, where a chevron would
+ * promise a screen of its own.
+ */
+@Composable
+private fun OutwardArrow() {
+    if (LocalAppStyle.current == AppStyle.OneUi) return
+    Icon(BurkanIcons.OpensOutside, contentDescription = null)
+}
+
+private const val APPLYING_ITEMS = 3
 private const val CONNECTION_ITEMS = 4
 private const val ABOUT_ITEMS = 5
+private const val APPEARANCE_ITEMS = 5
+private const val ONE_UI_APPEARANCE_ITEMS = 2
 
 /** Above this text size a value goes under its row's name, where it has the row's width. */
 private const val VALUE_UNDER_NAME_ABOVE_FONT_SCALE = 1.15f
@@ -723,13 +871,9 @@ private fun sample(
     version = "1.0.0",
 )
 
-private fun sampleAppearance(
-    appStyle: AppStyle = AppStyle.Material,
-) = Appearance(
+private fun sampleAppearance(appStyle: AppStyle = AppStyle.Material) = Appearance(
     appStyle = appStyle,
     themeMode = SettingsStorage.Defaults.themeMode,
-    seedColor = SeedColors.Blue,
-    paletteStyle = SettingsStorage.Defaults.paletteStyle,
 )
 
 @PreviewWrapper(BurkanPreviewWrapper::class)
@@ -742,17 +886,40 @@ private fun SettingsPreview() = SettingsContent(sample(exclusions = 3), Settings
 @Composable
 private fun SettingsLoadingPreview() = SettingsContent(SettingsState(), SettingsActions())
 
+/** The Appearance group, below the fold of the whole screen: the theme chosen in place. */
 @PreviewWrapper(BurkanPreviewWrapper::class)
 @BurkanPreview
 @Composable
-private fun SettingsThemeSheetPreview() =
-    BurkanSheetPreview { AppearanceChoices(SettingsDialog.ThemeMode, sampleAppearance(), SettingsActions()) }
+private fun SettingsAppearancePreview() = AppearancePreview(sampleAppearance())
 
-@PreviewWrapper(BurkanPreviewWrapper::class)
+/** In the dark theme Pure black can be used, and is on until turned off. */
 @BurkanPreview
 @Composable
-private fun SettingsSeedColorSheetPreview() =
-    BurkanSheetPreview { AppearanceChoices(SettingsDialog.SeedColor, sampleAppearance(), SettingsActions()) }
+private fun SettingsAppearanceDarkPreview() {
+    BurkanPreviewTheme(themeMode = ThemeMode.Dark) {
+        AppearancePreview(sampleAppearance().copy(themeMode = ThemeMode.Dark))
+    }
+}
+
+/** At one and a half times the text size the dark theme is still one row: its labels get smaller to fit. */
+@BurkanPreview
+@Composable
+private fun SettingsAppearanceLargeTextPreview() {
+    BurkanPreviewTheme(fontScale = 1.5f) {
+        AppearancePreview(sampleAppearance())
+    }
+}
+
+@Composable
+private fun AppearancePreview(appearance: Appearance) {
+    Box(
+        Modifier
+            .background(MaterialTheme.colorScheme.surface)
+            .padding(ScreenMargin),
+    ) {
+        Section(R.string.settings_section_appearance) { AppearanceItems(appearance, SettingsActions()) }
+    }
+}
 
 @PreviewWrapper(BurkanPreviewWrapper::class)
 @BurkanPreview
@@ -771,22 +938,8 @@ private fun SettingsDarkPreview() {
 @BurkanPreview
 @Composable
 private fun SettingsLargeTextPreview() {
-    BurkanPreviewTheme(fontScale = LargeFontScale) {
+    BurkanPreviewTheme(fontScale = LARGE_FONT_SCALE) {
         SettingsContent(sample(), SettingsActions())
-    }
-}
-
-@BurkanPreview
-@Composable
-private fun SettingsPaletteStyleSheetTealPreview() {
-    BurkanPreviewTheme(seedColor = SeedColors.Teal) {
-        BurkanSheetPreview {
-            AppearanceChoices(
-                SettingsDialog.PaletteStyle,
-                sampleAppearance().copy(seedColor = SeedColors.Teal),
-                SettingsActions(),
-            )
-        }
     }
 }
 
@@ -803,6 +956,58 @@ private fun SettingsOneUiPreview() {
 private fun SettingsOneUiDarkPreview() {
     BurkanPreviewTheme(themeMode = ThemeMode.Dark, appStyle = AppStyle.OneUi) {
         SettingsContent(sample(exclusions = 3, appStyle = AppStyle.OneUi), SettingsActions())
+    }
+}
+
+/** With the wallpaper's colours, Palette style is the phone's and cannot be opened. */
+@BurkanPreview
+@Composable
+private fun SettingsAppearanceWallpaperPreview() {
+    BurkanPreviewTheme(seedColor = SeedColors.Wallpaper) {
+        AppearancePreview(sampleAppearance().copy(seedColor = SeedColors.Wallpaper))
+    }
+}
+
+@BurkanPreview
+@Composable
+private fun SettingsColorSheetPreview() {
+    BurkanPreviewTheme(seedColor = SeedColors.Teal) {
+        BurkanSheetPreview {
+            AppearanceChoices(
+                SettingsDialog.Color,
+                sampleAppearance().copy(seedColor = SeedColors.Teal),
+                SettingsActions(),
+            )
+        }
+    }
+}
+
+/** At the largest text size the names stay whole, in fewer columns. */
+@BurkanPreview
+@Composable
+private fun SettingsColorSheetLargeTextDarkPreview() {
+    BurkanPreviewTheme(themeMode = ThemeMode.Dark, fontScale = 2f) {
+        BurkanSheetPreview {
+            AppearanceChoices(
+                SettingsDialog.Color,
+                sampleAppearance().copy(themeMode = ThemeMode.Dark),
+                SettingsActions(),
+            )
+        }
+    }
+}
+
+@BurkanPreview
+@Composable
+private fun SettingsPaletteSheetPreview() {
+    BurkanPreviewTheme(seedColor = SeedColors.Teal, paletteStyle = PaletteStyles.Vibrant) {
+        BurkanSheetPreview {
+            AppearanceChoices(
+                SettingsDialog.PaletteStyle,
+                sampleAppearance().copy(seedColor = SeedColors.Teal, paletteStyle = PaletteStyles.Vibrant),
+                SettingsActions(),
+            )
+        }
     }
 }
 

@@ -2,10 +2,8 @@ package io.github.barqallayl.burkan.designsystem
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.colorResource
 import com.materialkolor.PaletteStyle
 
 /**
@@ -37,10 +35,11 @@ enum class AppStyle {
 
     companion object {
         /**
-         * The style a phone gets until its user chooses one: One UI on a Samsung, where it sits beside the phone's
-         * own apps, and Material anywhere else. [manufacturer] is the phone's own name for its maker.
+         * The style an install from before Material was every phone's first look has been showing, if its user
+         * never chose one: One UI on a Samsung, and Material anywhere else. [manufacturer] is the phone's own name
+         * for its maker. A new install starts in Material on every phone.
          */
-        fun defaultFor(manufacturer: String?): AppStyle =
+        fun earlierDefaultFor(manufacturer: String?): AppStyle =
             if (manufacturer.equals(SAMSUNG, ignoreCase = true)) OneUi else Material
 
         private const val SAMSUNG = "samsung"
@@ -51,12 +50,19 @@ enum class AppStyle {
 val LocalAppStyle = staticCompositionLocalOf { AppStyle.Material }
 
 /**
- * The colours the scheme can be generated from. [Wallpaper] has none of its own: it is the accent Android takes
- * from the user's wallpaper, read when the theme is built.
+ * The app's own blue: what the Material style starts in, and the One UI style's one accent, whatever the wallpaper
+ * is, as Samsung's own apps keep theirs.
+ */
+val BurkanBlue = Color(0xFF1E88E5)
+
+/**
+ * The colours the Material style's scheme can be generated from. [Wallpaper] has none of its own: with it the scheme
+ * is the phone's, made from the wallpaper as Android's own apps are drawn in it. Stored by entry name, so renaming an
+ * entry puts whoever chose it back on [Default].
  */
 enum class SeedColors(val color: Color?) {
     Wallpaper(null),
-    Blue(Color(0xFF1E88E5)),
+    Blue(BurkanBlue),
     Indigo(Color(0xFF3949AB)),
     Purple(Color(0xFF8E24AA)),
     Pink(Color(0xFFD81B60)),
@@ -67,20 +73,16 @@ enum class SeedColors(val color: Color?) {
     ;
 
     companion object {
-        /**
-         * The colour a style gets until the user chooses one. Material takes the wallpaper's, as Android's own apps
-         * do. One UI's apps keep a blue of their own whatever the wallpaper is, so that style starts in blue.
-         */
-        fun defaultFor(style: AppStyle): SeedColors = if (style == AppStyle.OneUi) Blue else Wallpaper
+        /** The app's own blue, until the user chooses otherwise. */
+        val Default: SeedColors = Blue
     }
 }
 
-/** The colour to generate the scheme from: the entry's own, or the system's wallpaper accent. */
-@Composable
-@ReadOnlyComposable
-fun SeedColors.resolved(): Color = color ?: colorResource(android.R.color.system_accent1_500)
-
-/** Every MaterialKolor palette style, under names this app owns so a library rename cannot reset a choice. */
+/**
+ * Every palette style MaterialKolor generates a scheme in, under names the app owns, so that a renaming in the library
+ * cannot reset what the user chose. Stored by entry name. They apply to the colours of the app's own: with
+ * [SeedColors.Wallpaper] the phone's scheme is in the style chosen for the phone.
+ */
 enum class PaletteStyles(val style: PaletteStyle) {
     TonalSpot(PaletteStyle.TonalSpot),
     Neutral(PaletteStyle.Neutral),
@@ -92,6 +94,12 @@ enum class PaletteStyles(val style: PaletteStyle) {
     Fidelity(PaletteStyle.Fidelity),
     Content(PaletteStyle.Content),
 
-    /** The variant the 2026 spec added. */
+    /** The style Material's 2026 colour spec added. */
     Cmf(PaletteStyle.Cmf()),
+    ;
+
+    companion object {
+        /** Material's own default, and the one Android's dynamic colour uses. */
+        val Default: PaletteStyles = TonalSpot
+    }
 }

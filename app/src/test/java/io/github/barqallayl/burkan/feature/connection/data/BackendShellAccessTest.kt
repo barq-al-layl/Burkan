@@ -4,6 +4,7 @@ import arrow.core.right
 import io.github.barqallayl.burkan.core.model.ShellBackend
 import io.github.barqallayl.burkan.core.storage.FakeDeviceStateStorage
 import io.github.barqallayl.burkan.core.storage.FakeSettingsStorage
+import io.github.barqallayl.burkan.feature.connection.model.ConnectionRoute
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -83,5 +84,17 @@ class BackendShellAccessTest {
 
         assertEquals(listOf("connect 127.0.0.1:37215"), adb.calls)
         assertEquals(emptyList(), shizuku.calls)
+    }
+
+    @Test
+    fun `each way tells of its own shell, also while the other's is still kept`() = runTest {
+        val access = access()
+        access.withShell { }
+        settings.shellBackend.value = ShellBackend.Shizuku
+
+        val route = access.withShell { access.route(ShellBackend.Shizuku) }
+
+        assertEquals(ConnectionRoute.Shizuku.right(), route)
+        assertEquals(ConnectionRoute.Loopback, access.route(ShellBackend.WirelessDebugging))
     }
 }

@@ -72,6 +72,7 @@ class WelcomeViewModelTest {
 
             assertEquals(WelcomeSideEffect.StartSetup, awaitSideEffect())
             assertTrue(deviceState.isWelcomeSeen.value)
+            assertTrue(deviceState.isWelcomeBehindSetup.value, "Back from Setup still goes to it")
         }
     }
 
@@ -92,6 +93,7 @@ class WelcomeViewModelTest {
 
             assertEquals(ConnectionSideEffect.StartSetup, awaitSideEffect())
             assertTrue(deviceState.isWelcomeSeen.value)
+            assertTrue(deviceState.isWelcomeBehindSetup.value, "Back from Setup still goes to it")
             assertEquals(ShellBackend.Shizuku, settings.shellBackend.value)
         }
     }

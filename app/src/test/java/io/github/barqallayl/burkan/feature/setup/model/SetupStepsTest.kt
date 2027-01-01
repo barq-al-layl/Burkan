@@ -53,6 +53,7 @@ class SetupStepsTest {
                 SetupStep.WirelessDebugging,
                 SetupStep.Pair,
                 SetupStep.Finishing,
+                SetupStep.KeepPairing,
                 SetupStep.Battery,
             ),
             wirelessDebugging,
@@ -103,8 +104,8 @@ class SetupStepsTest {
         val old = 1
         assertEquals(4, stepsDoneNow(4, old, ShellBackend.WirelessDebugging), "paired: Finishing is next")
         assertEquals(4, stepsDoneNow(5, old, ShellBackend.WirelessDebugging), "connected: Finishing does both")
-        assertEquals(5, stepsDoneNow(6, old, ShellBackend.WirelessDebugging), "permission granted: Battery is next")
-        assertEquals(6, stepsDoneNow(7, old, ShellBackend.WirelessDebugging), "all done")
+        assertEquals(5, stepsDoneNow(6, old, ShellBackend.WirelessDebugging), "permission granted: KeepPairing is next")
+        assertEquals(7, stepsDoneNow(7, old, ShellBackend.WirelessDebugging), "all done")
         assertEquals(2, stepsDoneNow(2, old, ShellBackend.WirelessDebugging))
         // Version 1 for Shizuku: Notifications, Shizuku, Connect, Permission, Battery.
         assertEquals(2, stepsDoneNow(3, old, ShellBackend.Shizuku))
@@ -113,7 +114,33 @@ class SetupStepsTest {
     }
 
     @Test
+    fun `a count from before KeepPairing lands on it, or is still all done`() {
+        // Version 2 for wireless debugging: Notifications, Developer options, Wireless debugging, Pair, Finishing,
+        // Battery.
+        val old = 2
+        assertEquals(4, stepsDoneNow(4, old, ShellBackend.WirelessDebugging), "paired: Finishing is next")
+        assertEquals(5, stepsDoneNow(5, old, ShellBackend.WirelessDebugging), "Battery was next: KeepPairing first")
+        assertEquals(wirelessDebugging.size, stepsDoneNow(6, old, ShellBackend.WirelessDebugging), "all done")
+        // Shizuku's steps are the same as they were.
+        (0..shizuku.size).forEach { assertEquals(it, stepsDoneNow(it, old, ShellBackend.Shizuku)) }
+    }
+
+    @Test
     fun `a count in today's steps is left as it is`() {
         assertEquals(5, stepsDoneNow(5, SETUP_STEPS_VERSION, ShellBackend.WirelessDebugging))
+    }
+
+    @Test
+    fun `Finishing has no page of its own`() {
+        assertFalse(SetupStep.Finishing in pagesFor(ShellBackend.WirelessDebugging))
+        assertFalse(SetupStep.Finishing in pagesFor(ShellBackend.Shizuku))
+        assertEquals(stepsFor(ShellBackend.WirelessDebugging).size - 1, pagesFor(ShellBackend.WirelessDebugging).size)
+    }
+
+    @Test
+    fun `Finishing is shown on the page of the step before it`() {
+        assertEquals(SetupStep.Pair, SetupStep.Finishing.page(ShellBackend.WirelessDebugging))
+        assertEquals(SetupStep.Shizuku, SetupStep.Finishing.page(ShellBackend.Shizuku))
+        assertEquals(SetupStep.Battery, SetupStep.Battery.page(ShellBackend.Shizuku))
     }
 }

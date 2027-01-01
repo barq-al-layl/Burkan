@@ -1,7 +1,7 @@
 package io.github.barqallayl.burkan.feature.connection.data
 
-import dev.zacsweers.metro.AppScope
 import co.touchlab.kermit.Logger
+import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.sync.Mutex

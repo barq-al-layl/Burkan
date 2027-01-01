@@ -10,11 +10,11 @@ import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import io.github.barqallayl.burkan.Appearance
 import io.github.barqallayl.burkan.core.di.AppBindings
+import io.github.barqallayl.burkan.core.model.ShellBackend
 import io.github.barqallayl.burkan.core.storage.DeviceStateStorage
 import io.github.barqallayl.burkan.core.storage.SettingsStorage
 import io.github.barqallayl.burkan.core.store.SettingsStore
 import io.github.barqallayl.burkan.core.store.UserSettings
-import io.github.barqallayl.burkan.core.model.ShellBackend
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.PaletteStyles
 import io.github.barqallayl.burkan.designsystem.SeedColors
@@ -22,8 +22,8 @@ import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.feature.apply.data.AutoApply
 import io.github.barqallayl.burkan.feature.settings.model.About
 import io.github.barqallayl.burkan.feature.setup.data.ShellBackendSwitcher
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import org.orbitmvi.orbit.OrbitContainerHost
 import org.orbitmvi.orbit.viewmodel.orbitContainer
 
@@ -41,7 +41,7 @@ data class SettingsValues(
 enum class SettingsDialog {
     Style,
     ThemeMode,
-    SeedColor,
+    Color,
     PaletteStyle,
     RedoSetup,
     SwitchShellBackend,
@@ -59,6 +59,9 @@ sealed interface SettingsSideEffect {
     data object Back : SettingsSideEffect
     data object OpenExclusions : SettingsSideEffect
     data object OpenLicences : SettingsSideEffect
+
+    /** Burkan's page of notification settings, in Android's Settings. */
+    data object OpenNotificationSettings : SettingsSideEffect
     data class OpenUrl(val url: String) : SettingsSideEffect
 }
 
@@ -93,11 +96,7 @@ class SettingsViewModel(
         appearance,
     )
 
-    fun setApplyOnBoot(enabled: Boolean) = intent {
-        settings.setApplyOnBoot(enabled)
-        // Turned off, nothing should still be waiting to run.
-        if (!enabled) autoApply.stopWaiting()
-    }
+    fun setApplyOnBoot(enabled: Boolean) = intent { autoApply.setEnabled(enabled) }
 
     fun setTurnOffWirelessDebugging(enabled: Boolean) =
         intent { settings.setTurnOffWirelessDebugging(enabled) }
@@ -106,15 +105,20 @@ class SettingsViewModel(
 
     fun openExclusions() = intent { postSideEffect(SettingsSideEffect.OpenExclusions) }
 
+    fun openNotificationSettings() = intent { postSideEffect(SettingsSideEffect.OpenNotificationSettings) }
+
     fun show(dialog: SettingsDialog) = intent { reduce { state.copy(dialog = dialog) } }
 
     fun dismissDialog() = intent { reduce { state.copy(dialog = null) } }
 
-    // The appearance sheets stay open after a choice: the app changes behind them, so the choice can be compared.
+    // The appearance sheets stay open after a choice, the app changing behind them so the choice can be compared;
+    // the style's sheet, which a style changes as much as the screen, closes (see SettingsScreen).
 
     fun setAppStyle(style: AppStyle) = intent { settings.setAppStyle(style) }
 
     fun setThemeMode(mode: ThemeMode) = intent { settings.setThemeMode(mode) }
+
+    fun setPureBlack(enabled: Boolean) = intent { settings.setPureBlack(enabled) }
 
     fun setSeedColor(color: SeedColors) = intent { settings.setSeedColor(color) }
 
@@ -130,11 +134,11 @@ class SettingsViewModel(
         deviceState.setSetupComplete(false)
     }
 
-    /** Changes the way to a shell, and starts setup again after the steps the two have in common; `App.kt` then shows Setup. */
-    fun confirmSwitchShellBackend() = intent {
+    /** Makes [target] the way to a shell, and starts setup again after the steps the two share; `App.kt` then shows Setup. */
+    fun confirmSwitchShellBackend(target: ShellBackend) = intent {
         reduce { state.copy(dialog = null) }
         autoApply.stopWaiting()
-        shellBackendSwitcher.switch()
+        shellBackendSwitcher.choose(target)
     }
 
     fun openSource() = intent { postSideEffect(SettingsSideEffect.OpenUrl(About.SOURCE_URL)) }

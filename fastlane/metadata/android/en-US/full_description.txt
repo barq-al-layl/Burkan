@@ -1,4 +1,4 @@
-Burkan keeps your Galaxy S23 on Vulkan, the faster way for the phone to draw its screen. Set it up once, in a few minutes, and it looks after itself from then on, even after a restart. No computer needed.
+Burkan keeps your Galaxy S23 on the Vulkan renderer. Set it up once, in a few minutes, and it looks after itself from then on, even after a restart. No computer needed.
 
 Normally, switching a phone to Vulkan means plugging it into a computer and typing commands, and doing that again every time the phone restarts, because a restart puts everything back. Burkan does the same job from inside the phone, by itself.
 
@@ -20,4 +20,4 @@ Normally, switching a phone to Vulkan means plugging it into a computer and typi
 
 * No root, no computer and no other apps are needed.
 * Burkan only talks to your own phone. It does not go online and collects nothing.
-* If anything looks odd, restart the phone and it is back to normal. Samsung and Google do not officially support forcing Vulkan.
+* If anything looks odd, turn off Apply after restart and tap Back to OpenGL. If Vulkan crashes on your phone, Burkan notices and goes back by itself. Samsung and Google do not officially support forcing Vulkan.

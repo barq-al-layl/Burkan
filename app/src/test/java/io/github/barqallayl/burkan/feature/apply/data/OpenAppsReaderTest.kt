@@ -8,8 +8,8 @@ import io.github.barqallayl.burkan.core.shell.PackageName
 import io.github.barqallayl.burkan.core.shell.ShellCommands
 import io.github.barqallayl.burkan.core.shell.ShellError
 import io.github.barqallayl.burkan.core.shell.Surfaces
-import io.github.barqallayl.burkan.feature.apply.data.FixtureDevice.replyLikeFixtureDevice
 import io.github.barqallayl.burkan.core.shell.fixture
+import io.github.barqallayl.burkan.feature.apply.data.FixtureDevice.replyLikeFixtureDevice
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -86,7 +86,10 @@ class OpenAppsReaderTest {
     fun `with nothing behind, the keyboards and the wallpaper are not asked about`() = runTest {
         shell.reply(ShellCommands.gfxInfoAll(), stdout = "")
 
-        assertEquals(emptySet<PackageName>().right(), reader.behind(surfaces(Renderer.Vulkan), emptySet(), FixtureDevice.Self))
+        assertEquals(
+            emptySet<PackageName>().right(),
+            reader.behind(surfaces(Renderer.Vulkan), emptySet(), FixtureDevice.Self),
+        )
         assertEquals(listOf("dumpsys gfxinfo"), shell.lines)
     }
 

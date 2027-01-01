@@ -1,6 +1,5 @@
 package io.github.barqallayl.burkan
 
-import io.github.barqallayl.burkan.feature.apply.TriggerReceiver
 import android.app.Activity
 import android.app.Application
 import android.app.Service
@@ -12,6 +11,7 @@ import dev.zacsweers.metrox.android.MetroAppComponentProviders
 import dev.zacsweers.metrox.android.MetroApplication
 import io.github.barqallayl.burkan.feature.apply.BootReceiver
 import io.github.barqallayl.burkan.feature.apply.NetworkReceiver
+import io.github.barqallayl.burkan.feature.apply.TriggerReceiver
 import kotlin.reflect.KClass
 
 /**

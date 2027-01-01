@@ -7,9 +7,9 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import io.github.barqallayl.burkan.core.storage.SettingsStorage
 import io.github.barqallayl.burkan.core.store.DeviceState
 import io.github.barqallayl.burkan.core.store.SettingsStore
-import io.github.barqallayl.burkan.core.storage.SettingsStorage
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.PaletteStyles
 import io.github.barqallayl.burkan.designsystem.SeedColors
@@ -36,6 +36,8 @@ data class Opening(
     val showsWelcome: Boolean,
     /** Every setup step is done; while still getting started, the First apply is on offer. */
     val isSetupComplete: Boolean = false,
+    /** Setup was reached from Welcome and is not complete, so Welcome is the screen behind it. */
+    val isWelcomeBehindSetup: Boolean = false,
 )
 
 /** Where a phone in [this] state opens. Welcome is for a fresh install alone: not an update, not "Redo setup". */
@@ -43,19 +45,21 @@ fun DeviceState.opening(): Opening = Opening(
     isGettingStarted = !isSetupComplete || isFirstApplyPending,
     showsWelcome = !isWelcomeSeen && !isSetupComplete && setupStepsDone == 0,
     isSetupComplete = isSetupComplete,
+    isWelcomeBehindSetup = isWelcomeBehindSetup && !isSetupComplete,
 )
 
 @Immutable
 data class Appearance(
     val themeMode: ThemeMode,
-    val seedColor: SeedColors,
-    val paletteStyle: PaletteStyles,
     val appStyle: AppStyle = AppStyle.Material,
+    val pureBlack: Boolean = SettingsStorage.Defaults.PURE_BLACK,
+    val seedColor: SeedColors = SettingsStorage.Defaults.seedColor,
+    val paletteStyle: PaletteStyles = SettingsStorage.Defaults.paletteStyle,
 )
 
 /** The appearance preferences as one value, for the composition root and for Settings. */
 fun SettingsStorage.appearance(): Flow<Appearance> =
-    combine(themeMode, seedColor, paletteStyle, appStyle, ::Appearance)
+    combine(themeMode, appStyle, pureBlack, seedColor, paletteStyle, ::Appearance)
 
 @Inject
 @ViewModelKey

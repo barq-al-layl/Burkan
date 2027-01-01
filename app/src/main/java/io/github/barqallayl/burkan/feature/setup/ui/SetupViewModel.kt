@@ -4,11 +4,9 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import arrow.core.flatten
 import arrow.core.left
-import co.touchlab.kermit.Logger
-import io.github.barqallayl.burkan.core.model.UnexpectedError
-import kotlinx.coroutines.CancellationException
 import arrow.core.raise.either
 import arrow.core.raise.ensure
+import co.touchlab.kermit.Logger
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -18,6 +16,7 @@ import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import io.github.barqallayl.burkan.core.di.AppBindings
 import io.github.barqallayl.burkan.core.model.AppError
 import io.github.barqallayl.burkan.core.model.ShellBackend
+import io.github.barqallayl.burkan.core.model.UnexpectedError
 import io.github.barqallayl.burkan.core.shell.PackageName
 import io.github.barqallayl.burkan.core.shell.ShellCommands
 import io.github.barqallayl.burkan.core.storage.DeviceStateStorage
@@ -34,6 +33,7 @@ import io.github.barqallayl.burkan.feature.connection.data.ShizukuClient
 import io.github.barqallayl.burkan.feature.connection.data.WirelessDebugging
 import io.github.barqallayl.burkan.feature.connection.model.ConnectionError
 import io.github.barqallayl.burkan.feature.setup.data.SetupChecks
+import io.github.barqallayl.burkan.feature.setup.data.SetupGuide
 import io.github.barqallayl.burkan.feature.setup.data.ShellBackendSwitcher
 import io.github.barqallayl.burkan.feature.setup.model.SETUP_STEPS_VERSION
 import io.github.barqallayl.burkan.feature.setup.model.SetupError
@@ -41,11 +41,11 @@ import io.github.barqallayl.burkan.feature.setup.model.SetupStep
 import io.github.barqallayl.burkan.feature.setup.model.currentStep
 import io.github.barqallayl.burkan.feature.setup.model.doneSteps
 import io.github.barqallayl.burkan.feature.setup.model.isTestedModel
-import io.github.barqallayl.burkan.feature.setup.model.movesOnByItself
 import io.github.barqallayl.burkan.feature.setup.model.stepsDoneNow
 import io.github.barqallayl.burkan.feature.setup.model.stepsFor
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -57,8 +57,8 @@ import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * [done] is null until the stored progress is read, which is before the screen opens once the store has the phone's
- * state. [isCurrentMet] is whether the current step's own check passes: only that step is checked, and it is done
- * when the user says so, not before, except for the steps that move on by themselves. [failure] belongs to the
+ * state. [isCurrentMet] is whether the current step's own check passes: only that step is checked, and once it
+ * passes the step shows its tick for a moment and gives way to the next. [failure] belongs to the
  * automatic step, Finishing; pairing failures arrive in [pairing]. The checklist is the one for [backend]. Once every
  * step is done, [isFirstApplyPending] offers the First apply.
  */
@@ -73,6 +73,8 @@ data class SetupState(
     val isShizukuInstalled: Boolean = true,
     /** The current step needs wireless debugging switched on, and the phone is not on Wi-Fi, where it cannot be. */
     val isWifiMissing: Boolean = false,
+    /** Pair's action is met first by Android's question about nearby devices, from Android 17 on. */
+    val asksForNearbyDevices: Boolean = false,
     val pairing: PairingStatus = PairingStatus.Idle,
     val isConnecting: Boolean = false,
     val failure: AppError? = null,
@@ -108,6 +110,7 @@ class SetupViewModel(
     private val shellBackendSwitcher: ShellBackendSwitcher,
     private val launcher: ApplyLauncher,
     @Named(AppBindings.OWN_PACKAGE) private val ownPackage: PackageName,
+    private val guide: SetupGuide,
 ) : OrbitContainerHost<SetupState, SetupState, SetupSideEffect>, ViewModel() {
 
     /** A shell command came back in this session. */
@@ -136,7 +139,11 @@ class SetupViewModel(
             deviceState.setupStepsDone,
             store.settings.filterNotNull().map { it.shellBackend },
             deviceState.isFirstApplyPending,
-        ) { status, _, _, _, _ -> status }
+        ) { status, paired, _, _, _ ->
+            // The last session's outcome is kept for as long as the app runs. Paired with no pairing kept is one
+            // forgotten since, by Redo setup or by the phone: the page would wait on it with nothing to press.
+            if (status == PairingStatus.Paired && !paired) PairingStatus.Idle else status
+        }
             .collect { status ->
                 reduce { state.copy(pairing = status) }
                 refresh()
@@ -148,6 +155,8 @@ class SetupViewModel(
      * does most steps in Settings. An automatic step starts by itself when the user lands on it.
      */
     fun refresh(): Job = intent {
+        // Back from Settings, the instructions are on the screen again.
+        guide.clear()
         val backend = store.settings.filterNotNull().first().shellBackend
         val steps = stepsFor(backend)
         val paired = deviceState.isPaired.first()
@@ -189,6 +198,7 @@ class SetupViewModel(
         // A failure belongs to the step it happened on; once setup has moved elsewhere it no longer applies.
         val failure = state.failure.takeIf { current.isAutomatic && current == state.current }
         val wifiMissing = !met && current.needsWifi && !wirelessDebugging.isWifiConnected()
+        val asksForNearbyDevices = !met && current == SetupStep.Pair && !discovery.isAllowed()
         val shizukuRunning = current == SetupStep.Shizuku && shizuku.isRunning()
         val shizukuInstalled = current != SetupStep.Shizuku || shizukuRunning || shizuku.appPackage() != null
         reduce {
@@ -197,6 +207,7 @@ class SetupViewModel(
                 done = done,
                 isCurrentMet = met,
                 isWifiMissing = wifiMissing,
+                asksForNearbyDevices = asksForNearbyDevices,
                 isShizukuRunning = shizukuRunning,
                 isShizukuInstalled = shizukuInstalled,
                 failure = failure,
@@ -204,8 +215,9 @@ class SetupViewModel(
         }
         // After a failure, the user retries; nothing retries in a loop by itself.
         if (current.isAutomatic && !met && failure == null) finish()
-        // A step with nothing to read once it is done shows its tick for a moment, then gives way to the next.
-        if (met && current.movesOnByItself) {
+        // A step that is done shows its tick for a moment, so the user sees that what they did counted, then gives
+        // way to the next.
+        if (met) {
             delay(MOVE_ON_PAUSE)
             if (state.current == current && isMet(current, deviceState.isPaired.first())) {
                 deviceState.setSetupStepsDone(steps.indexOf(current) + 1)
@@ -213,13 +225,17 @@ class SetupViewModel(
         }
     }
 
-    /** What the system says now about one step. Nothing here is self-declared by the user. */
+    /** What the system says now about one step. What the user says of it instead goes through [passStep]. */
     private fun isMet(step: SetupStep, paired: Boolean): Boolean = when (step) {
         SetupStep.Notifications -> checks.notificationsAllowed()
-        SetupStep.DeveloperOptions -> checks.developerOptionsEnabled()
+        // Newer Android versions can tell an app that both switches are off when they are on, until one changes while
+        // the app runs. Wireless debugging needs Developer options, so with it on they are on as well; otherwise the
+        // page's "Already on" is the way past.
+        SetupStep.DeveloperOptions -> checks.developerOptionsEnabled() || wirelessDebugging.isOn()
         SetupStep.WirelessDebugging -> wirelessDebugging.isOn()
         SetupStep.Pair -> paired
         SetupStep.Finishing -> connected && wirelessDebugging.canSwitch()
+        SetupStep.KeepPairing -> !wirelessDebugging.forgetsPairings()
         SetupStep.Battery -> checks.batteryExempt()
         SetupStep.Shizuku -> shizuku.isAllowed()
     }
@@ -234,8 +250,15 @@ class SetupViewModel(
     fun onAction(step: SetupStep) = intent {
         when (step) {
             SetupStep.Notifications -> postSideEffect(SetupSideEffect.RequestNotificationPermission)
-            SetupStep.DeveloperOptions -> postSideEffect(SetupSideEffect.OpenAboutPhone)
-            SetupStep.WirelessDebugging -> postSideEffect(SetupSideEffect.OpenDeveloperOptions)
+            // The instructions go along into Settings, where the screen that held them cannot be seen.
+            SetupStep.DeveloperOptions -> {
+                guide.show(step)
+                postSideEffect(SetupSideEffect.OpenAboutPhone)
+            }
+            SetupStep.WirelessDebugging -> {
+                guide.show(step)
+                postSideEffect(SetupSideEffect.OpenDeveloperOptions)
+            }
             // Without the permission, looking for the pairing dialog would bring up the system's device picker,
             // which closes the dialog.
             SetupStep.Pair -> if (discovery.isAllowed()) {
@@ -251,17 +274,13 @@ class SetupViewModel(
                 postSideEffect(SetupSideEffect.OpenShizuku)
             }
             SetupStep.Finishing -> finish()
+            // Finishing got the permission this takes. Without it, the switch is the user's own to find.
+            SetupStep.KeepPairing -> if (wirelessDebugging.keepPairings()) {
+                refresh()
+            } else {
+                postSideEffect(SetupSideEffect.OpenDeveloperOptions)
+            }
             SetupStep.Battery -> postSideEffect(SetupSideEffect.RequestBatteryExemption)
-        }
-    }
-
-    /** The Done button: the current step is finished if its check still passes, and the next becomes current. */
-    fun finishStep() = intent {
-        val current = state.current ?: return@intent
-        if (isMet(current, deviceState.isPaired.first())) {
-            deviceState.setSetupStepsDone(state.steps.indexOf(current) + 1)
-        } else {
-            refresh()
         }
     }
 
@@ -275,8 +294,8 @@ class SetupViewModel(
      * from the steps the two share. Without it, a choice made by mistake could be undone only from Settings, which
      * setup does not reach.
      */
-    fun switchShellBackend() = intent {
-        shellBackendSwitcher.switch()
+    fun switchShellBackend(target: ShellBackend) = intent {
+        shellBackendSwitcher.choose(target)
     }
 
     /**
@@ -293,8 +312,22 @@ class SetupViewModel(
         deviceState.setFirstApplyPending(false)
     }
 
-    fun skipBattery() = intent {
-        if (state.current == SetupStep.Battery) deviceState.setSetupStepsDone(state.steps.indexOf(SetupStep.Battery) + 1)
+    /** The app is in front again: the word a pairing left behind, to come back to it, has done its work. */
+    fun onResume() {
+        pairingLauncher.clearOutcome()
+        refresh()
+    }
+
+    /**
+     * The way past a step without its check: KeepPairing's and Battery's Skip, and "Already on" for the two switches
+     * in Settings, for a phone that tells the app they are off when they are on.
+     */
+    fun passStep(step: SetupStep) = intent {
+        val passable = when (step) {
+            SetupStep.KeepPairing, SetupStep.Battery, SetupStep.DeveloperOptions, SetupStep.WirelessDebugging -> true
+            else -> false
+        }
+        if (passable && state.current == step) deviceState.setSetupStepsDone(state.steps.indexOf(step) + 1)
     }
 
     /**

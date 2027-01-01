@@ -1,8 +1,8 @@
 package io.github.barqallayl.burkan.feature.status.model
 
-import io.github.barqallayl.burkan.core.shell.PackageName
 import io.github.barqallayl.burkan.core.model.Renderer
 import io.github.barqallayl.burkan.core.model.RendererStatus
+import io.github.barqallayl.burkan.core.shell.PackageName
 
 enum class Headline {
     VulkanActive,

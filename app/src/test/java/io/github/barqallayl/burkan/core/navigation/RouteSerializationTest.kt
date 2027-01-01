@@ -21,6 +21,7 @@ class RouteSerializationTest {
             LogRoute,
             ExclusionsRoute,
             LicencesRoute,
+            LicenceRoute("org.example:library"),
         )
 
     @Test

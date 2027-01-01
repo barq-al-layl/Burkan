@@ -155,6 +155,7 @@ class AdbShellExecutorTest {
     /** Never delivers data; closing it wakes the read with an IOException, as libadb's stream does. */
     private class BlockingStream : ShellStream {
         private val released = CountDownLatch(1)
+
         @Volatile
         var closed = false
 

@@ -9,12 +9,14 @@ import io.github.barqallayl.burkan.core.shell.ReconnectingShellExecutor
 import io.github.barqallayl.burkan.core.shell.SettingKey
 import io.github.barqallayl.burkan.core.shell.ShellCommands
 import io.github.barqallayl.burkan.core.shell.ShellError
+import io.github.barqallayl.burkan.core.shell.ShellExecutor
 import io.github.barqallayl.burkan.core.shell.Surfaces
 import io.github.barqallayl.burkan.core.shell.fixture
 import io.github.barqallayl.burkan.feature.apply.FakeCapturedSettingsStorage
 import io.github.barqallayl.burkan.feature.apply.FakeDeviceSettings
 import io.github.barqallayl.burkan.feature.apply.FakeSystemUiRestarts
 import io.github.barqallayl.burkan.feature.apply.data.FixtureDevice.replyLikeFixtureDevice
+import io.github.barqallayl.burkan.feature.apply.model.AppProgress
 import io.github.barqallayl.burkan.feature.apply.model.ApplyError
 import io.github.barqallayl.burkan.feature.apply.model.RestoredSetting
 import io.github.barqallayl.burkan.feature.apply.model.StepKind
@@ -41,8 +43,12 @@ class ApplyRunnerTest {
     private val deviceSettings = FakeDeviceSettings()
     private val kept = FakeCapturedSettingsStorage()
     private val captured = CapturedSettings(kept, deviceSettings, clock)
-    private val runner = ApplyRunner(shell, cooldown, captured)
+    private val runner = runner(shell)
     private val records = mutableListOf<StepRecord>()
+
+    /** What guards a phone whose Vulkan crashes is tried in `ApplyControllerTest`, with the way back it leads to. */
+    private fun runner(shell: ShellExecutor, cooldown: SystemUiCooldown = this.cooldown) =
+        ApplyRunner(shell, cooldown, captured, vulkanProbe = null, crashWatch = null)
 
     private val restoreLines = listOf(
         "settings put system accelerometer_rotation '1'",
@@ -59,16 +65,17 @@ class ApplyRunnerTest {
         plan.steps.forEachIndexed { failing, step ->
             val shell = FakeShellExecutor().apply {
                 replyLikeFixtureDevice()
-                fail(step.command, ShellError.ConnectionLost)
+                fail(step.commands.single(), ShellError.ConnectionLost)
             }
             val records = mutableListOf<StepRecord>()
 
-            ApplyRunner(shell, cooldown, captured).run(plan) { records += it }
+            runner(shell).run(plan) { records += it }
 
             // Nothing after the restore: System UI is not restarted after a failure. The keyboard's restart reads
             // the default keyboard first.
             val ran = plan.steps.take(failing + 1).flatMap { ran ->
-                listOfNotNull(DEFAULT_KEYBOARD.takeIf { ran.kind == StepKind.RestartKeyboard }, ran.command.line)
+                listOfNotNull(DEFAULT_KEYBOARD.takeIf { ran.kind == StepKind.RestartKeyboard }) +
+                    ran.commands.map { it.line }
             }
             assertEquals(ran + restoreLines, shell.lines, "failing at step $failing")
             assertEquals(StepRecord(step.kind, ShellError.ConnectionLost), records[failing])
@@ -191,7 +198,7 @@ class ApplyRunnerTest {
     fun `a connection dropped at any step is picked up again, and only harmless commands are sent twice`() =
         runTest {
             val plan = LightApplyPlan.create(openGlEverywhere)
-            val commands = plan.steps.map { it.command } + ShellCommands.crash(ShellCommands.SystemUi) +
+            val commands = plan.steps.map { it.commands.single() } + ShellCommands.crash(ShellCommands.SystemUi) +
                 ShellCommands.gfxInfo(ShellCommands.SystemUi)
             commands.forEach { dropped ->
                 val shell = FakeShellExecutor().apply {
@@ -205,7 +212,7 @@ class ApplyRunnerTest {
                 }
                 val records = mutableListOf<StepRecord>()
 
-                ApplyRunner(reconnecting, SystemUiCooldown(FakeSystemUiRestarts(), clock), captured).run(plan) {
+                runner(reconnecting, SystemUiCooldown(FakeSystemUiRestarts(), clock)).run(plan) {
                     records += it
                 }
 
@@ -227,9 +234,62 @@ class ApplyRunnerTest {
         }
 
     @Test
+    fun `a step sent in batches says how far it has got after each`() = runTest {
+        val progress = mutableListOf<AppProgress>()
+
+        runner.run(
+            batchedStop,
+            onProgress = { kind, done ->
+                assertEquals(StepKind.StopApps(60), kind)
+                progress += done
+            },
+        ) { records += it }
+
+        assertEquals(listOf(0, 25, 50, 60).map { AppProgress(it, 60) }, progress)
+        assertEquals(batchedStop.steps.single().commands.map { it.line }, shell.lines)
+        assertEquals(listOf(StepRecord(StepKind.StopApps(60))), records)
+    }
+
+    @Test
+    fun `a failing batch fails its step and sends none after it`() = runTest {
+        val second = batchedStop.steps.single().commands[1]
+        shell.reply(second, exitCode = 1, stderr = "broken")
+
+        runner.run(batchedStop) { records += it }
+
+        assertEquals(batchedStop.steps.single().commands.take(2).map { it.line }, shell.lines)
+        assertEquals(listOf(StepRecord(StepKind.StopApps(60), ApplyError.CommandFailed(1, "broken"))), records)
+    }
+
+    @Test
+    fun `a run cancelled during a batch sends no further batch`() = runTest {
+        val first = batchedStop.steps.single().commands.first()
+        shell.beforeEach = { if (it == first) awaitCancellation() }
+
+        val run = launch { runner.run(batchedStop) { records += it } }
+        runCurrent()
+        run.cancel()
+        run.join()
+
+        assertEquals(listOf(first.line), shell.lines)
+    }
+
+    @Test
+    fun `a step of one batch says nothing of how far it has got`() = runTest {
+        val few = List(3) { PackageName.known("org.example.app$it") }
+        val step = appsStep(StepKind.StopApps(3), few) { batch, _ -> ShellCommands.stopAll(batch) }
+        val plan = ApplyPlan(steps = listOf(step))
+        var reported = false
+
+        runner.run(plan, onProgress = { _, _ -> reported = true }) { records += it }
+
+        assertEquals(false, reported, "one command has nothing to show between start and end")
+    }
+
+    @Test
     fun `cancelling a run still restores the settings, then cancels`() = runTest {
         val plan = fullPlan()
-        val stopAll = plan.steps.single { it.kind is StepKind.StopApps }.command
+        val stopAll = plan.steps.single { it.kind is StepKind.StopApps }.commands.single()
         shell.beforeEach = { if (it == stopAll) awaitCancellation() }
 
         val run = launch { runner.run(plan) { records += it } }
@@ -361,7 +421,7 @@ class ApplyRunnerTest {
     @Test
     fun `a run cancelled part way lets go of what it kept once the settings are back`() = runTest {
         val plan = fullPlan()
-        val stopAll = plan.steps.single { it.kind is StepKind.StopApps }.command
+        val stopAll = plan.steps.single { it.kind is StepKind.StopApps }.commands.single()
         shell.beforeEach = { if (it == stopAll) awaitCancellation() }
 
         val run = launch { runner.run(plan) { records += it } }
@@ -388,6 +448,15 @@ class ApplyRunnerTest {
         status = RendererStatus(Renderer.OpenGL, Renderer.OpenGL, Renderer.OpenGL, Renderer.OpenGL),
         launcher = FixtureDevice.Launcher,
         keyboard = FixtureDevice.Keyboard,
+    )
+
+    /** Sixty apps to stop: two batches of 25 and one of 10. */
+    private val batchedStop = ApplyPlan(
+        steps = listOf(
+            appsStep(StepKind.StopApps(60), List(60) { PackageName.known("org.example.app$it") }) { batch, _ ->
+                ShellCommands.stopAll(batch)
+            },
+        ),
     )
 
     private val systemUiOnly = ApplyPlan(steps = emptyList(), restartSystemUi = true)

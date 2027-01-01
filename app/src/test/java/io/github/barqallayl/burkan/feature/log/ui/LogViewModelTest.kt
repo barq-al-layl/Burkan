@@ -39,13 +39,17 @@ class LogViewModelTest {
     }
 
     @Test
-    fun `share hands the runs to the screen`() = runTest {
-        LogViewModel(RunLogStore(FakeRunLogStorage(listOf(run)), backgroundScope)).testWithInternalState(this) {
+    fun `share hands only the visible runs to the screen`() = runTest {
+        val failed = run.copy(result = RunResult.Failed)
+        val runs = listOf(run, failed)
+        LogViewModel(RunLogStore(FakeRunLogStorage(runs), backgroundScope)).testWithInternalState(this) {
             val reading = runOnCreate()
-            expectInternalState(LogState(runs = listOf(run)))
+            expectInternalState(LogState(runs = runs))
 
-            containerHost.share()
-            expectSideEffect(LogSideEffect.Share(listOf(run)))
+            containerHost.share(listOf(failed))
+            expectSideEffect(LogSideEffect.Share(listOf(failed)))
+            containerHost.share(runs)
+            expectSideEffect(LogSideEffect.Share(runs))
 
             reading.cancel()
         }
@@ -57,7 +61,7 @@ class LogViewModelTest {
             val reading = runOnCreate()
             expectInternalState(LogState(runs = emptyList()))
 
-            containerHost.share().join()
+            containerHost.share(emptyList()).join()
             expectNoItems()
 
             reading.cancel()

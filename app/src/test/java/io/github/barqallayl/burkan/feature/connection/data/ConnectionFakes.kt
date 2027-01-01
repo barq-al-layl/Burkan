@@ -16,6 +16,7 @@ import io.github.barqallayl.burkan.core.shell.ShellStream
 import io.github.barqallayl.burkan.core.shell.exit
 import io.github.barqallayl.burkan.core.shell.packet
 import io.github.barqallayl.burkan.feature.connection.model.ConnectionError
+import io.github.barqallayl.burkan.feature.connection.model.ConnectionRoute
 import io.github.barqallayl.burkan.feature.connection.model.PairingError
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +30,7 @@ import kotlin.time.Duration
 class FakeAdbClient : AdbClient {
     val calls = mutableListOf<String>()
     var dropOpens = 0
+    val refusedPorts = mutableSetOf<Int>()
     val connectResults = mutableMapOf<String, Either<ConnectionError, Unit>>()
     val pairResults = mutableMapOf<String, Either<PairingError, Unit>>()
 
@@ -39,6 +41,7 @@ class FakeAdbClient : AdbClient {
 
     override suspend fun connect(host: String, port: Int): Either<ConnectionError, Unit> {
         calls += "connect $host:$port"
+        if (port in refusedPorts) return ConnectionError.ConnectFailed.left()
         return connectResults[host] ?: Unit.right()
     }
 
@@ -59,17 +62,20 @@ class FakeAdbDiscovery : AdbDiscovery {
     val endpoints = mutableMapOf<AdbService, AdbEndpoint>()
     val searches = mutableListOf<AdbService>()
     var allowed = true
+    var onSearch: () -> Unit = {}
 
     override fun isAllowed(): Boolean = allowed
 
     override suspend fun find(service: AdbService, timeout: Duration): AdbEndpoint? {
         searches += service
+        onSearch()
         return endpoints[service]
     }
 }
 
 /**
- * A switch that holds what is written, unless the system "refuses" by resetting it. [onSwitchedOn] runs on each
+ * A switch that holds what is written, unless the system "refuses" by resetting it, and reads as off while [hidden].
+ * With [staysOnWhereRefused] it is Android 17's, which stays on with nothing behind it. [onSwitchedOn] runs on each
  * write that leaves it on, as adbd starting when the switch is written.
  */
 class FakeWirelessDebugging(
@@ -78,6 +84,8 @@ class FakeWirelessDebugging(
     wifi: Boolean = true,
     var systemRefuses: Boolean = false,
     var forgetsPairings: Boolean = false,
+    var hidden: Boolean = false,
+    override var staysOnWhereRefused: Boolean = false,
 ) : WirelessDebugging {
     val writes = mutableListOf<Boolean>()
     var onSwitchedOn: () -> Unit = {}
@@ -91,7 +99,7 @@ class FakeWirelessDebugging(
 
     override val wifiConnected = MutableStateFlow(wifi)
 
-    override fun isOn(): Boolean = on
+    override fun isOn(): Boolean = on && !hidden
 
     override fun set(on: Boolean): Boolean {
         if (!permitted) return false
@@ -106,6 +114,11 @@ class FakeWirelessDebugging(
     override fun isWifiConnected(): Boolean = wifi
 
     override fun forgetsPairings(): Boolean = forgetsPairings
+
+    override fun keepPairings(): Boolean {
+        if (permitted) forgetsPairings = false
+        return permitted
+    }
 }
 
 /**
@@ -156,6 +169,7 @@ class FakeShellAccess(private val shell: ShellExecutor) : ShellAccess {
     val settles = mutableListOf<Duration>()
     val patiences = mutableListOf<Duration>()
     val backends = mutableListOf<ShellBackend?>()
+    var route: ConnectionRoute? = ConnectionRoute.Loopback
 
     override suspend fun <T> withShell(
         settle: Duration,
@@ -170,6 +184,8 @@ class FakeShellAccess(private val shell: ShellExecutor) : ShellAccess {
         delay(settle)
         return failure?.left() ?: block(shell).right()
     }
+
+    override fun route(backend: ShellBackend): ConnectionRoute? = route
 
     override suspend fun release() {
         releases++

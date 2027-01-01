@@ -25,11 +25,10 @@ class ApplyPlanTest {
         assertEquals(
             listOf(
                 "setprop debug.hwui.renderer skiavk",
-                "am force-stop com.sec.android.app.launcher; sleep 2; " +
-                    "am start -a android.intent.action.MAIN -c android.intent.category.HOME",
+                RESTART_LAUNCHER,
                 "am crash \"\$(pidof -s com.samsung.android.honeyboard || echo com.samsung.android.honeyboard)\"",
             ),
-            plan.steps.map { it.command.line },
+            plan.steps.map { it.commands.single().line },
         )
         assertTrue(plan.restartSystemUi)
         assertTrue(plan.restore.isEmpty())
@@ -117,11 +116,10 @@ class ApplyPlanTest {
         assertEquals(
             listOf(
                 "setprop debug.hwui.renderer ''",
-                "am force-stop com.sec.android.app.launcher; sleep 2; " +
-                    "am start -a android.intent.action.MAIN -c android.intent.category.HOME",
+                RESTART_LAUNCHER,
                 "am crash \"\$(pidof -s com.samsung.android.honeyboard || echo com.samsung.android.honeyboard)\"",
             ),
-            plan.steps.map { it.command.line },
+            plan.steps.map { it.commands.single().line },
         )
         assertEquals(StepKind.ClearRenderer, plan.steps.first().kind)
         assertTrue(plan.restartSystemUi)
@@ -148,7 +146,7 @@ class ApplyPlanTest {
         val reader = PackageName.known("net.example.reader")
         val plan = fullPlan(
             installed = listOf(ShellCommands.SystemUi, FixtureDevice.Launcher, notes, reader, chat),
-            running = setOf(notes, chat, reader),
+            open = setOf(notes, chat, reader),
             keyboard = FixtureDevice.Keyboard,
             // The surfaces are behind too, and named among the open apps: they are still not this run's to restart.
             only = setOf(chat, notes, ShellCommands.SystemUi, FixtureDevice.Launcher),
@@ -179,7 +177,7 @@ class ApplyPlanTest {
     fun `full apply restarts System UI only after everything else, the restore included`() {
         val plan = fullPlan(
             installed = names("org.example.app"),
-            running = names("org.example.app").toSet(),
+            open = names("org.example.app").toSet(),
             keyboard = FixtureDevice.Keyboard,
             captured = mapOf(RestoredSetting.AutoRotation to "1"),
         )
@@ -196,7 +194,7 @@ class ApplyPlanTest {
         )
         assertEquals(listOf(ApplyStep.RestoreSetting(RestoredSetting.AutoRotation, "1")), plan.restore)
         assertTrue(plan.restartSystemUi)
-        assertTrue(plan.steps.none { it.command == ShellCommands.crash(ShellCommands.SystemUi) })
+        assertTrue(plan.steps.none { it.commands.single() == ShellCommands.crash(ShellCommands.SystemUi) })
     }
 
     @Test
@@ -245,7 +243,7 @@ class ApplyPlanTest {
     }
 
     @Test
-    fun `full apply relaunches what was stopped and was running or backs a widget`() {
+    fun `full apply relaunches what was stopped and was open or backs a widget`() {
         val plan = fullPlan(
             installed = names(
                 "com.android.systemui",
@@ -256,7 +254,7 @@ class ApplyPlanTest {
                 "org.example.idle",
                 "org.example.excluded",
             ),
-            running = names(
+            open = names(
                 "com.android.systemui",
                 "com.sec.android.app.launcher",
                 "org.example.running",
@@ -276,7 +274,29 @@ class ApplyPlanTest {
                 names("org.example.running", "org.example.provider", "org.example.host"),
                 front = FixtureDevice.Self,
             ),
-            relaunch.command,
+            relaunch.commands.single(),
+        )
+    }
+
+    @Test
+    fun `many apps are stopped and reopened a batch at a time, each once and in order, Burkan last`() {
+        val apps = List(60) { PackageName.known("org.example.app$it") }
+        val plan = fullPlan(installed = apps, open = apps.toSet())
+
+        val stop = plan.steps.single { it.kind is StepKind.StopApps }
+        assertEquals(StepKind.StopApps(60), stop.kind)
+        assertEquals(listOf(25, 25, 10), stop.appCounts)
+        assertEquals(apps.chunked(APPS_PER_COMMAND).map(ShellCommands::stopAll), stop.commands)
+
+        val relaunch = plan.steps.single { it.kind is StepKind.RelaunchApps }
+        assertEquals(listOf(25, 25, 10), relaunch.appCounts)
+        assertEquals(
+            listOf(
+                ShellCommands.launchAll(apps.take(25)),
+                ShellCommands.launchAll(apps.subList(25, 50)),
+                ShellCommands.launchAll(apps.drop(50), front = FixtureDevice.Self),
+            ),
+            relaunch.commands,
         )
     }
 
@@ -307,7 +327,7 @@ class ApplyPlanTest {
     fun `a limit restarts that many of the most recent apps, and reopens only those`() {
         val plan = fullPlan(
             installed = names("com.a", "com.b", "com.c", "com.d", "com.keep"),
-            running = names("com.a", "com.c", "com.d").toSet(),
+            open = names("com.a", "com.c", "com.d").toSet(),
             userExclusions = names("com.keep").toSet(),
             recent = names("com.d", "com.keep", "com.gone", "com.b", "com.d", "com.a"),
             limit = 2,
@@ -329,7 +349,7 @@ class ApplyPlanTest {
         installed: List<PackageName>,
         inputMethods: Set<PackageName> = emptySet(),
         wallpaper: PackageName? = null,
-        running: Set<PackageName> = emptySet(),
+        open: Set<PackageName> = emptySet(),
         widgets: WidgetPackages = WidgetPackages(emptySet(), emptySet()),
         keyboard: PackageName? = null,
         captured: Map<RestoredSetting, String?> = emptyMap(),
@@ -340,7 +360,7 @@ class ApplyPlanTest {
         only: Set<PackageName>? = null,
         target: Renderer = Vulkan,
     ): ApplyPlan = FullApplyPlan.create(
-        inputs = FullApplyInputs(installed, inputMethods, wallpaper, running, widgets, keyboard, captured),
+        inputs = FullApplyInputs(installed, inputMethods, wallpaper, open, widgets, keyboard, captured),
         userExclusions = userExclusions,
         self = FixtureDevice.Self,
         before = Surfaces(before, FixtureDevice.Launcher, keyboard),
@@ -362,7 +382,7 @@ class ApplyPlanTest {
     )
 
     private fun stopped(plan: ApplyPlan): List<PackageName> {
-        val line = plan.steps.single { it.kind is StepKind.StopApps }.command.line
+        val line = plan.steps.single { it.kind is StepKind.StopApps }.commands.single().line
         return line.removePrefix(STOP_ALL_PREFIX).split("; ").filter { it.startsWith("stop_app ") }
             .map { PackageName.known(it.removePrefix("stop_app ")) }
     }

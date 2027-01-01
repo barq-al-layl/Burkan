@@ -51,4 +51,27 @@ class CrashReportTest {
         assertTrue(text.length < 50_000)
         assertTrue(text.trimEnd().endsWith("(cut short)"))
     }
+
+    @Test
+    fun `a phone that will not say its version does not lose the error`() {
+        val lines = crashReportText(IllegalStateException("No such state"), "main", null, at, ZoneOffset.UTC).lines()
+
+        assertEquals("Burkan crash report (its version and the phone could not be read)", lines.first())
+        assertTrue("java.lang.IllegalStateException: No such state" in lines)
+    }
+
+    @Test
+    fun `the report ends with what was logged before the crash`() {
+        val log = listOf("Info: one", "Warn: two")
+        val text = crashReportText(IllegalStateException(), "main", source, at, ZoneOffset.UTC, log)
+
+        assertEquals(listOf("Logged before it, the newest last:") + log, text.trimEnd().lines().takeLast(3))
+    }
+
+    @Test
+    fun `a key an error quotes is not in the report`() {
+        val key = "MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSj"
+
+        assertTrue(key !in report(IllegalArgumentException("Not a key: $key")))
+    }
 }

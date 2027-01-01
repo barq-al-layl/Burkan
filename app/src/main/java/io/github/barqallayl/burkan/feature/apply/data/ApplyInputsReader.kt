@@ -38,11 +38,23 @@ class ApplyInputsReader(private val shell: ShellExecutor, private val captured: 
             installed = installed,
             inputMethods = parseInputMethodPackages(read(ShellCommands.listInputMethods()).bind()),
             wallpaper = parseWallpaperPackage(read(ShellCommands.dumpWallpaper()).bind()),
-            running = parseRunningPackages(read(ShellCommands.dumpProcesses()).bind(), installed.toSet()),
+            open = readOpen(installed).bind(),
             widgets = parseWidgetPackages(read(ShellCommands.dumpAppWidgets()).bind()),
             keyboard = readKeyboard().bind(),
             captured = RestoredSetting.entries.associateWith { setting -> capture(setting).bind() },
         )
+    }
+
+    /**
+     * The running apps the user would miss: those among the recent apps, and those at work in a foreground service, as a
+     * VPN is. Android keeps many more running that were never opened, and starting those would put their first screens
+     * and questions in front of the user. Where the recent apps cannot be read, every running app counts as open.
+     */
+    private suspend fun readOpen(installed: List<PackageName>): Either<AppError, Set<PackageName>> = either {
+        val processes = read(ShellCommands.dumpProcesses()).bind()
+        val running = parseRunningPackages(processes, installed.toSet())
+        val recent = parseRecentPackages(read(ShellCommands.dumpRecents(), failOnExitCode = false).bind())
+        if (recent.isEmpty()) running else running intersect (recent + parseForegroundServicePackages(processes))
     }
 
     /**

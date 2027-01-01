@@ -3,6 +3,11 @@ package io.github.barqallayl.burkan.feature.apply
 import android.app.NotificationManager
 import android.content.Intent
 import android.os.Looper
+import android.os.PowerManager
+import android.provider.Settings
+import androidx.core.app.NotificationCompat.EXTRA_TEXT
+import io.github.barqallayl.burkan.MainActivity
+import io.github.barqallayl.burkan.R
 import io.github.barqallayl.burkan.RoborazziTestApplication
 import io.github.barqallayl.burkan.core.shell.FakeShellExecutor
 import io.github.barqallayl.burkan.core.shell.ShellCommands
@@ -15,12 +20,15 @@ import io.github.barqallayl.burkan.feature.apply.data.CapturedSettings
 import io.github.barqallayl.burkan.feature.apply.data.FixedClock
 import io.github.barqallayl.burkan.feature.apply.data.FixtureDevice
 import io.github.barqallayl.burkan.feature.apply.data.SystemUiCooldown
+import io.github.barqallayl.burkan.feature.apply.model.ApplyError
 import io.github.barqallayl.burkan.feature.apply.model.ApplyKind
 import io.github.barqallayl.burkan.feature.apply.model.AutoApplyState
+import io.github.barqallayl.burkan.feature.apply.model.RestoredSetting
 import io.github.barqallayl.burkan.feature.apply.model.RunTrigger
 import io.github.barqallayl.burkan.feature.connection.data.FakeShellAccess
 import io.github.barqallayl.burkan.feature.connection.data.FakeShizukuClient
 import io.github.barqallayl.burkan.feature.connection.data.FakeWirelessDebugging
+import io.github.barqallayl.burkan.feature.connection.model.ConnectionError
 import io.github.barqallayl.burkan.feature.log.data.FakeRunLogStorage
 import io.github.barqallayl.burkan.feature.log.model.RunResult
 import kotlinx.coroutines.CompletableDeferred
@@ -65,6 +73,8 @@ class ApplyServiceTest {
         FixtureDevice.Self,
         FakeRunAnnouncer(),
         FakeShizukuClient(),
+        FakeUnfinishedRuns(),
+        FakeVulkanProbe(),
     )
     private val autoApply = AutoApply(
         settings,
@@ -76,6 +86,9 @@ class ApplyServiceTest {
         FakeRunAlerts(),
         lockEvents,
         FakeBootCount(),
+        FakeUnfinishedRuns(),
+        log,
+        FixedClock,
     )
 
     private fun intent() = Intent(application, ApplyService::class.java)
@@ -84,17 +97,89 @@ class ApplyServiceTest {
     private fun pass(seconds: Long) = shadowOf(Looper.getMainLooper()).idleFor(seconds, TimeUnit.SECONDS)
 
     @Test
-    fun `the two buttons that start a run each keep the run they are for`() {
+    fun `the applied notification opens a review while retry still starts the requested run`() {
         notifications.showApplied(behind = 2)
         notifications.showNotStarted(ApplyKind.Full)
 
         val shown = shadowOf(application.getSystemService(NotificationManager::class.java))
         val restart = shown.getNotification(ApplyNotifications.APPLIED_ID).actions.single().actionIntent
-        val start = shown.getNotification(ApplyNotifications.FAILURE_ID).actions.single().actionIntent
+        val start = shown.getNotification(ApplyNotifications.FAILURE_ID).actions.first().actionIntent
 
         assertNotEquals(restart, start)
-        assertEquals(ApplyKind.OpenApps.name, shadowOf(restart).savedIntent.getStringExtra(ApplyService.EXTRA_KIND))
+        val review = shadowOf(restart).savedIntent
+        assertEquals(MainActivity::class.java.name, review.component?.className)
+        assertEquals(MainActivity.ACTION_REVIEW_APPS, review.action)
+        assertEquals(null, review.getStringExtra(ApplyService.EXTRA_KIND))
         assertEquals(ApplyKind.Full.name, shadowOf(start).savedIntent.getStringExtra(ApplyService.EXTRA_KIND))
+    }
+
+    @Test
+    fun `a run that could not start offers to lift the battery restriction only while there is one`() {
+        val power = shadowOf(application.getSystemService(PowerManager::class.java))
+        val shown = shadowOf(application.getSystemService(NotificationManager::class.java))
+
+        power.setIgnoringBatteryOptimizations(application.packageName, false)
+        notifications.showNotStarted(ApplyKind.Light)
+        val restricted = shown.getNotification(ApplyNotifications.FAILURE_ID)
+        val labels: List<String> = restricted.actions.map { it.title.toString() }
+        assertEquals(
+            listOf(
+                application.getString(R.string.apply_not_started_action),
+                application.getString(R.string.apply_not_started_unrestrict_action),
+            ),
+            labels,
+        )
+        assertEquals(
+            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+            shadowOf(restricted.actions[1].actionIntent).savedIntent.action,
+        )
+
+        power.setIgnoringBatteryOptimizations(application.packageName, true)
+        notifications.showNotStarted(ApplyKind.Light)
+        val exempt = shown.getNotification(ApplyNotifications.FAILURE_ID)
+        val exemptLabels: List<String> = exempt.actions.map { it.title.toString() }
+        assertEquals(listOf(application.getString(R.string.apply_not_started_action)), exemptLabels)
+        assertEquals(application.getString(R.string.apply_not_started_text), exempt.extras.getString(EXTRA_TEXT))
+    }
+
+    @Test
+    fun `a failed apply after a restart can be tried again from its notification`() {
+        notifications.showFailure(ConnectionError.ConnectFailed)
+        val failed = shadowOf(application.getSystemService(NotificationManager::class.java))
+            .getNotification(ApplyNotifications.FAILURE_ID)
+        val retry = failed.actions.single()
+        assertEquals(application.getString(R.string.apply_retry_action), retry.title.toString())
+        assertEquals(ApplyService.ACTION_AUTOMATIC, shadowOf(retry.actionIntent).savedIntent.action)
+    }
+
+    @Test
+    fun `a run that Vulkan's crashes ended is not offered again from its notification`() {
+        notifications.showFailure(ApplyError.CrashesOnVulkan)
+        val shown = shadowOf(application.getSystemService(NotificationManager::class.java))
+            .getNotification(ApplyNotifications.FAILURE_ID)
+
+        assertEquals(application.getString(R.string.error_crashes_on_vulkan), shown.extras.getString(EXTRA_TEXT))
+        assertTrue(shown.actions.isNullOrEmpty())
+    }
+
+    @Test
+    fun `a setting a run could not put back is named, and opened where it has a page`() {
+        val shown = shadowOf(application.getSystemService(NotificationManager::class.java))
+
+        notifications.showFailure(ApplyError.SettingNotRestored(RestoredSetting.AccessibilityServices))
+        val accessibility = shown.getNotification(ApplyNotifications.FAILURE_ID)
+        assertEquals(
+            application.getString(R.string.error_accessibility_not_restored),
+            accessibility.extras.getString(EXTRA_TEXT),
+        )
+        assertEquals(
+            Settings.ACTION_ACCESSIBILITY_SETTINGS,
+            shadowOf(accessibility.actions[1].actionIntent).savedIntent.action,
+        )
+
+        // Auto-rotate is a switch in the quick panel, with no page to open.
+        notifications.showFailure(ApplyError.SettingNotRestored(RestoredSetting.AutoRotation))
+        assertEquals(1, shown.getNotification(ApplyNotifications.FAILURE_ID).actions.size)
     }
 
     @Test

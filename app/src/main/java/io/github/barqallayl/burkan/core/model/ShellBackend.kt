@@ -7,4 +7,12 @@ enum class ShellBackend {
 
     /** Asks Shizuku, which the user keeps running, for a shell. */
     Shizuku,
+    ;
+
+    /** The one a user changes to from this one. */
+    val other: ShellBackend
+        get() = when (this) {
+            WirelessDebugging -> Shizuku
+            Shizuku -> WirelessDebugging
+        }
 }

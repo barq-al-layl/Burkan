@@ -49,10 +49,15 @@ class PairingRepository(
         if (paired == null) mutableStatus.value = PairingStatus.Failed(PairingError.TimedOut)
     }
 
-    /** Pairs with [code] as typed: spaces are ignored, anything else must be six digits. */
+    /**
+     * Pairs with [code] as typed: spaces are ignored, anything else must be six digits. They may be any language's: an
+     * Arabic keyboard types ١٢٣ for the 123 the phone shows, and the phone takes only 0 to 9.
+     */
     suspend fun pair(code: String): Either<PairingError, Unit> = pairing.withLock {
         val result = either {
             val digits = code.filterNot { it.isWhitespace() }
+                .map { typed -> typed.digitToIntOrNull()?.digitToChar() ?: typed }
+                .joinToString("")
             ensure(CODE.matches(digits)) { PairingError.InvalidCode }
             ensure(discovery.isAllowed()) { PairingError.LocalNetworkDenied }
             mutableStatus.value = PairingStatus.Pairing

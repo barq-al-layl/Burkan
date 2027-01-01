@@ -1,7 +1,6 @@
 package io.github.barqallayl.burkan.feature.apply
 
 import androidx.compose.ui.graphics.ImageBitmap
-import io.github.barqallayl.burkan.feature.apply.model.RunTrigger
 import io.github.barqallayl.burkan.core.model.AppError
 import io.github.barqallayl.burkan.core.shell.PackageName
 import io.github.barqallayl.burkan.core.shell.SettingKey
@@ -9,23 +8,29 @@ import io.github.barqallayl.burkan.feature.apply.data.AutoApplyStorage
 import io.github.barqallayl.burkan.feature.apply.data.BootCount
 import io.github.barqallayl.burkan.feature.apply.data.CapturedSettingsStorage
 import io.github.barqallayl.burkan.feature.apply.data.DeviceSettings
+import io.github.barqallayl.burkan.feature.apply.data.FixedClock
 import io.github.barqallayl.burkan.feature.apply.data.FixtureDevice
-import io.github.barqallayl.burkan.feature.apply.data.SettingRead
 import io.github.barqallayl.burkan.feature.apply.data.LockEvents
 import io.github.barqallayl.burkan.feature.apply.data.RecentApps
 import io.github.barqallayl.burkan.feature.apply.data.RunAlerts
 import io.github.barqallayl.burkan.feature.apply.data.RunAnnouncer
+import io.github.barqallayl.burkan.feature.apply.data.SettingRead
 import io.github.barqallayl.burkan.feature.apply.data.SystemUiRestarts
+import io.github.barqallayl.burkan.feature.apply.data.UnfinishedRuns
+import io.github.barqallayl.burkan.feature.apply.data.VulkanProbe
 import io.github.barqallayl.burkan.feature.apply.data.WifiWatch
 import io.github.barqallayl.burkan.feature.apply.model.ApplyKind
 import io.github.barqallayl.burkan.feature.apply.model.AutoApplyState
 import io.github.barqallayl.burkan.feature.apply.model.RestartScope
 import io.github.barqallayl.burkan.feature.apply.model.RestoredSetting
+import io.github.barqallayl.burkan.feature.apply.model.RunTrigger
 import io.github.barqallayl.burkan.feature.log.model.RunLogEntry
 import io.github.barqallayl.burkan.feature.settings.data.AppIcons
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
 class FakeApplyLauncher : ApplyLauncher {
@@ -86,9 +91,14 @@ class FakeAutoApplyStorage(initial: AutoApplyState = AutoApplyState()) : AutoApp
     }
 }
 
-/** The phone's boot count, which a test raises to play a restart. */
-class FakeBootCount(var count: Int? = 1) : BootCount {
+/**
+ * The phone's boot count, which a test raises to play a restart. The phone has just started, unless [startedAt] says
+ * otherwise, as where only Android's core started again.
+ */
+class FakeBootCount(var count: Int? = 1, var startedAt: Instant = FixedClock.now()) : BootCount {
     override fun current(): Int? = count
+
+    override fun startedAt(): Instant = startedAt
 }
 
 class FakeWifiWatch(var active: Long? = null) : WifiWatch {
@@ -139,16 +149,17 @@ class FakeRunAlerts : RunAlerts {
     }
 }
 
-/** Remembers every run it was told of, oldest first. */
+/** Remembers every run it was told of, oldest first, and which of them left System UI for the lock. */
 class FakeRunAnnouncer : RunAnnouncer {
     val finished = mutableListOf<RunLogEntry>()
+    val waitsForLock = mutableListOf<Boolean>()
 
-    override fun finished(run: RunLogEntry) {
+    override fun finished(run: RunLogEntry, waitsForLock: Boolean) {
         finished += run
+        this.waitsForLock += waitsForLock
     }
 }
 
-/** The phone locks when a test says so, and stays locked until [locked] is set back to false: the user unlocked. */
 /** Usage access as the phone would have it: refused until [allowed], then [recent], most recent first. */
 class FakeRecentApps(var allowed: Boolean = false, var recent: List<PackageName> = emptyList()) : RecentApps {
     override fun isAllowed(): Boolean = allowed
@@ -156,6 +167,7 @@ class FakeRecentApps(var allowed: Boolean = false, var recent: List<PackageName>
     override suspend fun byRecency(): List<PackageName> = if (allowed) recent else emptyList()
 }
 
+/** The phone locks when a test says so, and stays locked until [locked] is set back to false: the user unlocked. */
 class FakeLockEvents : LockEvents {
     private val mutableLocks = MutableSharedFlow<Unit>()
     override val locks: Flow<Unit> = mutableLocks
@@ -167,6 +179,46 @@ class FakeLockEvents : LockEvents {
     }
 
     override fun isLocked(): Boolean = locked
+}
+
+/** A graphics driver that works, unless it [breaks]. */
+class FakeVulkanProbe(var breaks: Boolean = false) : VulkanProbe {
+    var trials = 0
+    var whileTrying: () -> Unit = {}
+
+    override suspend fun crashes(): Boolean {
+        trials++
+        whileTrying()
+        // As the real one, which waits for an answer.
+        delay(100.milliseconds)
+        return breaks
+    }
+}
+
+/** [unfinished] while a run is under way; [inARow] is how many restarts in a row have cut one short so far. */
+class FakeUnfinishedRuns(var inARow: Int = 0) : UnfinishedRuns {
+    private var beganAt: Instant? = null
+    val unfinished: Boolean get() = beganAt != null
+
+    /** How many runs set about putting the phone on Vulkan. */
+    var begun = 0
+
+    override suspend fun begins(at: Instant) {
+        beganAt = at
+        begun++
+    }
+
+    override suspend fun ended() {
+        beganAt = null
+    }
+
+    override suspend fun began(): Instant? = beganAt
+
+    override suspend fun countRestart(at: Instant): Int {
+        inARow = if (UnfinishedRuns.cutsShort(beganAt, at)) inARow + 1 else 0
+        beganAt = null
+        return inARow
+    }
 }
 
 class FakeSystemUiRestarts : SystemUiRestarts {

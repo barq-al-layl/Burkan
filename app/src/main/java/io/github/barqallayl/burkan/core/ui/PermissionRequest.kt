@@ -24,15 +24,18 @@ fun rememberPermissionRequest(
     permission: String,
     settingsIntent: (Context) -> Intent,
     onResult: (granted: Boolean) -> Unit,
+    onSettingsRequired: () -> Unit = {},
 ): () -> Unit {
     val activity = LocalActivity.current
     val currentOnResult by rememberUpdatedState(onResult)
+    val currentOnSettingsRequired by rememberUpdatedState(onSettingsRequired)
     // Whether Android would explain itself before this request: false both before and after a refusal means its
     // dialog never showed.
     val explainedBefore = remember { booleanArrayOf(false) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (!granted && activity != null && !explainedBefore[0] && !activity.explains(permission)) {
-            activity.openSettings(settingsIntent(activity))
+        if (!granted && activity != null && !activity.explains(permission)) {
+            currentOnSettingsRequired()
+            if (!explainedBefore[0]) activity.openSettings(settingsIntent(activity))
         }
         currentOnResult(granted)
     }

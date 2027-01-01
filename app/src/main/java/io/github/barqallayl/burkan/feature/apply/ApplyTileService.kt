@@ -13,6 +13,7 @@ import io.github.barqallayl.burkan.R
 import io.github.barqallayl.burkan.core.storage.DeviceStateStorage
 import io.github.barqallayl.burkan.feature.apply.data.ApplyController
 import io.github.barqallayl.burkan.feature.apply.data.ApplyRunState
+import io.github.barqallayl.burkan.feature.apply.data.AutoApplyStorage
 import io.github.barqallayl.burkan.feature.apply.data.ExternalTrigger
 import io.github.barqallayl.burkan.feature.apply.data.TileStatus
 import io.github.barqallayl.burkan.feature.apply.data.tileStatus
@@ -39,6 +40,7 @@ class ApplyTileService(
     private val controller: ApplyController,
     private val runLog: RunLogStorage,
     private val deviceState: DeviceStateStorage,
+    private val autoApply: AutoApplyStorage,
     private val trigger: ExternalTrigger,
     private val clock: Clock,
 ) : TileService() {
@@ -49,10 +51,15 @@ class ApplyTileService(
     override fun onStartListening() {
         listening?.cancel()
         listening = scope.launch {
-            combine(runLog.runs, controller.state, deviceState.isSetupComplete) { runs, run, setupComplete ->
+            combine(
+                runLog.runs,
+                controller.state,
+                deviceState.isSetupComplete,
+                autoApply.state,
+            ) { runs, run, setupComplete, auto ->
                 // When the phone started, by its own clock: now, less the time it has been up.
                 val bootedAt = clock.now() - SystemClock.elapsedRealtime().milliseconds
-                tileStatus(runs, run is ApplyRunState.Running, setupComplete, bootedAt)
+                tileStatus(runs, run is ApplyRunState.Running, setupComplete, auto.systemUiAtNextLock, bootedAt)
             }.collect(::show)
         }
     }
@@ -80,7 +87,7 @@ class ApplyTileService(
     private fun show(status: TileStatus) {
         val tile = qsTile ?: return
         tile.state = when (status) {
-            TileStatus.Active -> Tile.STATE_ACTIVE
+            TileStatus.Active, TileStatus.WaitingForLock -> Tile.STATE_ACTIVE
             TileStatus.Inactive -> Tile.STATE_INACTIVE
             TileStatus.Busy, TileStatus.Unavailable -> Tile.STATE_UNAVAILABLE
         }
@@ -88,6 +95,7 @@ class ApplyTileService(
         tile.subtitle = getString(
             when (status) {
                 TileStatus.Active -> R.string.tile_active
+                TileStatus.WaitingForLock -> R.string.tile_waiting
                 TileStatus.Inactive -> R.string.tile_inactive
                 TileStatus.Busy -> R.string.tile_busy
                 TileStatus.Unavailable -> R.string.tile_unavailable

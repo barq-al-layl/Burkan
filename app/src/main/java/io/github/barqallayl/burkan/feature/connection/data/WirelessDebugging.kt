@@ -7,6 +7,7 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import android.os.Build
 import android.provider.Settings
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -26,6 +27,12 @@ interface WirelessDebugging {
 
     fun canSwitch(): Boolean
 
+    /**
+     * Whether the switch can stay on where Android does not start wireless debugging: without Wi-Fi, or on a network
+     * the user has not allowed. Up to Android 16 the system puts it back to off there.
+     */
+    val staysOnWhereRefused: Boolean
+
     /** Whether the phone is connected to a Wi-Fi network, which need not be the one it reaches the internet through. */
     fun isWifiConnected(): Boolean
 
@@ -37,11 +44,17 @@ interface WirelessDebugging {
     val wifiConnected: Flow<Boolean>
 
     /**
-     * Whether Android forgets a paired device that has not connected for a while: 7 days, unless the user set
-     * another time or switched on Developer options' "Disable adb authorization timeout". A forgotten app has to
-     * pair again before it can connect. False when the phone will not say.
+     * Whether Android ends a pairing some time after it was made: 7 days, unless that limit was switched off, here or
+     * by Developer options' "Disable adb authorization timeout". Connecting over Wi-Fi does not start the time again.
+     * An app whose pairing has ended has to pair again before it can connect. False when the phone will not say.
      */
     fun forgetsPairings(): Boolean
+
+    /**
+     * Switches that limit off, for every computer the phone trusts and not Burkan alone, so only when the user asks.
+     * False when the app does not hold `WRITE_SECURE_SETTINGS`, so nothing was written.
+     */
+    fun keepPairings(): Boolean
 }
 
 @Inject
@@ -57,6 +70,8 @@ class SettingsWirelessDebugging(private val application: Application) : Wireless
 
     override fun canSwitch(): Boolean =
         application.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
+
+    override val staysOnWhereRefused: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN
 
     override fun isWifiConnected(): Boolean =
         application.getSystemService(ConnectivityManager::class.java).wifiNetwork() != null
@@ -86,13 +101,16 @@ class SettingsWirelessDebugging(private val application: Application) : Wireless
         false
     }
 
+    override fun keepPairings(): Boolean =
+        canSwitch() && Settings.Global.putLong(application.contentResolver, ADB_ALLOWED_CONNECTION_TIME, 0L)
+
     private companion object {
         /** `Settings.Global.ADB_WIFI_ENABLED`, which is hidden from the SDK. */
         const val ADB_WIFI_ENABLED = "adb_wifi_enabled"
 
         /**
-         * `Settings.Global.ADB_ALLOWED_CONNECTION_TIME`, hidden from the SDK: how long, in milliseconds, a key that
-         * has not connected stays authorised. 0 when the timeout is switched off.
+         * `Settings.Global.ADB_ALLOWED_CONNECTION_TIME`, hidden from the SDK: how long, in milliseconds, a key stays
+         * authorised. A connection over USB starts the time again, one over Wi-Fi does not. 0 when there is no limit.
          */
         const val ADB_ALLOWED_CONNECTION_TIME = "adb_allowed_connection_time"
 

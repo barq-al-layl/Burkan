@@ -6,19 +6,20 @@ import io.github.barqallayl.burkan.core.shell.PackageName
 import io.github.barqallayl.burkan.core.storage.FakeDeviceStateStorage
 import io.github.barqallayl.burkan.core.storage.FakeSettingsStorage
 import io.github.barqallayl.burkan.core.store.SettingsStore
-import io.github.barqallayl.burkan.designsystem.PaletteStyles
-import io.github.barqallayl.burkan.designsystem.SeedColors
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.feature.apply.FakeApplyLauncher
 import io.github.barqallayl.burkan.feature.apply.FakeAutoApplyStorage
 import io.github.barqallayl.burkan.feature.apply.FakeBootCount
 import io.github.barqallayl.burkan.feature.apply.FakeLockEvents
 import io.github.barqallayl.burkan.feature.apply.FakeRunAlerts
+import io.github.barqallayl.burkan.feature.apply.FakeUnfinishedRuns
 import io.github.barqallayl.burkan.feature.apply.FakeWifiWatch
 import io.github.barqallayl.burkan.feature.apply.data.AutoApply
+import io.github.barqallayl.burkan.feature.apply.data.FixedClock
 import io.github.barqallayl.burkan.feature.apply.model.AutoApplyState
 import io.github.barqallayl.burkan.feature.apply.model.WaitReason
 import io.github.barqallayl.burkan.feature.connection.data.FakeWirelessDebugging
+import io.github.barqallayl.burkan.feature.log.data.FakeRunLogStorage
 import io.github.barqallayl.burkan.feature.settings.model.About
 import io.github.barqallayl.burkan.feature.setup.data.ShellBackendSwitcher
 import io.github.barqallayl.burkan.feature.setup.model.SHARED_STEPS
@@ -46,6 +47,9 @@ class SettingsViewModelTest {
         FakeRunAlerts(),
         FakeLockEvents(),
         FakeBootCount(),
+        FakeUnfinishedRuns(),
+        FakeRunLogStorage(),
+        FixedClock,
     )
 
     private fun TestScope.viewModel() = SettingsViewModel(
@@ -109,16 +113,12 @@ class SettingsViewModelTest {
             containerHost.show(SettingsDialog.ThemeMode).join()
             containerHost.setThemeMode(ThemeMode.Dark).join()
             assertEquals(SettingsDialog.ThemeMode, containerHost.container.stateFlow.value.dialog)
-            containerHost.setSeedColor(SeedColors.Teal).join()
-            containerHost.setPaletteStyle(PaletteStyles.Vibrant).join()
             containerHost.setTurnOffWirelessDebugging(false).join()
             containerHost.setAllowExternalTriggers(false).join()
             cancelAndIgnoreRemainingItems()
         }
 
         assertEquals(ThemeMode.Dark, settings.themeMode.value)
-        assertEquals(SeedColors.Teal, settings.seedColor.value)
-        assertEquals(PaletteStyles.Vibrant, settings.paletteStyle.value)
         assertFalse(settings.turnOffWirelessDebugging.value)
         assertFalse(settings.allowExternalTriggers.value)
     }
@@ -142,10 +142,14 @@ class SettingsViewModelTest {
     fun `switching to Shizuku asks first, then keeps only the setup steps both ways share`() = runTest {
         viewModel().testWithInternalState(this) {
             containerHost.show(SettingsDialog.SwitchShellBackend).join()
-            assertEquals(ShellBackend.WirelessDebugging, settings.shellBackend.value, "nothing changes before the answer")
+            assertEquals(
+                ShellBackend.WirelessDebugging,
+                settings.shellBackend.value,
+                "nothing changes before the answer",
+            )
             assertTrue(deviceState.isSetupComplete.value)
 
-            containerHost.confirmSwitchShellBackend().join()
+            containerHost.confirmSwitchShellBackend(ShellBackend.Shizuku).join()
             cancelAndIgnoreRemainingItems()
         }
 
@@ -161,7 +165,7 @@ class SettingsViewModelTest {
         deviceState.setupStepsDone.value = 5
 
         viewModel().testWithInternalState(this) {
-            containerHost.confirmSwitchShellBackend().join()
+            containerHost.confirmSwitchShellBackend(ShellBackend.WirelessDebugging).join()
             cancelAndIgnoreRemainingItems()
         }
 
@@ -171,12 +175,22 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `an answer that comes twice does not switch back`() = runTest {
+        viewModel().testWithInternalState(this) {
+            repeat(2) { containerHost.confirmSwitchShellBackend(ShellBackend.Shizuku).join() }
+            cancelAndIgnoreRemainingItems()
+        }
+
+        assertEquals(ShellBackend.Shizuku, settings.shellBackend.value)
+    }
+
+    @Test
     fun `switching stops any wait for the way it leaves`() = runTest {
         autoApplyStorage.state.value = AutoApplyState(WaitReason.Wifi)
         wifiWatch.watching = true
 
         viewModel().testWithInternalState(this) {
-            containerHost.confirmSwitchShellBackend().join()
+            containerHost.confirmSwitchShellBackend(ShellBackend.Shizuku).join()
             cancelAndIgnoreRemainingItems()
         }
 
@@ -189,7 +203,7 @@ class SettingsViewModelTest {
         deviceState.setupStepsDone.value = 0
 
         viewModel().testWithInternalState(this) {
-            containerHost.confirmSwitchShellBackend().join()
+            containerHost.confirmSwitchShellBackend(ShellBackend.Shizuku).join()
             cancelAndIgnoreRemainingItems()
         }
 
@@ -221,6 +235,14 @@ class SettingsViewModelTest {
         viewModel().testWithInternalState(this) {
             containerHost.reportProblem()
             expectSideEffect(SettingsSideEffect.OpenUrl(About.REPORT_URL))
+        }
+    }
+
+    @Test
+    fun `notifications open Burkan's page in the phone's Settings`() = runTest {
+        viewModel().testWithInternalState(this) {
+            containerHost.openNotificationSettings()
+            expectSideEffect(SettingsSideEffect.OpenNotificationSettings)
         }
     }
 
