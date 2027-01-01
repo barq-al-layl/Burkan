@@ -7,6 +7,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -71,7 +72,7 @@ fun materialTypography(fontFamily: FontFamily): Typography {
 }
 
 /** The Material style's type scale, made once. */
-val MaterialTypography: Typography = materialTypography(GoogleSansFlex)
+val MaterialTypography: Typography = materialTypography(GoogleSansFlex).withEvenLines()
 
 /**
  * This scale with every paragraph laid out in the direction of its own words, on a screen laid out in [screen]. Left
@@ -116,5 +117,21 @@ internal fun Typography.inItsOwnDirection(screen: LayoutDirection): Typography {
         labelLargeEmphasized = labelLargeEmphasized.own(),
         labelMediumEmphasized = labelMediumEmphasized.own(),
         labelSmallEmphasized = labelSmallEmphasized.own(),
+    )
+}
+
+/**
+ * This scale with the lines of body text broken by looking at the whole paragraph and not at each line alone, which
+ * leaves them closer to one length.
+ */
+internal fun Typography.withEvenLines(): Typography {
+    fun TextStyle.even() = copy(lineBreak = LineBreak.Paragraph)
+    return copy(
+        bodyLarge = bodyLarge.even(),
+        bodyMedium = bodyMedium.even(),
+        bodySmall = bodySmall.even(),
+        bodyLargeEmphasized = bodyLargeEmphasized.even(),
+        bodyMediumEmphasized = bodyMediumEmphasized.even(),
+        bodySmallEmphasized = bodySmallEmphasized.even(),
     )
 }

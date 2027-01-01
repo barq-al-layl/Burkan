@@ -536,6 +536,8 @@ Metro, one graph:
   theme, takes `FilterFit.Shrink`: it stays one bar of buttons sharing the width at any text size. When the labels
   do not fit, the buttons drop their icons first, then the labels get smaller together until the longest fits, down
   to 11 sp.
+- **Body text breaks its lines by the paragraph** (`withEvenLines`), which leaves them closer to one length. Titles and
+  labels, which are short, break as they come, and so does a licence, whose web addresses it would break.
 - **One font is bundled, and none is downloaded.** The Material style is set in Google Sans Flex, Material 3
   Expressive's own face, carried as one variable file in `res/font` and set at each weight the scale asks for
   (`designsystem/Typography.kt`): display and the larger headlines bold, titles semibold, labels medium, body

@@ -218,4 +218,4 @@ internal val OneUiTypography: Typography = Typography().let { base ->
         ),
         titleSmall = base.titleSmall.copy(fontWeight = FontWeight.SemiBold, fontSize = 14.sp),
     )
-}
+}.withEvenLines()

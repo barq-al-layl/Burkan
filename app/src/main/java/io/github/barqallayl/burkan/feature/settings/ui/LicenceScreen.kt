@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import com.composables.icons.materialsymbols.MaterialSymbols
@@ -199,7 +200,8 @@ private fun LibraryDetails(
             BurkanSegment(index = 0, count = 1) {
                 Text(
                     readableLicence(text),
-                    style = MaterialTheme.typography.bodySmall,
+                    // Line by line: evened out, a paragraph with a web address in it breaks the address.
+                    style = MaterialTheme.typography.bodySmall.copy(lineBreak = LineBreak.Simple),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(16.dp),
                 )
