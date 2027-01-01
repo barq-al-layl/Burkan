@@ -37,10 +37,10 @@ class ThemeRevealTest {
     private val shown = mutableListOf<String>()
     private var scene: RevealScene? = null
 
-    private fun start() {
+    private fun start(shapeOf: (from: String, to: String) -> RevealShape = { _, _ -> RevealShape.Wipe }) {
         rule.mainClock.autoAdvance = false
         rule.setContent {
-            ThemeReveal(target) { applied ->
+            ThemeReveal(target, shapeOf) { applied ->
                 if (shown.lastOrNull() != applied) shown += applied
                 scene = LocalRevealScene.current
                 Box(Modifier.fillMaxSize())
@@ -135,6 +135,30 @@ class ThemeRevealTest {
         pass(1000)
 
         assertEquals(emptyList(), reveals())
+    }
+
+    @Test
+    fun `a reveal that ends after a newer one leaves the next alone`() {
+        // The circle takes 550 ms and the wipe 500, so the wipe, begun just after it, covers the screen first.
+        start { _, to -> if (to == "second") RevealShape.Circle else RevealShape.Wipe }
+        target = "second"
+        frame()
+        target = "third"
+        var waited = 0
+        do frame() while ((reveals().isNotEmpty() || shown.last() != "third") && ++waited < 100)
+
+        target = "fourth"
+        repeat(10) { frame() }
+
+        // The circle has ended by now, and the fourth look is still on its way down the screen.
+        assertEquals("fourth", shown.last())
+        assertTrue(reveals().single().progress.value in 0.01f..0.9f, "the last reveal was cut off: ${reveals()}")
+    }
+
+    private fun frame() {
+        settleMainThread()
+        rule.mainClock.advanceTimeByFrame()
+        settleMainThread()
     }
 
     @Test

@@ -19,8 +19,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +45,7 @@ import io.github.barqallayl.burkan.designsystem.component.BurkanTonalButton
 import io.github.barqallayl.burkan.designsystem.component.GroupGap
 import io.github.barqallayl.burkan.designsystem.component.Tone
 import io.github.barqallayl.burkan.designsystem.component.burkanTonalButtonColors
+import io.github.barqallayl.burkan.designsystem.component.orLastShown
 import io.github.barqallayl.burkan.designsystem.component.segmentContainerColor
 import io.github.barqallayl.burkan.feature.apply.model.WaitReason
 
@@ -61,11 +60,9 @@ internal fun ColumnScope.Notices(state: HomeState, onOpenDeveloperOptions: () ->
     // Each is said once: not where the status card already says the same.
     val noWifiShown = (state.status as? StatusState.Failed)?.error?.type() == AppErrorType.NoWifi
     val waitingFor = state.waitingFor.takeUnless { it == WaitReason.Wifi && noWifiShown }
-    // The last reason is kept while its notice closes, so it does not empty before it has gone.
-    var lastWait by remember { mutableStateOf(waitingFor) }
-    if (waitingFor != null) lastWait = waitingFor
+    val shownWait = waitingFor.orLastShown()
     SlidingNotice(visible = waitingFor != null && !held) {
-        lastWait?.let { WaitingNotice(it, onOpenDeveloperOptions) }
+        shownWait?.let { WaitingNotice(it, onOpenDeveloperOptions) }
     }
     // When System UI is all that is left, the headline says it; with more left, the notice says why System UI waits.
     SlidingNotice(visible = state.showsNextLockNotice && !held && state.runLine != RunLine.Postponed) { NextLockNotice() }

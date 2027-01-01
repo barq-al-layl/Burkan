@@ -298,6 +298,8 @@ fun <T> ThemeReveal(
         applied = target
         scope.launch {
             reveal.progress.animateTo(1f, reveal.animation)
+            // Already over with a newer one that covered the screen before it, as a wipe can: it is the shorter.
+            if (reveal !in scene.reveals) return@launch
             // Covering the screen, it hides every reveal older than itself as well: they are over with it.
             val over = scene.reveals.takeWhile { it != reveal } + reveal
             scene.reveals -= over.toSet()

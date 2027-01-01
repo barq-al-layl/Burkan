@@ -18,7 +18,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.IntState
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.mutableIntStateOf
@@ -49,11 +48,13 @@ import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 
 /**
  * The shape of item [index] of [count] in a segmented group: the group's outer corners are large, every corner
- * between two segments is extra small, and a lone item is simply large.
+ * between two segments is extra small, and a lone item is simply large. An [index] outside the group is refused: groups
+ * are counted by hand, and one counted wrong would only draw a middle segment where the last belongs.
  */
 @Composable
 @ReadOnlyComposable
 fun segmentedShape(index: Int, count: Int): Shape {
+    requireInGroup(index, count)
     val oneUi = LocalAppStyle.current == AppStyle.OneUi
     // In One UI a group is one card: its rows meet square, with a hairline between them.
     val outer = if (oneUi) OneUiCardShape else MaterialTheme.shapes.large
@@ -67,6 +68,9 @@ fun segmentedShape(index: Int, count: Int): Shape {
         bottomEnd = if (isBottom) outer.bottomEnd else inner.bottomEnd,
     )
 }
+
+internal fun requireInGroup(index: Int, count: Int) =
+    require(index in 0 until count) { "A group of $count has no segment $index" }
 
 private val OneUiCardShape = RoundedCornerShape(27.dp)
 
@@ -420,8 +424,9 @@ fun BurkanSegmentItem(
  * segmented ones, which round further while the row is pressed or chosen unless [pressMorph] is false.
  */
 @Composable
-internal fun segmentItemShapes(index: Int, count: Int, pressMorph: Boolean = true): ListItemShapes =
-    if (LocalAppStyle.current == AppStyle.OneUi) {
+internal fun segmentItemShapes(index: Int, count: Int, pressMorph: Boolean = true): ListItemShapes {
+    requireInGroup(index, count)
+    return if (LocalAppStyle.current == AppStyle.OneUi) {
         val shape = segmentedShape(index, count)
         ListItemDefaults.shapes(shape, shape, shape, shape, shape, shape)
     } else {
@@ -429,6 +434,7 @@ internal fun segmentItemShapes(index: Int, count: Int, pressMorph: Boolean = tru
             if (pressMorph) shapes else shapes.copy(pressedShape = shapes.shape)
         }
     }
+}
 
 /** The title above a group. */
 @Composable

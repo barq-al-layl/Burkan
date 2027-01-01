@@ -50,6 +50,7 @@ import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegment
 import io.github.barqallayl.burkan.designsystem.component.Tone
 import io.github.barqallayl.burkan.designsystem.component.burkanButtonColors
+import io.github.barqallayl.burkan.designsystem.component.orLastShown
 import io.github.barqallayl.burkan.feature.apply.data.ApplyRunState
 import io.github.barqallayl.burkan.feature.status.model.Headline
 
@@ -192,13 +193,10 @@ private fun ColumnScope.RunOutcome(state: HomeState) {
         RunLine.Postponed -> R.string.home_run_postponed.takeIf { state.headline != Headline.WaitingForLock }
         is RunLine.At, RunLine.Done, null -> null
     }
-    // Kept while it closes.
-    var last by remember { mutableStateOf(text to failed) }
-    if (text != null) last = text to failed
+    val outcome = text?.let { it to failed }.orLastShown()
     val motion = burkanMotion
     AnimatedVisibility(visible = text != null, enter = motion.expandInPlace(), exit = motion.shrinkInPlace()) {
-        val (shown, isFailure) = last
-        if (shown != null) {
+        outcome?.let { (shown, isFailure) ->
             Text(
                 stringResource(shown),
                 style = MaterialTheme.typography.bodyMedium,

@@ -631,9 +631,9 @@ Metro, one graph:
 
   - **Baselines are committed**, under `app/src/test/screenshots`. Left in `build/`, a clean wipes them and
     `verify` compares against nothing and passes.
-  - **`RoborazziTestApplication`** implements `MetroApplication` with empty provider maps. `metrox-android`'s
-    component factory casts the application to it, and Robolectric's plain `Application` dies with a
-    `ClassCastException` before rendering anything.
+  - **`RoborazziTestApplication`** implements `MetroApplication` with stand-ins for the receivers. Robolectric creates
+    the manifest's receivers as it starts, and ours take constructor arguments, which its plain `Application` has none to
+    give.
   - Robolectric may not start on the newest SDK; render at one it supports. The `apiLevel` in a preview annotation
     names the image and does not select the runtime.
   - `android.testOptions.unitTests.isIncludeAndroidResources = true`, or every screenshot is blank.
@@ -711,6 +711,8 @@ Metro, one graph:
 - **Every push to `main` and every pull request is checked** by `.github/workflows/check.yml`: the unit tests,
   the screenshots, a debug build and lint. When it fails, the run keeps the reports and the screenshot
   comparisons.
+- **Lint fails on a constant newer than `minSdk`** (`InlinedApi`), which an older phone would not understand. Check
+  `Build.VERSION.SDK_INT` before using one.
 - **Lint warns only about what can be wrong.** A check that cannot apply to this app is turned off in the
   `lint {}` block with the reason beside it, and a version held back in `gradle/libs.versions.toml` carries
   `# @pin`, its reason and a `#noinspection` line for the newer-version checks.

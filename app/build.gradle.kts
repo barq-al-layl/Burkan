@@ -111,6 +111,9 @@ android {
         includeInBundle = false
     }
     lint {
+        // A constant newer than minSdk is compiled into the app and works nowhere older: the call that takes it finds
+        // nothing there. Lint only warns about one, and a warning stops nothing.
+        error += "InlinedApi"
         // MetroAppComponentFactory constructs activities, services and receivers, so they take constructor arguments.
         disable += "Instantiatable"
         // The splits include x86_64, but from a list lint cannot read, so it reports the ABI as missing.
