@@ -537,6 +537,8 @@ checks.
 - [ ] Pull a sheet down slowly, and up again: the blur behind it clears and comes back with the sheet, in both styles,
       and none is left once the sheet has gone. (It used to clear a moment after. Seen on the Android 14 emulator, 31 Dec
       2026: One UI's sheet by hand, Material's in tests.)
+- [ ] With Burkan open, turn on Remove animations in Settings and come straight back: Home's picture stands still. The
+      same with Reduce transparency and blur, for the bars. (Tests only.)
 - [x] The screens behind a sheet and behind a confirmation are blurred as well as dimmed. (On an S23, in the One
       UI style. Android's own blur behind a window was tried first and does nothing there:
       `ro.surface_flinger.supports_background_blur` is unset, so the app blurs its own screens.)

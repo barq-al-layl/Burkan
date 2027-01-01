@@ -5,9 +5,6 @@ import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.database.ContentObserver
-import android.os.Handler
-import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.compose.runtime.Composable
@@ -33,18 +30,7 @@ fun rememberGlassBlurs(): Boolean {
     val context = LocalContext.current
     val power = remember(context) { context.getSystemService(PowerManager::class.java) }
     var batterySaver by remember { mutableStateOf(power.isPowerSaveMode) }
-    val resolver = context.contentResolver
-    var reducedTransparency by remember { mutableStateOf(reducesTransparency(resolver)) }
-    DisposableEffect(resolver) {
-        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
-            override fun onChange(selfChange: Boolean) {
-                reducedTransparency = reducesTransparency(resolver)
-            }
-        }
-        resolver.registerContentObserver(Settings.Global.getUriFor(REDUCE_TRANSPARENCY), false, observer)
-        reducedTransparency = reducesTransparency(resolver)
-        onDispose { resolver.unregisterContentObserver(observer) }
-    }
+    val reducedTransparency = rememberGlobalSetting(REDUCE_TRANSPARENCY, ::reducesTransparency)
     DisposableEffect(context, power) {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {

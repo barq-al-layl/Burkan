@@ -1,21 +1,14 @@
 package io.github.barqallayl.burkan.designsystem.component
 
 import android.content.ContentResolver
-import android.database.ContentObserver
-import android.os.Handler
-import android.os.Looper
 import android.provider.Settings
 import androidx.compose.foundation.Canvas
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -32,11 +25,11 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 import io.github.barqallayl.burkan.designsystem.burkanStatusColors
+import io.github.barqallayl.burkan.designsystem.rememberGlobalSetting
 import io.github.barqallayl.burkan.designsystem.illustration.Paper
 import io.github.barqallayl.burkan.designsystem.illustration.PaperColors
 
@@ -85,21 +78,7 @@ fun animationsRemoved(): Boolean = LocalAnimationsRemoved.current ?: rememberAni
 @Composable
 internal fun rememberAnimationsRemoved(): Boolean {
     if (LocalStillDrawings.current || LocalInspectionMode.current) return true
-    val resolver = LocalContext.current.contentResolver
-    var removed by remember(resolver) { mutableStateOf(removesAnimations(resolver)) }
-    DisposableEffect(resolver) {
-        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
-            override fun onChange(selfChange: Boolean) {
-                removed = removesAnimations(resolver)
-            }
-        }
-        val setting = Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE)
-        resolver.registerContentObserver(setting, false, observer)
-        // It may have changed between the first read and the observer being in place.
-        removed = removesAnimations(resolver)
-        onDispose { resolver.unregisterContentObserver(observer) }
-    }
-    return removed
+    return rememberGlobalSetting(Settings.Global.ANIMATOR_DURATION_SCALE, ::removesAnimations)
 }
 
 private fun removesAnimations(resolver: ContentResolver): Boolean =

@@ -460,6 +460,8 @@ Metro, one graph:
   the sheet has gone, and only the first tap counts, whatever is touched on the way (`SheetExit`). `BurkanConfirm` takes
   the first answer alone too. What an answer does names what it is to be (`choose(target)`), never "the other one": done
   twice, that would undo itself.
+- **A setting of the phone's that the look follows is read with `rememberGlobalSetting`**, which reads it again each time
+  the app comes to the front: Android may hold back word of a change from an app that is behind Settings.
 - **What can be taken back is done at once, and offered back**: no question first, then `BurkanSnackbarHost` says
   what was done, with Undo, for Android's long snackbar time (longer with a screen reader). A screen has one
   `SnackbarHostState`, and shows its host in one place at a time: in its `Scaffold`, or inside a sheet open over
