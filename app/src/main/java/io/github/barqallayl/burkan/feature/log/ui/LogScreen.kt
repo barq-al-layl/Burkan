@@ -96,6 +96,7 @@ import io.github.barqallayl.burkan.feature.apply.model.RunTrigger
 import io.github.barqallayl.burkan.feature.apply.model.StepKind
 import io.github.barqallayl.burkan.feature.apply.ui.label
 import io.github.barqallayl.burkan.feature.apply.ui.text
+import io.github.barqallayl.burkan.feature.connection.model.ConnectionRoute
 import io.github.barqallayl.burkan.feature.log.model.LoggedStep
 import io.github.barqallayl.burkan.feature.log.model.RunLogEntry
 import io.github.barqallayl.burkan.feature.log.model.RunResult
@@ -610,6 +611,33 @@ private fun LogPreview() {
 private fun LogExpandedPreview() {
     val state =
         LogState(sampleRuns, expanded = setOf(sampleRuns[0].startedAt, sampleRuns[1].startedAt))
+    LogContent(state, ZoneOffset.UTC, onToggle = {}, onShare = {}, onBack = {})
+}
+
+/** Every run came through, with Restart all apps open: the picture of the log in the store listing. */
+@PreviewWrapper(BurkanPreviewWrapper::class)
+@BurkanPreview
+@Composable
+private fun LogSucceededPreview() {
+    // The steps in the order a run takes them, and the times about those measured on a Galaxy S23.
+    val run = sampleRuns.first().copy(
+        result = RunResult.Succeeded,
+        duration = 43.seconds,
+        steps = listOf(
+            LoggedStep(StepKind.SetRenderer, duration = 1.seconds),
+            LoggedStep(StepKind.StopApps(612), duration = 24.seconds),
+            LoggedStep(StepKind.RestartLauncher, duration = 3.seconds),
+            LoggedStep(StepKind.RelaunchApps(3), duration = 2.seconds),
+            LoggedStep(StepKind.RestartKeyboard, duration = 1.seconds),
+            LoggedStep(StepKind.RestoreSetting(RestoredSetting.AutoRotation), duration = 1.seconds),
+            LoggedStep(StepKind.RestoreSetting(RestoredSetting.AccessibilityServices), duration = 1.seconds),
+            LoggedStep(StepKind.RestartSystemUi, duration = 6.seconds),
+        ),
+        after = RendererStatus(Renderer.Vulkan, Renderer.Vulkan, Renderer.Vulkan, Renderer.Vulkan),
+        behind = 0,
+        route = ConnectionRoute.Loopback,
+    )
+    val state = LogState(listOf(run) + sampleRuns.drop(2), expanded = setOf(run.startedAt))
     LogContent(state, ZoneOffset.UTC, onToggle = {}, onShare = {}, onBack = {})
 }
 
