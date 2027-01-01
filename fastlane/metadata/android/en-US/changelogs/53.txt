@@ -1,0 +1,8 @@
+* Answer switches and the end of a watched run with haptics
+* Ask questions in Material's dialog with an icon at its head
+* Bring search back on the first scroll up in Never restart these apps and the licences
+* Change screens the way Material and One UI do
+* Choose the dark theme and the colour in Settings without opening a sheet
+* Choose the Material style's colour and palette style, or take the wallpaper's
+* Close the style sheet once a style is chosen
+* Draw a picture for Keep Burkan paired

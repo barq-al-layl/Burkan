@@ -55,7 +55,7 @@ android {
         applicationId = "io.github.barqallayl.burkan"
         minSdk = 33
         targetSdk = 37
-        versionCode = 4
+        versionCode = 5
         versionName = "1.3.0" // x-release-please-version
     }
 
