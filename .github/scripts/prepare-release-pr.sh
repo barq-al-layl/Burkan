@@ -32,7 +32,8 @@ sed "s/^\( *versionCode = \)[0-9][0-9]*$/\1$code/" "$gradle_file" > "$gradle_fil
 mv "$gradle_file.new" "$gradle_file"
 
 # The bullets of the newest section, as plain text: no links to commits, pull requests as (#12), no bold scopes,
-# each starting with a capital. Whole bullets are left out from the end until the text fits.
+# each starting with a capital. Whole bullets are left out from the end until the text fits. Those left out are still
+# read: stopping at the first would break the pipe sed is writing to, and the script with it.
 text=$(
   awk '/^## /{ if (seen) exit; seen = 1; next } seen && /^\* /' CHANGELOG.md |
     sed -E \
@@ -42,7 +43,7 @@ text=$(
       -e 's/\*\*([^*]*)\*\*/\1/g' |
     awk -v limit="$limit" '
       { line = "* " toupper(substr($0, 3, 1)) substr($0, 4) }
-      length(out) + length(line) + (out == "" ? 0 : 1) > limit { exit }
+      full || length(out) + length(line) + (out == "" ? 0 : 1) > limit { full = 1; next }
       { out = (out == "" ? line : out "\n" line) }
       END { print out }'
 )
