@@ -21,27 +21,43 @@ data class CrashSource(
 
 /**
  * A crash as the text of a report: where it came from, when, on which thread, then the error with its causes, as
- * Java writes them. It holds nothing else: no settings, no key, and nothing read from the phone beyond its model
- * and Android version. A trace too long to be worth sending whole is cut at [MAX_TRACE_CHARS].
+ * Java writes them, and [recentLog], what the app logged before it. It holds nothing else: no settings, and nothing read
+ * from the phone beyond its model and Android version. What the error and the log quote goes in without its private parts
+ * ([withoutPrivateParts]). A trace too long to be worth sending whole is cut at [MAX_TRACE_CHARS].
+ *
+ * [source] is null when the phone would not say it, which is no reason to lose the rest.
  */
 fun crashReportText(
     error: Throwable,
     thread: String,
-    source: CrashSource,
+    source: CrashSource?,
     at: Instant,
     zone: ZoneId,
+    recentLog: List<String> = emptyList(),
 ): String = buildString {
-    appendLine("Burkan ${source.appVersion} (${source.versionCode}) crash report")
-    appendLine("Device: ${source.manufacturer} ${source.model}, Android ${source.androidRelease} (SDK ${source.sdk})")
+    if (source == null) {
+        appendLine("Burkan crash report (its version and the phone could not be read)")
+    } else {
+        appendLine("Burkan ${source.appVersion} (${source.versionCode}) crash report")
+        appendLine(
+            "Device: ${source.manufacturer} ${source.model}, Android ${source.androidRelease} (SDK ${source.sdk})",
+        )
+    }
     appendLine("Time: ${ReportStamp.withZone(zone).format(at.toJavaInstant())}")
     appendLine("Thread: $thread")
     appendLine()
-    val trace = error.stackTraceToString().trimEnd()
+    // Before the cut, which could otherwise leave half of something private.
+    val trace = error.stackTraceToString().trimEnd().withoutPrivateParts()
     if (trace.length > MAX_TRACE_CHARS) {
         appendLine(trace.take(MAX_TRACE_CHARS))
         appendLine(CUT_MARK)
     } else {
         appendLine(trace)
+    }
+    if (recentLog.isNotEmpty()) {
+        appendLine()
+        appendLine("Logged before it, the newest last:")
+        recentLog.forEach { appendLine(it.withoutPrivateParts()) }
     }
 }
 

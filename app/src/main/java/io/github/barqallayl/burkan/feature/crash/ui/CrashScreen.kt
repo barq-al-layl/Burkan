@@ -205,6 +205,9 @@ private val sampleReport = """
     Caused by: java.io.IOException: Stream closed
         at io.github.barqallayl.burkan.core.shell.AdbShellExecutor.run(AdbShellExecutor.kt:61)
         ... 4 more
+
+    Logged before it, the newest last:
+    Warn: Connecting to 127.0.0.1:37129 failed (IOException: Stream closed)
 """.trimIndent()
 
 @PreviewWrapper(BurkanPreviewWrapper::class)

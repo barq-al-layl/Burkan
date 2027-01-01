@@ -212,7 +212,7 @@
     <string name="exclusions_fixed_text">Keyboards, the live wallpaper, Burkan and these apps are never restarted. Restarting them breaks Wi-Fi calling or the connection.</string>
     <string name="log_title">Log</string>
     <string name="crash_title">Burkan stopped</string>
-    <string name="crash_text">Nothing has been sent. The report includes the error, your phone model and Android version.</string>
+    <string name="crash_text">Nothing has been sent. The report includes the error, what Burkan logged before it, your phone model and Android version.</string>
     <string name="crash_details">Report details</string>
     <string name="crash_share">Share the report</string>
     <string name="crash_close">Close</string>

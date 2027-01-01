@@ -408,8 +408,10 @@ Four groups: Applying, Connection, Appearance and About.
 
 - After a crash with a screen showing, **Open Burkan again** is the main action. **Report a problem** opens
   the issue page. **Report details** and **Share the report** appear only when the report can be read.
-- The report is text: the app's version, the phone's maker, model and Android version, the time, the thread, and
-  the error with its causes. It is shared as text through Android's share sheet, to be pasted into an issue.
+- The report is text: the app's version, the phone's maker, model and Android version, the time, the thread, the
+  error with its causes, and the last 50 lines the app logged (`RecentLog`), which say what it was doing. The phone's
+  addresses on its network and anything that looks like a key are taken out of both first (`PrivateParts.kt`). It is
+  shared as text through Android's share sheet, to be pasted into an issue.
 - A crash with no screen showing, such as during a run after a restart, is left to Android, which handles it
   without a dialog. An app may not open a screen from the background. The report is still written.
 - The screen runs in a process of its own (`:crash`), which starts after the app's has died. It is built by its

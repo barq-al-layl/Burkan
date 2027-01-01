@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Process
 import android.util.Log
+import io.github.barqallayl.burkan.BurkanApplication
 import io.github.barqallayl.burkan.feature.crash.ui.CrashActivity
 import java.time.ZoneId
 import kotlin.system.exitProcess
@@ -24,6 +25,7 @@ import kotlin.time.Clock
  */
 class CrashHandler private constructor(
     private val application: Application,
+    private val recentLog: RecentLog,
     private val next: Thread.UncaughtExceptionHandler?,
 ) : Thread.UncaughtExceptionHandler, Application.ActivityLifecycleCallbacks {
 
@@ -33,8 +35,15 @@ class CrashHandler private constructor(
 
     override fun uncaughtException(thread: Thread, error: Throwable) {
         val shown = try {
-            Log.e(TAG, "Burkan crashed on thread ${thread.name}", error)
-            val text = crashReportText(error, thread.name, application.crashSource(), Clock.System.now(), ZoneId.systemDefault())
+            Log.e(BurkanApplication.LOG_TAG, "Burkan crashed on thread ${thread.name}", error)
+            val text = crashReportText(
+                error = error,
+                thread = thread.name,
+                source = runCatching { application.crashSource() }.getOrNull(),
+                at = Clock.System.now(),
+                zone = ZoneId.systemDefault(),
+                recentLog = recentLog.lines,
+            )
             CrashReportFile(application).write(text)
             started > 0 && showReport()
         } catch (_: Throwable) {
@@ -76,14 +85,13 @@ class CrashHandler private constructor(
         const val CRASH_PROCESS_SUFFIX = ":crash"
 
         /** Installs the handler, in every process of the app but the crash screen's own. */
-        fun install(application: Application) {
+        fun install(application: Application, recentLog: RecentLog) {
             if (Application.getProcessName().endsWith(CRASH_PROCESS_SUFFIX)) return
-            val handler = CrashHandler(application, Thread.getDefaultUncaughtExceptionHandler())
+            val handler = CrashHandler(application, recentLog, Thread.getDefaultUncaughtExceptionHandler())
             application.registerActivityLifecycleCallbacks(handler)
             Thread.setDefaultUncaughtExceptionHandler(handler)
         }
 
-        private const val TAG = "Burkan"
         private const val CRASH_EXIT_STATUS = 10
     }
 }
