@@ -51,9 +51,9 @@ release needs here:
 3. **Screenshots that match the app**, whenever a screen has changed since the last release. F-Droid shows the
    store listing from the tag it built, so screenshots updated after the tag wait for the next release. Copy the
    current baselines from `app/src/test/screenshots` over `fastlane/metadata/android/en-US/images/phoneScreenshots`:
-   `HomeActiveOneUiDarkPreview` as `1.png`, `HomeRunningOneUiDarkPreview` as `2.png`, `SetupPairOneUiDarkPreview`
-   as `3.png`, `SettingsOneUiDarkPreview` as `4.png`, `LogExpandedOneUiDarkPreview` as `5.png` and
-   `HomeActiveDarkPreview` as `6.png`.
+   `HomeActivePreview` as `1.png`, `HomeRunningDarkPreview` as `2.png`, `SetupPairPreview` as `3.png`,
+   `HomeActiveOneUiDarkPreview` as `4.png`, `LogSucceededPreview` as `5.png` and `SettingsOneUiDarkPreview` as
+   `6.png`. Material comes first, as new installs start in it, and the set shows both styles and both themes.
 4. **The release itself: merging the release pull request.** release-please tags `v<versionName>`, and
    `release.yml` builds the APKs with `:app:githubRelease` and publishes them under the names the recipe's
    `binary` lines expect. Running `./gradlew :app:githubRelease` from a clean `main` does the same from a
