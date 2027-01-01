@@ -3,8 +3,8 @@ package io.github.barqallayl.burkan.feature.status.ui
 import io.github.barqallayl.burkan.core.model.AppErrorType
 import io.github.barqallayl.burkan.core.model.Renderer
 import io.github.barqallayl.burkan.core.model.settingsPage
-import io.github.barqallayl.burkan.feature.apply.model.RestoredSetting
 import io.github.barqallayl.burkan.feature.apply.data.ApplyRunState
+import io.github.barqallayl.burkan.feature.apply.model.RestoredSetting
 import io.github.barqallayl.burkan.feature.log.ui.failureReason
 import io.github.barqallayl.burkan.feature.log.ui.unrestoredSetting
 import io.github.barqallayl.burkan.feature.status.model.Headline
@@ -16,7 +16,9 @@ val HomeState.headline: Headline?
         val read = (status as? StatusState.Loaded)?.status ?: return null
         if (read.newApps == Renderer.Unknown && read.systemUi == Renderer.Unknown &&
             read.launcher == Renderer.Unknown && read.keyboard == Renderer.Unknown
-        ) return Headline.Unknown
+        ) {
+            return Headline.Unknown
+        }
         return read.headline(systemUiAtNextLock)
     }
 

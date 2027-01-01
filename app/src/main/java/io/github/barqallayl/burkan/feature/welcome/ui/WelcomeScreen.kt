@@ -55,7 +55,7 @@ import io.github.barqallayl.burkan.designsystem.emphasis
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewTheme
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewWrapper
-import io.github.barqallayl.burkan.designsystem.preview.LargeFontScale
+import io.github.barqallayl.burkan.designsystem.preview.LARGE_FONT_SCALE
 import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
 
@@ -230,5 +230,7 @@ private fun WelcomeOneUiDarkPreview() {
 @BurkanPreview
 @Composable
 private fun WelcomeLargeTextPreview() {
-    BurkanPreviewTheme(fontScale = LargeFontScale) { WelcomeContent(WelcomeState(isOnWifi = false), onGetStarted = {}) }
+    BurkanPreviewTheme(fontScale = LARGE_FONT_SCALE) {
+        WelcomeContent(WelcomeState(isOnWifi = false), onGetStarted = {})
+    }
 }

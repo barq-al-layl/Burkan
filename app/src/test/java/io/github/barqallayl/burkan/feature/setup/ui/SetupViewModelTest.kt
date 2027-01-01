@@ -23,8 +23,8 @@ import io.github.barqallayl.burkan.feature.connection.model.ConnectionError
 import io.github.barqallayl.burkan.feature.setup.data.SetupChecks
 import io.github.barqallayl.burkan.feature.setup.data.SetupGuide
 import io.github.barqallayl.burkan.feature.setup.data.ShellBackendSwitcher
-import io.github.barqallayl.burkan.feature.setup.model.SetupError
 import io.github.barqallayl.burkan.feature.setup.model.SETUP_STEPS_VERSION
+import io.github.barqallayl.burkan.feature.setup.model.SetupError
 import io.github.barqallayl.burkan.feature.setup.model.SetupStep
 import io.github.barqallayl.burkan.feature.setup.model.stepsFor
 import kotlinx.coroutines.launch

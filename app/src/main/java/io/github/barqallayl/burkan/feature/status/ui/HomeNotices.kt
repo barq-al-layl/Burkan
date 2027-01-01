@@ -65,7 +65,9 @@ internal fun ColumnScope.Notices(state: HomeState, onOpenDeveloperOptions: () ->
         shownWait?.let { WaitingNotice(it, onOpenDeveloperOptions) }
     }
     // When System UI is all that is left, the headline says it; with more left, the notice says why System UI waits.
-    SlidingNotice(visible = state.showsNextLockNotice && !held && state.runLine != RunLine.Postponed) { NextLockNotice() }
+    SlidingNotice(visible = state.showsNextLockNotice && !held && state.runLine != RunLine.Postponed) {
+        NextLockNotice()
+    }
     SlidingNotice(visible = state.pairingCanLapse && !held) { PairingLapseNotice(onKeepPairing) }
 }
 

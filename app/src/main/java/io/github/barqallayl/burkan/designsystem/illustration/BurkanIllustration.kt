@@ -36,7 +36,12 @@ import kotlinx.coroutines.delay
  * part of the 160-unit square beside Material's drawing, for those that stand in line with text.
  */
 internal enum class Illustration(val motion: PictureMotion = PictureMotion.Quiet, val margin: Int = 0) {
-    History, Search, Apps, Libraries, Unreadable, Unavailable,
+    History,
+    Search,
+    Apps,
+    Libraries,
+    Unreadable,
+    Unavailable,
     Notifications(PictureMotion.Prompt, margin = 5),
     DeveloperOptions(PictureMotion.Prompt, margin = 22),
     Wireless(PictureMotion.Prompt, margin = 5),
@@ -47,7 +52,9 @@ internal enum class Illustration(val motion: PictureMotion = PictureMotion.Quiet
 }
 
 internal enum class PictureMotion(val millis: Int, val plays: Int) {
-    Quiet(1450, 1), Prompt(1400, 3), Event(1650, 1),
+    Quiet(1450, 1),
+    Prompt(1400, 3),
+    Event(1650, 1),
 }
 
 /** Keep room for the instructions and the way through Settings on short screens and at large text sizes. */
@@ -88,7 +95,13 @@ internal fun BurkanIllustration(
     val paths = remember(picture, oneUi) { mutableMapOf<String, Path>() }
     val clock = rememberPictureClock(picture)
     Canvas(modifier.size(size)) {
-        val margin = if (!inLine) 0 else if (oneUi) ONE_UI_MARGIN else picture.margin
+        val margin = if (!inLine) {
+            0
+        } else if (oneUi) {
+            ONE_UI_MARGIN
+        } else {
+            picture.margin
+        }
         scale(this.size.minDimension / 160f, pivot = Offset.Zero) {
             translate(left = (if (layoutDirection == LayoutDirection.Rtl) margin else -margin).toFloat()) {
                 Paper(this, paths, clock.value).draw()

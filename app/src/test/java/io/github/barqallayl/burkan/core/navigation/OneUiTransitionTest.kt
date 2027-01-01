@@ -6,16 +6,16 @@ import io.github.barqallayl.burkan.RoborazziTestApplication
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.OneUiEasing
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewTheme
-import kotlin.math.abs
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.math.abs
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * One UI's change of screen against the phone's own, as `docs/device-notes.md` has it in section 18: where a page of

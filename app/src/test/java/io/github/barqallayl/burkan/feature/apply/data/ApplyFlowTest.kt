@@ -133,7 +133,8 @@ class ApplyFlowTest {
                     "org.example.chat",
                     FixtureDevice.Self.value,
                 ).joinToString(separator = "") { packageName ->
-                    (if (packageName == FixtureDevice.Self.value) "sleep 2; " else "") + "c=\$(cmd package resolve-activity --brief -a android.intent.action.MAIN " +
+                    (if (packageName == FixtureDevice.Self.value) "sleep 2; " else "") +
+                        "c=\$(cmd package resolve-activity --brief -a android.intent.action.MAIN " +
                         "-c android.intent.category.LAUNCHER $packageName | tail -n 1); " +
                         "case \"\$c\" in android/*) ;; */*) am start -n \"\$c\" -a android.intent.action.MAIN " +
                         "-c android.intent.category.LAUNCHER >/dev/null 2>&1;; esac; "

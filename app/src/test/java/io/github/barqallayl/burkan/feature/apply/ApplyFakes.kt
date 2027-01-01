@@ -26,12 +26,12 @@ import io.github.barqallayl.burkan.feature.apply.model.RestoredSetting
 import io.github.barqallayl.burkan.feature.apply.model.RunTrigger
 import io.github.barqallayl.burkan.feature.log.model.RunLogEntry
 import io.github.barqallayl.burkan.feature.settings.data.AppIcons
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Instant
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
 
 class FakeApplyLauncher : ApplyLauncher {
     val started = mutableListOf<ApplyKind>()
@@ -160,7 +160,6 @@ class FakeRunAnnouncer : RunAnnouncer {
     }
 }
 
-/** The phone locks when a test says so, and stays locked until [locked] is set back to false: the user unlocked. */
 /** Usage access as the phone would have it: refused until [allowed], then [recent], most recent first. */
 class FakeRecentApps(var allowed: Boolean = false, var recent: List<PackageName> = emptyList()) : RecentApps {
     override fun isAllowed(): Boolean = allowed
@@ -168,6 +167,7 @@ class FakeRecentApps(var allowed: Boolean = false, var recent: List<PackageName>
     override suspend fun byRecency(): List<PackageName> = if (allowed) recent else emptyList()
 }
 
+/** The phone locks when a test says so, and stays locked until [locked] is set back to false: the user unlocked. */
 class FakeLockEvents : LockEvents {
     private val mutableLocks = MutableSharedFlow<Unit>()
     override val locks: Flow<Unit> = mutableLocks

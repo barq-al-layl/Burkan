@@ -2,6 +2,7 @@ package io.github.barqallayl.burkan.feature.settings.ui
 
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
+import arrow.core.Either
 import com.mikepenz.aboutlibraries.Libs
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
@@ -9,7 +10,6 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import io.github.barqallayl.burkan.core.model.AppError
-import arrow.core.Either
 import io.github.barqallayl.burkan.feature.settings.data.LibraryStore
 import io.github.barqallayl.burkan.feature.settings.model.SettingsError
 import kotlinx.coroutines.flow.filterNotNull

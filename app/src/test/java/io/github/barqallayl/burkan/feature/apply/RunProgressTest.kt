@@ -79,7 +79,10 @@ class RunProgressTest {
         val notification = notification(running(RunPhase.Step(StepKind.StopApps(612), AppProgress(125, 612))))
 
         assertEquals("Closing 612 apps · 125 of 612", notification.extras.getCharSequence(Notification.EXTRA_TEXT))
-        assertEquals(Notification.ProgressStyle::class.java.name, notification.extras.getString(Notification.EXTRA_TEMPLATE))
+        assertEquals(
+            Notification.ProgressStyle::class.java.name,
+            notification.extras.getString(Notification.EXTRA_TEMPLATE),
+        )
     }
 
     /**
@@ -96,7 +99,10 @@ class RunProgressTest {
         assertTrue(NotificationCompat.isRequestPromotedOngoing(notification))
         assertTrue(notification.flags and Notification.FLAG_ONGOING_EVENT != 0)
         assertFalse(notification.extras.getCharSequence(Notification.EXTRA_TITLE).isNullOrEmpty())
-        assertEquals(Notification.ProgressStyle::class.java.name, notification.extras.getString(Notification.EXTRA_TEMPLATE))
+        assertEquals(
+            Notification.ProgressStyle::class.java.name,
+            notification.extras.getString(Notification.EXTRA_TEMPLATE),
+        )
         assertTrue(notification.contentView == null && notification.bigContentView == null)
         assertTrue(notification.headsUpContentView == null)
         assertFalse(notification.extras.getBoolean(Notification.EXTRA_COLORIZED))

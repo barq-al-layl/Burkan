@@ -198,7 +198,8 @@ val segmentContainerColor: Color
         }
     } else {
         // A sheet is itself a container, a tone off the screen: a group on it is the next tone up.
-        if (LocalOnSheet.current) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer
+        val scheme = MaterialTheme.colorScheme
+        if (LocalOnSheet.current) scheme.surfaceContainerHigh else scheme.surfaceContainer
     }
 
 /**
@@ -319,7 +320,7 @@ fun BurkanSegmentItem(
         // Not quietened on the tinted row: on that tint the quieter tone falls under the contrast body text needs.
         // One UI's chosen row keeps the row's own colours, and so its quieter line.
         selectedSupportingContentColor =
-            if (oneUi) contentColor.copy(alpha = SUPPORTING_ALPHA) else selectedContentColor,
+        if (oneUi) contentColor.copy(alpha = SUPPORTING_ALPHA) else selectedContentColor,
     )
     // A row's icon and control sit level with the middle of its text. A row that carries more under its text keeps
     // them at the top, beside the text they belong to.
@@ -340,14 +341,16 @@ fun BurkanSegmentItem(
     } else {
         {
             Column {
-                if (supporting != null) Text(
-                    supporting,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = supportingColor ?: Color.Unspecified,
-                    maxLines = if (supportingOneLine) 1 else Int.MAX_VALUE,
-                    overflow = if (supportingOneLine) TextOverflow.MiddleEllipsis else TextOverflow.Clip,
-                    modifier = if (supportingSpoken) Modifier else Modifier.clearAndSetSemantics { },
-                )
+                if (supporting != null) {
+                    Text(
+                        supporting,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = supportingColor ?: Color.Unspecified,
+                        maxLines = if (supportingOneLine) 1 else Int.MAX_VALUE,
+                        overflow = if (supportingOneLine) TextOverflow.MiddleEllipsis else TextOverflow.Clip,
+                        modifier = if (supportingSpoken) Modifier else Modifier.clearAndSetSemantics { },
+                    )
+                }
                 // What goes under the text is the row's own content, not a quieter line of it.
                 if (content != null) CompositionLocalProvider(LocalContentColor provides contentColor) { content() }
             }

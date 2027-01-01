@@ -290,13 +290,19 @@ private fun <T> ChipRow(
                 val chosen = option == selected
                 FilterChip(
                     selected = chosen,
-                    modifier = if (!chosen) Modifier else Modifier.onPlaced { chip ->
-                        val left = chip.positionInParent().x.toInt()
-                        val start = if (rtl) {
-                            val parent = chip.parentLayoutCoordinates ?: return@onPlaced
-                            parent.size.width - left - chip.size.width
-                        } else left
-                        selectedBounds = start..(start + chip.size.width)
+                    modifier = if (!chosen) {
+                        Modifier
+                    } else {
+                        Modifier.onPlaced { chip ->
+                            val left = chip.positionInParent().x.toInt()
+                            val start = if (rtl) {
+                                val parent = chip.parentLayoutCoordinates ?: return@onPlaced
+                                parent.size.width - left - chip.size.width
+                            } else {
+                                left
+                            }
+                            selectedBounds = start..(start + chip.size.width)
+                        }
                     },
                     onClick = { onSelect(option) },
                     label = { Text(label(option)) },
@@ -308,7 +314,7 @@ private fun <T> ChipRow(
                             Icon(
                                 symbol,
                                 contentDescription = null,
-                                modifier = Modifier.size(FilterChipDefaults.IconSize)
+                                modifier = Modifier.size(FilterChipDefaults.IconSize),
                             )
                         }
                     },

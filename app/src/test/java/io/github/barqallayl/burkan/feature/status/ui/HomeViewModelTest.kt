@@ -1,15 +1,11 @@
 package io.github.barqallayl.burkan.feature.status.ui
 
-import io.github.barqallayl.burkan.feature.apply.FakeUnfinishedRuns
-import io.github.barqallayl.burkan.feature.apply.FakeVulkanProbe
-import io.github.barqallayl.burkan.feature.status.model.BehindApp
-import io.github.barqallayl.burkan.core.shell.PackageName
-import io.github.barqallayl.burkan.feature.settings.data.FakeInstalledApps
 import io.github.barqallayl.burkan.core.model.Renderer
 import io.github.barqallayl.burkan.core.model.RendererStatus
 import io.github.barqallayl.burkan.core.model.ShellBackend
 import io.github.barqallayl.burkan.core.model.UnexpectedError
 import io.github.barqallayl.burkan.core.shell.FakeShellExecutor
+import io.github.barqallayl.burkan.core.shell.PackageName
 import io.github.barqallayl.burkan.core.shell.SettingKey
 import io.github.barqallayl.burkan.core.shell.ShellCommands
 import io.github.barqallayl.burkan.core.shell.ShellError
@@ -28,6 +24,8 @@ import io.github.barqallayl.burkan.feature.apply.FakeRecentApps
 import io.github.barqallayl.burkan.feature.apply.FakeRunAlerts
 import io.github.barqallayl.burkan.feature.apply.FakeRunAnnouncer
 import io.github.barqallayl.burkan.feature.apply.FakeSystemUiRestarts
+import io.github.barqallayl.burkan.feature.apply.FakeUnfinishedRuns
+import io.github.barqallayl.burkan.feature.apply.FakeVulkanProbe
 import io.github.barqallayl.burkan.feature.apply.FakeWifiWatch
 import io.github.barqallayl.burkan.feature.apply.data.ApplyController
 import io.github.barqallayl.burkan.feature.apply.data.AutoApply
@@ -48,7 +46,9 @@ import io.github.barqallayl.burkan.feature.connection.data.FakeWirelessDebugging
 import io.github.barqallayl.burkan.feature.connection.model.ConnectionError
 import io.github.barqallayl.burkan.feature.log.data.FakeRunLogStorage
 import io.github.barqallayl.burkan.feature.log.data.RunLogStore
+import io.github.barqallayl.burkan.feature.settings.data.FakeInstalledApps
 import io.github.barqallayl.burkan.feature.status.data.StatusRepository
+import io.github.barqallayl.burkan.feature.status.model.BehindApp
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent

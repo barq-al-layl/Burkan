@@ -92,12 +92,12 @@ import io.github.barqallayl.burkan.designsystem.component.scrolledPx
 import io.github.barqallayl.burkan.designsystem.component.searchHeaderScroll
 import io.github.barqallayl.burkan.designsystem.component.segmentContainerColor
 import io.github.barqallayl.burkan.designsystem.component.topBarScroll
-import io.github.barqallayl.burkan.designsystem.listRowMotion
 import io.github.barqallayl.burkan.designsystem.illustration.Illustration
+import io.github.barqallayl.burkan.designsystem.listRowMotion
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewTheme
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewWrapper
-import io.github.barqallayl.burkan.designsystem.preview.LargeFontScale
+import io.github.barqallayl.burkan.designsystem.preview.LARGE_FONT_SCALE
 import io.github.barqallayl.burkan.designsystem.rememberGlidesAfter
 import io.github.barqallayl.burkan.feature.apply.data.FullApplyPlan
 import io.github.barqallayl.burkan.feature.settings.model.AppFilter
@@ -194,8 +194,11 @@ internal fun ExclusionsContent(
             (state.apps as? AppList.Loaded)?.apps?.matching(query, filter, state.excluded).orEmpty()
         }
         val fixedMatches = remember(state.fixed, query, filter) {
-            if (query.isBlank() || filter != AppFilter.All) emptyList()
-            else state.fixed.orEmpty().matching(query)
+            if (query.isBlank() || filter != AppFilter.All) {
+                emptyList()
+            } else {
+                state.fixed.orEmpty().matching(query)
+            }
         }
         val glides = rememberGlidesAfter(found)
         Box(modifier = Modifier.fillMaxSize()) {
@@ -226,23 +229,25 @@ internal fun ExclusionsContent(
                 if (oneUi && barInset > 0.dp) item(key = "bar") { Spacer(Modifier.height(barInset)) }
                 val narrowed = query.isNotBlank() || filter != AppFilter.All
                 if (header) item(key = "title") { BurkanListTitle(stringResource(R.string.exclusions_title)) }
-                if (query.isBlank()) item {
-                    // What the screen is for, in a card of its own ahead of the list.
-                    BurkanSegment(
-                        index = 0,
-                        count = 1,
-                        modifier = Modifier.padding(bottom = GroupGap),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                if (query.isBlank()) {
+                    item {
+                        // What the screen is for, in a card of its own ahead of the list.
+                        BurkanSegment(
+                            index = 0,
+                            count = 1,
+                            modifier = Modifier.padding(bottom = GroupGap),
                         ) {
-                            BurkanIconBadge(MaterialSymbols.Outlined.Verified_user, tone = Tone.Accent)
-                            Text(
-                                stringResource(R.string.exclusions_text),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
+                            Row(
+                                modifier = Modifier.padding(16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                BurkanIconBadge(MaterialSymbols.Outlined.Verified_user, tone = Tone.Accent)
+                                Text(
+                                    stringResource(R.string.exclusions_text),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                            }
                         }
                     }
                 }
@@ -310,8 +315,11 @@ internal fun ExclusionsContent(
                         }
                     }
                 }
-                if (!narrowed) fixedItems(state.fixed, icon)
-                else if (fixedMatches.isNotEmpty()) fixedItems(fixedMatches, icon, searching = true)
+                if (!narrowed) {
+                    fixedItems(state.fixed, icon)
+                } else if (fixedMatches.isNotEmpty()) {
+                    fixedItems(fixedMatches, icon, searching = true)
+                }
             }
             if (LocalAppStyle.current == AppStyle.OneUi && state.apps is AppList.Loaded) {
                 BurkanFloatingSearch(
@@ -394,11 +402,13 @@ private fun LazyListScope.fixedItems(fixed: List<ExcludableApp>?, icon: IconLoad
                     color = accentTextColor,
                 )
             }
-            if (!searching) Text(
-                stringResource(R.string.exclusions_fixed_text),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (!searching) {
+                Text(
+                    stringResource(R.string.exclusions_fixed_text),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
     val fixedCount = FullApplyPlan.FixedExclusions.size
@@ -507,7 +517,6 @@ private fun AppItem(
 @Composable
 private fun notInstalled(): String = stringResource(R.string.exclusions_not_installed)
 
-
 private val sampleApps = listOf(
     ExcludableApp(PackageName.known("com.example.calendar"), "Calendar"),
     ExcludableApp(PackageName.known("org.example.chat"), "Chat"),
@@ -601,7 +610,7 @@ private fun ExclusionsDarkPreview() {
 @BurkanPreview
 @Composable
 private fun ExclusionsLargeTextPreview() {
-    BurkanPreviewTheme(fontScale = LargeFontScale) {
+    BurkanPreviewTheme(fontScale = LARGE_FONT_SCALE) {
         ExclusionsPreviewContent(
             sampleExclusions,
         )

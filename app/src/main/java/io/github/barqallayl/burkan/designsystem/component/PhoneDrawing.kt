@@ -29,9 +29,9 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import io.github.barqallayl.burkan.designsystem.AppStyle
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 import io.github.barqallayl.burkan.designsystem.burkanStatusColors
-import io.github.barqallayl.burkan.designsystem.rememberGlobalSetting
 import io.github.barqallayl.burkan.designsystem.illustration.Paper
 import io.github.barqallayl.burkan.designsystem.illustration.PaperColors
+import io.github.barqallayl.burkan.designsystem.rememberGlobalSetting
 
 /**
  * How one part of the drawn phone looks: drawn with Vulkan, in the accent; drawn with OpenGL, in the scheme's neutral
@@ -286,8 +286,12 @@ private class PhoneFace(
             repeat(count) { key ->
                 val x = 60f + (key - (count - 1) / 2f) * gap
                 part.block(
-                    x - width / 2, y - height / 2 - 2f * part.pulse, width, height,
-                    if (space) 6f else 3f, if (space) palette.accent else colors.keys,
+                    x - width / 2,
+                    y - height / 2 - 2f * part.pulse,
+                    width,
+                    height,
+                    if (space) 6f else 3f,
+                    if (space) palette.accent else colors.keys,
                 )
             }
         }
@@ -298,7 +302,8 @@ private class PhoneFace(
         if (y in 0f..282f) {
             val band = Brush.verticalGradient(
                 listOf(palette.highlight.copy(alpha = 0f), palette.highlight.copy(alpha = 0.62f)),
-                startY = y - 26f, endY = y,
+                startY = y - 26f,
+                endY = y,
             )
             drawRect(band, Offset(0f, y - 26f), Size(120f, 26f))
             drawLine(palette.accent, Offset(0f, y), Offset(120f, y), 3f)
@@ -310,7 +315,8 @@ private class PhoneFace(
             val clear = Color.White.copy(alpha = 0f)
             val glass = Brush.linearGradient(
                 listOf(clear, Color.White.copy(alpha = 0.24f), clear),
-                start = Offset(x, 0f), end = Offset(x + 80f, 32f),
+                start = Offset(x, 0f),
+                end = Offset(x + 80f, 32f),
             )
             drawRect(glass, size = Size(120f, 256f))
         }

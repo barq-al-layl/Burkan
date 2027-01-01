@@ -317,9 +317,9 @@ class HomeContentTest {
                 status = StatusState.Loaded(
                     all.copy(
                         launcher = Renderer.OpenGL,
-                        keyboard = Renderer.NotDrawn
-                    )
-                )
+                        keyboard = Renderer.NotDrawn,
+                    ),
+                ),
             )
         }
         rule.onNodeWithContentDescription("Show renderer details").assertDoesNotExist()

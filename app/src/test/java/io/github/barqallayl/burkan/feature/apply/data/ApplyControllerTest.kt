@@ -36,16 +36,6 @@ import io.github.barqallayl.burkan.feature.connection.model.ConnectionRoute
 import io.github.barqallayl.burkan.feature.log.data.FakeRunLogStorage
 import io.github.barqallayl.burkan.feature.log.model.LoggedStep
 import io.github.barqallayl.burkan.feature.log.model.RunResult
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.time.Clock
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
@@ -57,6 +47,16 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 class ApplyControllerTest {
 
@@ -354,7 +354,6 @@ class ApplyControllerTest {
 
     @Test
     fun `a limited run stops nothing when Android will not say which apps are recent`() = runTest {
-
         assertEquals(
             RunOutcome(RunResult.Failed, ApplyError.RecentAppsUnknown),
             controller.run(ApplyKind.Full, RunTrigger.Manual, RestartScope.Recent30)?.copy(status = null),

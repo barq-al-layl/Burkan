@@ -97,8 +97,11 @@ internal class Paper(
             return
         }
         canvas.drawRoundRect(
-            color, Offset(x.toFloat(), y.toFloat()), Size(width.toFloat(), height.toFloat()),
-            CornerRadius(corner), style = style(stroke),
+            color,
+            Offset(x.toFloat(), y.toFloat()),
+            Size(width.toFloat(), height.toFloat()),
+            CornerRadius(corner),
+            style = style(stroke),
         )
     }
 
@@ -146,7 +149,12 @@ internal class Paper(
         if (stroke == 0f) Fill else Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
 
     fun piece(
-        x: Int, y: Int, angle: Float = 0f, scale: Float = 1f, dx: Float = 0f, dy: Float = 0f,
+        x: Int,
+        y: Int,
+        angle: Float = 0f,
+        scale: Float = 1f,
+        dx: Float = 0f,
+        dy: Float = 0f,
         draw: () -> Unit,
     ) {
         if (scale <= 0f) return
@@ -156,7 +164,7 @@ internal class Paper(
                 translate(dx, dy)
                 rotate(angle, pivot)
                 scale(scale, scale, pivot)
-            }
+            },
         ) { draw() }
     }
 

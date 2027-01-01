@@ -120,14 +120,16 @@ private fun StatusAnswer(
             textAlign = align,
             modifier = Modifier.padding(titlePadding),
         )
-        if (note.isNotEmpty()) Text(
-            note,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = align,
-            minLines = if (centred) 2 else 1,
-            modifier = Modifier.padding(notePadding),
-        )
+        if (note.isNotEmpty()) {
+            Text(
+                note,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = align,
+                minLines = if (centred) 2 else 1,
+                modifier = Modifier.padding(notePadding),
+            )
+        }
     }
 }
 

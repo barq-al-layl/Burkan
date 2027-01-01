@@ -119,21 +119,23 @@ fun CrashScreen(
                     ) {
                         Text(stringResource(R.string.crash_open_app), style = label)
                     }
-                    if (report != null) FilledTonalButton(
-                        onClick = onShare,
-                        shapes = burkanButtonShapes(ActionHeight),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = ActionHeight),
-                        colors = burkanTonalButtonColors(),
-                    ) {
-                        Icon(
-                            MaterialSymbols.Outlined.Share,
-                            contentDescription = null,
-                            modifier = Modifier.size(ButtonDefaults.iconSizeFor(ActionHeight)),
-                        )
-                        Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(ActionHeight)))
-                        Text(stringResource(R.string.crash_share), style = label)
+                    if (report != null) {
+                        FilledTonalButton(
+                            onClick = onShare,
+                            shapes = burkanButtonShapes(ActionHeight),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = ActionHeight),
+                            colors = burkanTonalButtonColors(),
+                        ) {
+                            Icon(
+                                MaterialSymbols.Outlined.Share,
+                                contentDescription = null,
+                                modifier = Modifier.size(ButtonDefaults.iconSizeFor(ActionHeight)),
+                            )
+                            Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(ActionHeight)))
+                            Text(stringResource(R.string.crash_share), style = label)
+                        }
                     }
                     BurkanTextButton(onClick = onReport, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                         Text(stringResource(R.string.settings_report_problem))

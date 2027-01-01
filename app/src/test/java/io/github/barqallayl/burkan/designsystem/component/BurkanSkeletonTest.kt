@@ -110,7 +110,8 @@ class BurkanSkeletonTest {
             }
         }
         // Black at 12% over white: how much of it there is, from 0 to 1.
-        fun ink(): Float = 1f - Color(rule.onNodeWithTag("screen").captureToImage().asAndroidBitmap().getPixel(30, 30)).red
+        fun ink(): Float =
+            1f - Color(rule.onNodeWithTag("screen").captureToImage().asAndroidBitmap().getPixel(30, 30)).red
         assertTrue(abs(ink() - 0.12f) < 0.01f, "at full strength: ${ink()}")
 
         pulse.floatValue = 0.5f

@@ -62,4 +62,3 @@ val ThemeMode.icon: ImageVector
         ThemeMode.Light -> MaterialSymbols.Outlined.Light_mode
         ThemeMode.Dark -> MaterialSymbols.Outlined.Dark_mode
     }
-

@@ -129,7 +129,7 @@ private fun isNativeCrash(line: String): Boolean = isNativeCrash(
 
 /** [reason] and [signal] are `ApplicationExitInfo`'s, as numbers. */
 internal fun isNativeCrash(reason: Int?, signal: Int?): Boolean =
-    reason == CRASHED_NATIVELY || reason == SIGNALED && signal in CRASH_SIGNALS
+    reason == CRASHED_NATIVELY || (reason == SIGNALED && signal in CRASH_SIGNALS)
 
 private const val EXIT_PACKAGE = "package: "
 private const val EXIT_TIME = "timestamp="

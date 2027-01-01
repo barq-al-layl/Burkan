@@ -54,7 +54,10 @@ private const val LINE = 7f
 
 /** Material's shapes come in a unit square, and only a morph turns into a path outside a composable. */
 private fun Paper.backdrop(
-    polygon: RoundedPolygon, color: Color, angle: Float = 0f, scale: Float = 1f,
+    polygon: RoundedPolygon,
+    color: Color,
+    angle: Float = 0f,
+    scale: Float = 1f,
 ) = piece(80, 80, angle = angle, scale = scale) {
     shape("backdrop", color) {
         Morph(polygon, polygon).toPath(progress = 0f).apply {
@@ -149,7 +152,8 @@ private fun Paper.notifications(tones: MaterialTones) = with(tones) {
     piece(80, 34, angle = swing()) {
         path(
             "M80 36C60 36 54 52 54 66C54 86 48 92 42 102H118C112 92 106 86 106 66C106 52 100 36 80 36Z",
-            main, LINE,
+            main,
+            LINE,
         )
         path("M70 118A11 11 0 0 0 90 118", main, LINE)
     }

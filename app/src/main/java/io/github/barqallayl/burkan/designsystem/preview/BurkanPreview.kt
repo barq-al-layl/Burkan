@@ -1,22 +1,22 @@
 package io.github.barqallayl.burkan.designsystem.preview
 
-import io.github.barqallayl.burkan.core.ui.LocalToday
-import io.github.barqallayl.burkan.designsystem.component.LocalStillDrawings
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewWrapperProvider
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import io.github.barqallayl.burkan.core.storage.SettingsStorage
 import io.github.barqallayl.burkan.core.ui.LocalCurrentYear
+import io.github.barqallayl.burkan.core.ui.LocalToday
 import io.github.barqallayl.burkan.designsystem.AppStyle
+import io.github.barqallayl.burkan.designsystem.BurkanTheme
 import io.github.barqallayl.burkan.designsystem.PaletteStyles
 import io.github.barqallayl.burkan.designsystem.SeedColors
-import io.github.barqallayl.burkan.designsystem.BurkanTheme
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.designsystem.component.LocalGlassBlurs
+import io.github.barqallayl.burkan.designsystem.component.LocalStillDrawings
 import io.github.barqallayl.burkan.designsystem.isDark
 
 /**
@@ -45,7 +45,7 @@ fun BurkanPreviewTheme(
     pureBlack: Boolean = SettingsStorage.Defaults.PURE_BLACK,
     seedColor: SeedColors = SettingsStorage.Defaults.seedColor,
     paletteStyle: PaletteStyles = SettingsStorage.Defaults.paletteStyle,
-    // The phone's own font size, as its user may have set it: a preview at [LargeFontScale] shows what gives way.
+    // The phone's own font size, as its user may have set it: a preview at [LARGE_FONT_SCALE] shows what gives way.
     fontScale: Float = 1f,
     content: @Composable () -> Unit,
 ) {
@@ -77,4 +77,4 @@ private const val PREVIEW_YEAR = 2026
 private val PREVIEW_TODAY = java.time.LocalDate.of(PREVIEW_YEAR, 10, 1)
 
 /** A large system font size, for previews that check a screen still holds together at one. */
-const val LargeFontScale = 1.3f
+const val LARGE_FONT_SCALE = 1.3f

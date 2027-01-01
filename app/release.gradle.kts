@@ -140,9 +140,13 @@ abstract class CheckRelease : ReleaseTask() {
                         "--abbrev-ref",
                         "HEAD",
                     ) != "main"
-                ) add("The branch checked out is not main.")
+                ) {
+                    add("The branch checked out is not main.")
+                }
                 if (tagged != null && tagged != head) {
-                    add("$tag already exists on another commit. Raise versionName and versionCode, or check that commit out.")
+                    add(
+                        "$tag already exists on another commit. Raise versionName and versionCode, or check that commit out.",
+                    )
                 }
             }
             val draft = output("gh", "release", "view", tag, "--json", "isDraft", "--jq", ".isDraft")

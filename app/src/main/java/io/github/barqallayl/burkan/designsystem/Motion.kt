@@ -30,8 +30,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * How things move, in the style the app is drawn in.
@@ -185,4 +185,3 @@ fun rememberGlidesAfter(shown: Any?): Boolean {
 
 /** Long enough for the spatial spring to bring a row to its place. */
 private val GLIDE_WINDOW = 700.milliseconds
-

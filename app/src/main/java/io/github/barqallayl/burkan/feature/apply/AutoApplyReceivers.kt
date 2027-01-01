@@ -1,6 +1,5 @@
 package io.github.barqallayl.burkan.feature.apply
 
-import io.github.barqallayl.burkan.feature.apply.data.ExternalTrigger
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -13,6 +12,7 @@ import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.android.BroadcastReceiverKey
 import io.github.barqallayl.burkan.feature.apply.data.AutoApply
 import io.github.barqallayl.burkan.feature.apply.data.ConnectivityWifiWatch
+import io.github.barqallayl.burkan.feature.apply.data.ExternalTrigger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

@@ -2,9 +2,9 @@ package io.github.barqallayl.burkan.feature.apply.data
 
 import io.github.barqallayl.burkan.core.model.Renderer
 import io.github.barqallayl.burkan.core.shell.PackageName
-import io.github.barqallayl.burkan.core.shell.ShellCommands
 import io.github.barqallayl.burkan.core.shell.SettingKey
 import io.github.barqallayl.burkan.core.shell.ShellCommand
+import io.github.barqallayl.burkan.core.shell.ShellCommands
 import io.github.barqallayl.burkan.feature.apply.model.RestoredSetting
 import io.github.barqallayl.burkan.feature.apply.model.StepKind
 

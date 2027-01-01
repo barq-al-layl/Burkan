@@ -63,11 +63,10 @@ import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.designsystem.burkanMotion
 import io.github.barqallayl.burkan.designsystem.component.BarSize
+import io.github.barqallayl.burkan.designsystem.component.BurkanFilterRow
 import io.github.barqallayl.burkan.designsystem.component.BurkanIconButton
 import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
-import io.github.barqallayl.burkan.designsystem.component.waitedLongEnough
 import io.github.barqallayl.burkan.designsystem.component.BurkanMessage
-import io.github.barqallayl.burkan.designsystem.component.BurkanFilterRow
 import io.github.barqallayl.burkan.designsystem.component.BurkanSectionTitle
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegment
 import io.github.barqallayl.burkan.designsystem.component.BurkanTextButton
@@ -84,12 +83,13 @@ import io.github.barqallayl.burkan.designsystem.component.readableWidth
 import io.github.barqallayl.burkan.designsystem.component.rememberBurkanAppBar
 import io.github.barqallayl.burkan.designsystem.component.scrolledPx
 import io.github.barqallayl.burkan.designsystem.component.topBarScroll
-import io.github.barqallayl.burkan.designsystem.listRowMotion
+import io.github.barqallayl.burkan.designsystem.component.waitedLongEnough
 import io.github.barqallayl.burkan.designsystem.illustration.Illustration
+import io.github.barqallayl.burkan.designsystem.listRowMotion
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewTheme
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewWrapper
-import io.github.barqallayl.burkan.designsystem.preview.LargeFontScale
+import io.github.barqallayl.burkan.designsystem.preview.LARGE_FONT_SCALE
 import io.github.barqallayl.burkan.feature.apply.model.ApplyKind
 import io.github.barqallayl.burkan.feature.apply.model.RestoredSetting
 import io.github.barqallayl.burkan.feature.apply.model.RunTrigger
@@ -99,6 +99,8 @@ import io.github.barqallayl.burkan.feature.apply.ui.text
 import io.github.barqallayl.burkan.feature.log.model.LoggedStep
 import io.github.barqallayl.burkan.feature.log.model.RunLogEntry
 import io.github.barqallayl.burkan.feature.log.model.RunResult
+import org.orbitmvi.orbit.compose.collectAsState
+import org.orbitmvi.orbit.compose.collectSideEffect
 import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlin.time.Clock
@@ -106,8 +108,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
-import org.orbitmvi.orbit.compose.collectAsState
-import org.orbitmvi.orbit.compose.collectSideEffect
 
 @Composable
 fun LogScreen() {
@@ -272,7 +272,11 @@ internal fun LogContent(
 
 /** Which runs the log shows, by how they ended. */
 enum class LogFilter {
-    All, Failed, Succeeded, Other;
+    All,
+    Failed,
+    Succeeded,
+    Other,
+    ;
 
     fun accepts(result: RunResult): Boolean = when (this) {
         All -> true
@@ -497,7 +501,7 @@ private fun ReadingDetails(readings: List<String>) {
                     Text(
                         it,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -684,7 +688,7 @@ private fun LogExpandedDarkPreview() {
 @BurkanPreview
 @Composable
 private fun LogExpandedLargeTextPreview() {
-    BurkanPreviewTheme(fontScale = LargeFontScale) {
+    BurkanPreviewTheme(fontScale = LARGE_FONT_SCALE) {
         val state = LogState(sampleRuns, expanded = setOf(sampleRuns[0].startedAt))
         LogContent(state, ZoneOffset.UTC, onToggle = {}, onShare = {}, onBack = {})
     }

@@ -33,7 +33,7 @@ val HomeState.runLine: RunLine?
             RunResult.Failed -> RunLine.FailedAt(runSteps.stepAt(runSteps.failedRow(finishedRun)))
             RunResult.Cancelled -> RunLine.CancelledAt(
                 runSteps.stoppedRow(finishedRun).takeIf { it >= 0 }
-                    ?.let(runSteps::stepAt)
+                    ?.let(runSteps::stepAt),
             )
             RunResult.Postponed -> RunLine.Postponed
             RunResult.Succeeded, RunResult.AlreadyApplied -> RunLine.Done

@@ -43,19 +43,22 @@ class PairingNotifications(private val application: Application) {
     fun forStatus(status: PairingStatus): Notification {
         val builder = base().setOngoing(true).addAction(replyAction())
         when (status) {
-            PairingStatus.Idle, PairingStatus.WaitingForCode -> builder
-                .setContentTitle(application.getString(R.string.pairing_waiting_title))
-                .setStyledText(
-                    application.getString(R.string.pairing_waiting_text),
-                    folded = application.getString(R.string.pairing_waiting_folded),
-                )
+            PairingStatus.Idle, PairingStatus.WaitingForCode ->
+                builder
+                    .setContentTitle(application.getString(R.string.pairing_waiting_title))
+                    .setStyledText(
+                        application.getString(R.string.pairing_waiting_text),
+                        folded = application.getString(R.string.pairing_waiting_folded),
+                    )
             // Paired is for the outcome to say, in a moment.
-            PairingStatus.Pairing, PairingStatus.Paired -> builder
-                .setContentTitle(application.getString(R.string.pairing_in_progress_title))
-                .setStyledText(application.getString(R.string.pairing_in_progress_text))
-            is PairingStatus.Failed -> builder
-                .setContentTitle(application.getString(R.string.pairing_failed_title))
-                .setStyledText(application.getString(status.error.messageRes()))
+            PairingStatus.Pairing, PairingStatus.Paired ->
+                builder
+                    .setContentTitle(application.getString(R.string.pairing_in_progress_title))
+                    .setStyledText(application.getString(R.string.pairing_in_progress_text))
+            is PairingStatus.Failed ->
+                builder
+                    .setContentTitle(application.getString(R.string.pairing_failed_title))
+                    .setStyledText(application.getString(status.error.messageRes()))
         }
         return builder.build()
     }

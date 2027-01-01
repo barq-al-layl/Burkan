@@ -93,7 +93,7 @@ import io.github.barqallayl.burkan.designsystem.illustration.illustrationSize
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewTheme
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewWrapper
-import io.github.barqallayl.burkan.designsystem.preview.LargeFontScale
+import io.github.barqallayl.burkan.designsystem.preview.LARGE_FONT_SCALE
 import io.github.barqallayl.burkan.feature.connection.data.PairingStatus
 import io.github.barqallayl.burkan.feature.connection.data.shizukuAppPackage
 import io.github.barqallayl.burkan.feature.connection.model.ConnectionError
@@ -263,7 +263,11 @@ private fun SetupMenu(backend: ShellBackend, onSwitch: (ShellBackend) -> Unit) {
                     text = {
                         Text(
                             stringResource(
-                                if (shizuku) R.string.setup_use_wireless_debugging_instead else R.string.setup_use_shizuku_instead,
+                                if (shizuku) {
+                                    R.string.setup_use_wireless_debugging_instead
+                                } else {
+                                    R.string.setup_use_shizuku_instead
+                                },
                             ),
                         )
                     },
@@ -315,7 +319,9 @@ private fun StepPage(
                 primary = primary?.let {
                     if (notificationSettings && step == SetupStep.Notifications) {
                         stringResource(R.string.setup_notification_settings)
-                    } else stringResource(it)
+                    } else {
+                        stringResource(it)
+                    }
                 },
                 onPrimary = act,
                 secondary = secondary?.let { stringResource(it) },
@@ -688,8 +694,10 @@ private val SetupStep.title: Int
  */
 private fun SetupStep.text(backend: ShellBackend): Int? = when (this) {
     // Pairing, which Shizuku does without, is what the notification is first needed for.
-    SetupStep.Notifications ->
-        if (backend == ShellBackend.Shizuku) R.string.setup_notifications_shizuku_text else R.string.setup_notifications_text
+    SetupStep.Notifications -> when (backend) {
+        ShellBackend.Shizuku -> R.string.setup_notifications_shizuku_text
+        ShellBackend.WirelessDebugging -> R.string.setup_notifications_text
+    }
     SetupStep.DeveloperOptions -> null // The highlighted Build number row already says how many times to tap.
     SetupStep.WirelessDebugging -> R.string.setup_wireless_debugging_short
     SetupStep.Pair, SetupStep.Finishing -> R.string.setup_pair_text
@@ -956,7 +964,7 @@ private fun SetupPairWrongCodeDarkPreview() {
 @BurkanPreview
 @Composable
 private fun SetupBatteryLargeTextPreview() {
-    BurkanPreviewTheme(fontScale = LargeFontScale) {
+    BurkanPreviewTheme(fontScale = LARGE_FONT_SCALE) {
         SetupPreviewContent(sample(SetupStep.Battery))
     }
 }
@@ -964,7 +972,7 @@ private fun SetupBatteryLargeTextPreview() {
 @BurkanPreview
 @Composable
 private fun SetupDeveloperOptionsLargeTextPreview() {
-    BurkanPreviewTheme(fontScale = LargeFontScale) {
+    BurkanPreviewTheme(fontScale = LARGE_FONT_SCALE) {
         SetupPreviewContent(sample(SetupStep.DeveloperOptions, isUntestedModel = true))
     }
 }

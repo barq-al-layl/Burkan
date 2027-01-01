@@ -17,6 +17,7 @@ sealed interface RunPhase {
     /** [Connecting] when Shizuku is the way to a shell: there is no wireless debugging to name. */
     data object ConnectingToShizuku : RunPhase
     data object Reading : RunPhase
+
     /** A step of the plan; [progress] is how far one sent in batches has got, null for any other. */
     data class Step(val kind: StepKind, val progress: AppProgress? = null) : RunPhase
     data object Checking : RunPhase
@@ -49,6 +50,7 @@ data class VerifiedStatus(val status: RendererStatus, val at: Instant, val behin
 
 sealed interface ApplyRunState {
     data object Idle : ApplyRunState
+
     /**
      * A run under way. [planned] is every step it means to take, in order, its restores and System UI's restart
      * included: empty until the phone has been read and the plan made.

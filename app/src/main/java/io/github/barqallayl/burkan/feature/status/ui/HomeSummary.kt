@@ -150,14 +150,16 @@ internal fun OneUiSummary(state: HomeState, actions: HomeActions, follow: Boolea
                             else -> MaterialTheme.colorScheme.onSurface
                         },
                     )
-                    if (note.isNotEmpty()) Text(
-                        note,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        minLines = 2,
-                        modifier = Modifier.padding(top = 6.dp),
-                    )
+                    if (note.isNotEmpty()) {
+                        Text(
+                            note,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            minLines = 2,
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
+                    }
                 }
                 RunOutcome(state)
                 SummaryAction(
@@ -260,7 +262,7 @@ private fun SummaryAction(
             SummaryActions.Done -> Button(
                 onClick = { if (live) actions.onDismissRun() },
                 modifier = shape,
-                colors = filled
+                colors = filled,
             ) {
                 Text(stringResource(R.string.home_done), style = style)
             }

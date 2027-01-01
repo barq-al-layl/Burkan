@@ -21,10 +21,6 @@ import io.github.barqallayl.burkan.feature.connection.model.ConnectionError
 import io.github.barqallayl.burkan.feature.log.data.RunLogStorage
 import io.github.barqallayl.burkan.feature.log.model.RunLogEntry
 import io.github.barqallayl.burkan.feature.log.model.RunResult
-import kotlin.time.Clock
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -35,6 +31,10 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 /** The notifications a run's end can leave behind. */
 interface RunAlerts {
@@ -362,7 +362,7 @@ class AutoApply(
     private fun AppError?.isPassing(): Boolean = when (this?.type()) {
         AppErrorType.DaemonNotFound, AppErrorType.WirelessDebuggingNotStarted, AppErrorType.ConnectFailed,
         AppErrorType.ConnectionLost, AppErrorType.CommandTimedOut,
-            -> true
+        -> true
 
         else -> false
     }

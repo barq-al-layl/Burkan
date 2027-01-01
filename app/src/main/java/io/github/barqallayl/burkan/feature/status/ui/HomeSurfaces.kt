@@ -116,8 +116,13 @@ internal fun Surfaces(state: HomeState, onShowBehind: () -> Unit, quiet: Boolean
     SegmentedColumn(modifier = Modifier.alpha(if (running) STALE_ALPHA else 1f)) {
         SurfaceGrid(renderers, pending, quiet)
         OpenAppsRow(
-            1, 2, renderers?.newApps, state.behind.takeUnless { running }, state.isCheckingBehind,
-            pending, onShowBehind.takeUnless { running },
+            1,
+            2,
+            renderers?.newApps,
+            state.behind.takeUnless { running },
+            state.isCheckingBehind,
+            pending,
+            onShowBehind.takeUnless { running },
         )
     }
 }
@@ -143,8 +148,13 @@ internal fun OneUiSurfaces(state: HomeState, onShowBehind: () -> Unit) {
     val count = first + visible.size
     SegmentedColumn(modifier = Modifier.animateContentSize(burkanMotion.settle())) {
         OpenAppsRow(
-            0, count, status?.newApps, state.behind, state.isCheckingBehind,
-            Pending.Checking, onShowBehind.takeIf { status != null },
+            0,
+            count,
+            status?.newApps,
+            state.behind,
+            state.isCheckingBehind,
+            Pending.Checking,
+            onShowBehind.takeIf { status != null },
         )
         if (summed) SystemRow(count, common, expanded) { expanded = !expanded }
         visible.forEachIndexed { index, reading -> SurfaceRow(first + index, count, reading) }
@@ -201,7 +211,11 @@ private enum class Pending(val value: Int, val mark: SurfaceMark) {
 private fun SurfaceRow(index: Int, count: Int, reading: SurfaceReading) {
     val renderer = requireNotNull(reading.renderer)
     SurfaceLine(
-        index, count, reading.icon, stringResource(reading.name), stringResource(renderer.nameRes),
+        index,
+        count,
+        reading.icon,
+        stringResource(reading.name),
+        stringResource(renderer.nameRes),
         surfaceMark(renderer),
     )
 }
@@ -222,20 +236,28 @@ internal fun surfaceColumns(width: Int, gap: Int, stripCell: Int, pairCell: Int)
 
 private fun surfaceReadings(renderers: RendererStatus?) = listOf(
     SurfaceReading(
-        MaterialSymbols.Outlined.Apps, R.string.home_row_new_apps,
-        R.string.home_row_new_apps_hint, renderers?.newApps,
+        MaterialSymbols.Outlined.Apps,
+        R.string.home_row_new_apps,
+        R.string.home_row_new_apps_hint,
+        renderers?.newApps,
     ),
     SurfaceReading(
-        MaterialSymbols.Outlined.Layers, R.string.home_row_system_ui,
-        R.string.home_row_system_ui_hint, renderers?.systemUi,
+        MaterialSymbols.Outlined.Layers,
+        R.string.home_row_system_ui,
+        R.string.home_row_system_ui_hint,
+        renderers?.systemUi,
     ),
     SurfaceReading(
-        MaterialSymbols.Outlined.Home, R.string.home_row_launcher,
-        R.string.home_row_launcher_hint, renderers?.launcher,
+        MaterialSymbols.Outlined.Home,
+        R.string.home_row_launcher,
+        R.string.home_row_launcher_hint,
+        renderers?.launcher,
     ),
     SurfaceReading(
-        MaterialSymbols.Outlined.Keyboard, R.string.home_row_keyboard,
-        R.string.home_row_keyboard_hint, renderers?.keyboard,
+        MaterialSymbols.Outlined.Keyboard,
+        R.string.home_row_keyboard,
+        R.string.home_row_keyboard_hint,
+        renderers?.keyboard,
     ),
 )
 
@@ -288,7 +310,9 @@ private fun SurfaceGrid(renderers: RendererStatus?, pending: Pending, quiet: Boo
             }
             val room = (cell - 2 * inset.roundToPx() - iconSpace).coerceAtLeast(1)
             // Reserve space on the pair of labels, so short readings stay centred beside their icon.
-            val textHeight = if (widest <= room) 0.dp else {
+            val textHeight = if (widest <= room) {
+                0.dp
+            } else {
                 val limits = Constraints(maxWidth = room)
                 val label = names.maxOf { measurer.measure(it, type.labelLarge, softWrap = false).size.height }
                 val value = possible.maxOf { measurer.measure(it, type.labelMedium, constraints = limits).size.height }
@@ -306,7 +330,12 @@ private fun SurfaceGrid(renderers: RendererStatus?, pending: Pending, quiet: Boo
                     repeat(columns) { column ->
                         val index = row * columns + column
                         SurfaceCell(
-                            readings[index], names[index], values[index], index, layout, quiet,
+                            readings[index],
+                            names[index],
+                            values[index],
+                            index,
+                            layout,
+                            quiet,
                             Modifier.weight(1f).fillMaxHeight(),
                         )
                     }
@@ -367,7 +396,7 @@ private fun SurfaceCellContent(icon: ImageVector, name: String, value: String, t
                     icon,
                     contentDescription = null,
                     modifier = Modifier.size(size * MARK_GLYPH_SHARE),
-                    tint = burkanStatusColors.good
+                    tint = burkanStatusColors.good,
                 )
             }
         }
@@ -549,7 +578,7 @@ private fun SurfaceLine(
             trailing = {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (!below) TrailingText(value)
                     Icon(mark, contentDescription = null, modifier = Modifier.size(20.dp), tint = markColor)

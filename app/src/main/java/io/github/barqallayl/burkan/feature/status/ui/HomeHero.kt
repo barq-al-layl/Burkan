@@ -110,8 +110,11 @@ private fun rememberRunRing(state: HomeState): RunRingState {
     }
     LaunchedEffect(running, share, still) {
         if (running) {
-            if (still) ring.share.snapTo(share)
-            else ring.share.animateTo(share, WavyProgressIndicatorDefaults.ProgressAnimationSpec)
+            if (still) {
+                ring.share.snapTo(share)
+            } else {
+                ring.share.animateTo(share, WavyProgressIndicatorDefaults.ProgressAnimationSpec)
+            }
         }
     }
     return ring

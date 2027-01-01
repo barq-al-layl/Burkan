@@ -214,7 +214,9 @@ internal fun ColumnScope.RestartAllSheet(
                         text = option.label(),
                         supporting = if (option == scope && option.limit != null) {
                             stringResource(R.string.home_confirm_usage_text)
-                        } else null,
+                        } else {
+                            null
+                        },
                         modifier = Modifier.keptInView(option == scope && option.limit != null, 16.dp),
                         selected = option == scope,
                         onClick = { onScope(option) },

@@ -44,10 +44,12 @@ class ServiceApplyLauncher(private val application: Application) : ApplyLauncher
                 .putExtra(ApplyService.EXTRA_KIND, kind.name)
                 .putExtra(ApplyService.EXTRA_SCOPE, scope.name)
                 .apply {
-                    if (only != null) putExtra(
-                        ApplyService.EXTRA_PACKAGES,
-                        only.map { it.value }.toTypedArray(),
-                    )
+                    if (only != null) {
+                        putExtra(
+                            ApplyService.EXTRA_PACKAGES,
+                            only.map { it.value }.toTypedArray(),
+                        )
+                    }
                 },
         )
     }

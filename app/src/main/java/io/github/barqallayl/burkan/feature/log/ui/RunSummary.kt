@@ -23,9 +23,6 @@ import com.composables.icons.materialsymbols.outlined.Schedule
 import io.github.barqallayl.burkan.R
 import io.github.barqallayl.burkan.core.model.AppErrorType
 import io.github.barqallayl.burkan.core.model.notRestoredMessage
-import io.github.barqallayl.burkan.feature.apply.model.RestoredSetting
-import io.github.barqallayl.burkan.feature.apply.model.StepKind
-import io.github.barqallayl.burkan.feature.log.model.LoggedStep
 import io.github.barqallayl.burkan.core.ui.LocalCurrentYear
 import io.github.barqallayl.burkan.core.ui.durationText
 import io.github.barqallayl.burkan.core.ui.formatDateTime
@@ -35,6 +32,9 @@ import io.github.barqallayl.burkan.designsystem.LocalAppStyle
 import io.github.barqallayl.burkan.designsystem.component.BurkanPill
 import io.github.barqallayl.burkan.designsystem.component.BurkanStatusMark
 import io.github.barqallayl.burkan.designsystem.component.Tone
+import io.github.barqallayl.burkan.feature.apply.model.RestoredSetting
+import io.github.barqallayl.burkan.feature.apply.model.StepKind
+import io.github.barqallayl.burkan.feature.log.model.LoggedStep
 import io.github.barqallayl.burkan.feature.log.model.RunLogEntry
 import io.github.barqallayl.burkan.feature.log.model.RunResult
 import java.time.ZoneId
@@ -139,11 +139,15 @@ fun RunSummary(
         Text(
             stringResource(
                 R.string.log_run_detail,
-                if (timeOnly) formatTime(run.startedAt, zone) else formatDateTime(
-                    run.startedAt,
-                    zone,
-                    LocalCurrentYear.current,
-                ),
+                if (timeOnly) {
+                    formatTime(run.startedAt, zone)
+                } else {
+                    formatDateTime(
+                        run.startedAt,
+                        zone,
+                        LocalCurrentYear.current,
+                    )
+                },
                 stringResource(run.trigger.label),
                 durationText(run.duration),
             ),

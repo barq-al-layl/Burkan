@@ -88,7 +88,9 @@ class RunLineTest {
         assertFalse(sameRead.showLastRunError)
         assertFalse(sameRead.copy(finishedRun = null).showLastRunError)
         assertTrue(home.copy(finishedRun = null).showLastRunError)
-        assertNotNull(home.copy(status = StatusState.Failed(ConnectionError.WirelessDebuggingRefused)).runFailureMessage)
+        assertNotNull(
+            home.copy(status = StatusState.Failed(ConnectionError.WirelessDebuggingRefused)).runFailureMessage,
+        )
     }
 
     @Test

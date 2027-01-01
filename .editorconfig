@@ -14,3 +14,19 @@ max_line_length = 120
 ij_kotlin_allow_trailing_comma = true
 ij_kotlin_allow_trailing_comma_on_call_site = true
 ij_kotlin_line_break_after_multiline_when_entry = false
+# A `when` branch whose conditions end in a trailing comma puts its arrow on a line of its own. ktlint keeps that arrow at
+# the conditions' indent and the IDE indents it four more by default; this makes the IDE agree.
+ij_kotlin_indent_before_arrow_on_new_line = false
+
+# ktlint, run by `./gradlew spotlessApply`. The style is IntelliJ's, so ktlint and the IDE's reformat agree.
+ktlint_code_style = intellij_idea
+# Composables are named like types.
+ktlint_function_naming_ignore_when_annotated_with = Composable
+# An `=` body goes on the signature's line or on the next, as reads best. Either setting of the rule rewraps hundreds.
+ktlint_standard_function-signature = disabled
+# It joins a constructor's parameters onto one line when they fit; here each has a line of its own, with its comment.
+ktlint_standard_class-signature = disabled
+# It rewrites `{ return when … }` as `= when …`, which is the writer's choice.
+ktlint_standard_function-expression-body = disabled
+# A blank line between `when` branches sets groups of them apart, so it is not in every `when` or in none.
+ktlint_standard_blank-line-between-when-conditions = disabled

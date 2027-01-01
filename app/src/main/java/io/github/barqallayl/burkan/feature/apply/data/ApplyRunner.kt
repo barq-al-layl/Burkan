@@ -95,7 +95,11 @@ class ApplyRunner(
                 }
                 // One that is not back stays kept, to be tried again when the app next opens or runs. A plan with
                 // nothing to put back kept nothing, and what another left is not its to let go of.
-                if (!allBack) failed = true else if (plan.restore.isNotEmpty()) captured.letGo()
+                if (!allBack) {
+                    failed = true
+                } else if (plan.restore.isNotEmpty()) {
+                    captured.letGo()
+                }
             }
         }
         if (plan.restartSystemUi && !failed) {

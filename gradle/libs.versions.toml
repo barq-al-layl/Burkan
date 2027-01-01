@@ -25,6 +25,8 @@ kermit = "2.2.1"
 kotlin = "2.5.0"
 kotlinxCoroutines = "1.11.0"
 kotlinxSerialization = "1.13.0"
+# Read by the spotless block in the root build script, not through a library.
+ktlint = "1.8.0"
 ksafe = "3.3.2"
 libadb = "3.1.1"
 lifecycle = "2.11.1"
@@ -39,6 +41,7 @@ orbit = "12.0.1"
 robolectric = "4.18.1"
 roborazzi = "1.82.0"
 shizuku = "13.1.5"
+spotless = "8.12.0"
 versionCatalogUpdate = "1.1.3"
 
 [libraries]
@@ -95,4 +98,5 @@ kotlin-powerAssert = { id = "org.jetbrains.kotlin.plugin.power-assert", version.
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 metro = { id = "dev.zacsweers.metro", version.ref = "metro" }
 roborazzi = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
 versionCatalogUpdate = { id = "nl.littlerobots.version-catalog-update", version.ref = "versionCatalogUpdate" }

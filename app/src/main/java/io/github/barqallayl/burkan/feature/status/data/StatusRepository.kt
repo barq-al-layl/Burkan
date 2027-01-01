@@ -44,9 +44,10 @@ class StatusRepository(
     suspend fun readBehind(): List<BehindApp>? {
         val surfaces = surfaces ?: return null
         val userExclusions = settings.userExclusions.first()
-        val behind = shellAccess.withShell { shell -> OpenAppsReader(shell).behind(surfaces, userExclusions, ownPackage) }
-            .flatten()
-            .getOrNull() ?: return null
+        val behind =
+            shellAccess.withShell { shell -> OpenAppsReader(shell).behind(surfaces, userExclusions, ownPackage) }
+                .flatten()
+                .getOrNull() ?: return null
         return describe(behind)
     }
 

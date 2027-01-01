@@ -177,8 +177,11 @@ private fun RunLine?.text(state: HomeState): String = when (this) {
     )
     is RunLine.FailedAt -> {
         val operation = state.finishedRun?.steps?.firstOrNull { it.error != null }?.kind
-        if (operation == null) stringResource(R.string.home_run_failed_at, step)
-        else stringResource(R.string.home_run_failed_step, step, operation.label().text())
+        if (operation == null) {
+            stringResource(R.string.home_run_failed_at, step)
+        } else {
+            stringResource(R.string.home_run_failed_step, step, operation.label().text())
+        }
     }
     is RunLine.CancelledAt -> if (step == null) {
         stringResource(R.string.result_cancelled)
@@ -404,11 +407,15 @@ private val CHECKLIST_ROW_HEIGHT = 56.dp
 @Composable
 private fun StepProgress(progress: AppProgress) {
     val still = animationsRemoved()
-    val shown = if (still) null else animateFloatAsState(
-        progress.fraction,
-        animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec,
-        label = "apps done",
-    )
+    val shown = if (still) {
+        null
+    } else {
+        animateFloatAsState(
+            progress.fraction,
+            animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec,
+            label = "apps done",
+        )
+    }
     Spacer(Modifier.height(8.dp))
     if (LocalAppStyle.current == AppStyle.OneUi) {
         LinearProgressIndicator(

@@ -50,7 +50,9 @@ class ScreensUnderTest(private val rule: ComposeContentTestRule) {
     fun showPages(start: Int, theme: @Composable (content: @Composable () -> Unit) -> Unit) = open(rtl = false) {
         theme {
             page = remember { mutableIntStateOf(start) }
-            PageHost(shown = page.intValue, canGoBack = page.intValue > 0, onBack = { page.intValue = it }) { index, _ ->
+            PageHost(shown = page.intValue, canGoBack = page.intValue > 0, onBack = {
+                page.intValue = it
+            }) { index, _ ->
                 Box(
                     Modifier
                         .fillMaxSize()

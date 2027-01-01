@@ -15,9 +15,11 @@ JDK 25 toolchain by itself.
 ./gradlew :app:verifyRoborazziDebug       # compare every preview against its baseline
 ./gradlew :app:recordRoborazziDebug       # re-record after an intentional UI change
 ./gradlew :app:lintDebug
+./gradlew spotlessApply                   # format every Kotlin file and build script
 ```
 
-Run the tests, the screenshot comparison, a debug build and lint before opening a pull request, as CI does.
+Format the code, then run the tests, the screenshot comparison, a debug build and lint before opening a pull request, as
+CI does. CI fails on a file `spotlessApply` would change.
 
 Screenshot baselines are recorded on macOS. Another platform anti-aliases a few edges differently, so compare and
 record on the same one.
@@ -708,9 +710,12 @@ Metro, one graph:
   tab, the workflow builds the signed APKs of `main` and keeps them as an artifact, publishing nothing.
 - **The release tasks**, `checkRelease` and `githubRelease`, are in `app/release.gradle.kts`, which the app's
   build script applies after handing it the version, whether there is a signing key, and the NDK.
-- **Every push to `main` and every pull request is checked** by `.github/workflows/check.yml`: the unit tests,
-  the screenshots, a debug build and lint. When it fails, the run keeps the reports and the screenshot
-  comparisons.
+- **Every push to `main` and every pull request is checked** by `.github/workflows/check.yml`: the
+  formatting, the unit tests, the screenshots, a debug build and lint. When it fails, the run keeps the reports and the
+  screenshot comparisons.
+- **Spotless formats the Kotlin with ktlint** (`spotless` in the root build script). The rules are in `.editorconfig`, with
+  the reason beside each that is off, and the IDE's own reformat agrees with them. Turn a rule off there, for everyone,
+  and not with a suppression in a file.
 - **Lint fails on a constant newer than `minSdk`** (`InlinedApi`), which an older phone would not understand. Check
   `Build.VERSION.SDK_INT` before using one.
 - **Lint warns only about what can be wrong.** A check that cannot apply to this app is turned off in the

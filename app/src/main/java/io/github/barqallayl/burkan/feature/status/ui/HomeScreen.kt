@@ -92,7 +92,7 @@ import io.github.barqallayl.burkan.designsystem.component.topBarScroll
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewTheme
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewWrapper
-import io.github.barqallayl.burkan.designsystem.preview.LargeFontScale
+import io.github.barqallayl.burkan.designsystem.preview.LARGE_FONT_SCALE
 import io.github.barqallayl.burkan.feature.apply.data.ApplyRunState
 import io.github.barqallayl.burkan.feature.apply.data.RunPhase
 import io.github.barqallayl.burkan.feature.apply.model.AppProgress
@@ -163,7 +163,10 @@ fun HomeScreen() {
             // A phone set up before Android 17 has never been asked for the permission it now needs.
             onRetry = taps.guard {
                 val failed = state.status as? StatusState.Failed
-                if (failed?.error?.type() == AppErrorType.LocalNetworkDenied) requestLocalNetwork() else viewModel.refresh()
+                when (failed?.error?.type()) {
+                    AppErrorType.LocalNetworkDenied -> requestLocalNetwork()
+                    else -> viewModel.refresh()
+                }
             },
             onApplyNow = taps.guard(viewModel::applyNow),
             onConfirmApply = { taps.confirmed(viewModel::confirmApply) },
@@ -734,7 +737,7 @@ private fun HomeClosingAppsDarkPreview() {
 @BurkanPreview
 @Composable
 private fun HomeClosingAppsLargeTextPreview() {
-    BurkanPreviewTheme(fontScale = LargeFontScale) { ClosingAppsPreview() }
+    BurkanPreviewTheme(fontScale = LARGE_FONT_SCALE) { ClosingAppsPreview() }
 }
 
 @BurkanPreview
@@ -1075,7 +1078,7 @@ private fun HomeNotAppliedTealDarkPreview() {
 @BurkanPreview
 @Composable
 private fun HomeRunningLargeTextPreview() {
-    BurkanPreviewTheme(fontScale = LargeFontScale) {
+    BurkanPreviewTheme(fontScale = LARGE_FONT_SCALE) {
         HomePreviewContent(
             sample(
                 run = ApplyRunState.Running(
@@ -1186,7 +1189,7 @@ private fun HomeRestartAllSheetOneUiPreview() {
 @BurkanPreview
 @Composable
 private fun HomeRunningOneUiLargeTextPreview() {
-    BurkanPreviewTheme(appStyle = AppStyle.OneUi, fontScale = LargeFontScale) {
+    BurkanPreviewTheme(appStyle = AppStyle.OneUi, fontScale = LARGE_FONT_SCALE) {
         HomePreviewContent(
             sample(
                 run = ApplyRunState.Running(
@@ -1203,7 +1206,7 @@ private fun HomeRunningOneUiLargeTextPreview() {
 @BurkanPreview
 @Composable
 private fun HomeNotAppliedOneUiLargeTextPreview() {
-    BurkanPreviewTheme(appStyle = AppStyle.OneUi, fontScale = LargeFontScale) {
+    BurkanPreviewTheme(appStyle = AppStyle.OneUi, fontScale = LARGE_FONT_SCALE) {
         HomePreviewContent(sample())
     }
 }
@@ -1259,8 +1262,8 @@ private fun HomeKeyboardRecoveryPreview() {
                 status = vulkanEverywhere,
                 lastRun = failed,
                 runSteps = sampleSteps,
-                finishedRun = failed
-            )
+                finishedRun = failed,
+            ),
         )
     }
 }

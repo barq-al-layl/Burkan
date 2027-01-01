@@ -119,6 +119,7 @@ class ShellCommandsTest {
     @Test
     fun `an app with two icons is passed over, as Android would ask which of them to open`() {
         val line = ShellCommands.launchAll(listOf(PackageName.known("com.example.a"))).line
+
         // Stand-ins for the phone's commands: `am` says that it was asked to start something. The line discards what it
         // prints, so it is told on a file of its own.
         fun started(answer: String): String {
@@ -138,11 +139,17 @@ class ShellCommandsTest {
         fun commands(front: String): String =
             sh("dumpsys() { echo '$front'; }; am() { echo \"\$1\"; }; sleep() { :; }; $line").trim()
 
-        assertEquals("force-stop\nstart", commands("  mFocusedApp=ActivityRecord{7da95cd u0 org.example.home/.Home t49}"))
+        assertEquals(
+            "force-stop\nstart",
+            commands("  mFocusedApp=ActivityRecord{7da95cd u0 org.example.home/.Home t49}"),
+        )
         assertEquals("force-stop\nstart", commands("  mFocusedApp=null"))
         assertEquals("force-stop\nstart", commands("no such service"))
         assertEquals("force-stop", commands("  mFocusedApp=ActivityRecord{a75047f u0 com.example.game/.Play t50}"))
-        assertEquals("force-stop", commands("  mFocusedApp=ActivityRecord{a75047f u0 org.example.home.extra/.Play t50}"))
+        assertEquals(
+            "force-stop",
+            commands("  mFocusedApp=ActivityRecord{a75047f u0 org.example.home.extra/.Play t50}"),
+        )
     }
 
     @Test

@@ -13,17 +13,17 @@ import androidx.navigationevent.NavigationEvent
 import io.github.barqallayl.burkan.RoborazziTestApplication
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewTheme
-import kotlin.math.abs
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.math.abs
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * Material's change of screen and its back swipe, against the places Material 3 1.6's own
@@ -45,7 +45,9 @@ class MaterialTransitionTest {
         val scrim = HorizontalSharedAxisNavigationTransitions.scrimColor
         return ScreenMotion(
             transition = { forward ->
-                with(HorizontalSharedAxisNavigationTransitions) { if (forward) forwardTransform() else backwardTransform() }
+                with(HorizontalSharedAxisNavigationTransitions) {
+                    if (forward) forwardTransform() else backwardTransform()
+                }
             },
             swipe = { backEvent ->
                 HorizontalSharedAxisNavigationTransitions.predictiveBackTransform(backEvent, density, scrim)
@@ -243,7 +245,9 @@ class MaterialTransitionTest {
         screens.restAt(480)
 
         screens.letGo()
-        val steps = screens.over { screens.placeOf(HomeRoute)?.width }.zipWithNext { a, b -> b - a }.filter { it > 0.5f }
+        val steps = screens.over {
+            screens.placeOf(HomeRoute)?.width
+        }.zipWithNext { a, b -> b - a }.filter { it > 0.5f }
 
         assertTrue(steps.takeLast(4).average() < steps.max() / 4, "slower and slower to its place: $steps")
         assertTrue(steps.indexOf(steps.max()) < steps.size / 2, "with the most of it early: $steps")

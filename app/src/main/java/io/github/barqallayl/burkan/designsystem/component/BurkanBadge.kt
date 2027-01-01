@@ -128,12 +128,14 @@ fun BurkanPill(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) Icon(
-            icon,
-            contentDescription = null,
-            modifier = Modifier.size(14.dp),
-            tint = colors.content,
-        )
+        if (icon != null) {
+            Icon(
+                icon,
+                contentDescription = null,
+                modifier = Modifier.size(14.dp),
+                tint = colors.content,
+            )
+        }
         Text(
             text,
             style = MaterialTheme.typography.labelMedium,

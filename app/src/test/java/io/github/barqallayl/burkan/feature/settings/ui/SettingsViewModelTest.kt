@@ -142,7 +142,11 @@ class SettingsViewModelTest {
     fun `switching to Shizuku asks first, then keeps only the setup steps both ways share`() = runTest {
         viewModel().testWithInternalState(this) {
             containerHost.show(SettingsDialog.SwitchShellBackend).join()
-            assertEquals(ShellBackend.WirelessDebugging, settings.shellBackend.value, "nothing changes before the answer")
+            assertEquals(
+                ShellBackend.WirelessDebugging,
+                settings.shellBackend.value,
+                "nothing changes before the answer",
+            )
             assertTrue(deviceState.isSetupComplete.value)
 
             containerHost.confirmSwitchShellBackend(ShellBackend.Shizuku).join()

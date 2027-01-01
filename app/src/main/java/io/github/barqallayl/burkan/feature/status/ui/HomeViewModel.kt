@@ -35,9 +35,6 @@ import io.github.barqallayl.burkan.feature.log.model.RunResult
 import io.github.barqallayl.burkan.feature.settings.data.AppIcons
 import io.github.barqallayl.burkan.feature.status.data.StatusRepository
 import io.github.barqallayl.burkan.feature.status.model.BehindApp
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
@@ -45,6 +42,9 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import org.orbitmvi.orbit.OrbitContainerHost
 import org.orbitmvi.orbit.viewmodel.orbitContainer
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /** The status as last read. A refresh keeps showing the previous one until the new one arrives. */
 sealed interface StatusState {

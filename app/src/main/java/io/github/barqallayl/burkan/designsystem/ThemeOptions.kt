@@ -103,4 +103,3 @@ enum class PaletteStyles(val style: PaletteStyle) {
         val Default: PaletteStyles = TonalSpot
     }
 }
-

@@ -71,8 +71,8 @@ internal class RunRecord(val kind: ApplyKind, val trigger: RunTrigger, val start
 
     /** [now], something this run restarted for Vulkan is not up on it. Of a run that failed, that says nothing. */
     fun isMissing(now: RendererStatus): Boolean = !hasFailedStep && (
-        StepKind.RestartLauncher in planned && now.launcher != Renderer.Vulkan ||
-            StepKind.RestartSystemUi in planned && !systemUiLeft && now.systemUi != Renderer.Vulkan
+        (StepKind.RestartLauncher in planned && now.launcher != Renderer.Vulkan) ||
+            (StepKind.RestartSystemUi in planned && !systemUiLeft && now.systemUi != Renderer.Vulkan)
         )
 
     private val hasFailedStep: Boolean get() = stepError != null

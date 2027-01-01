@@ -79,8 +79,10 @@ fun rememberSearchHeaderScroll(list: LazyListState): SearchHeaderScroll {
     val canScroll = remember(list, ime, density, barScroll) {
         {
             !(focus.value && ime.getBottom(density) > 0) &&
-                (list.canScrollForward || list.canScrollBackward ||
-                    list.layoutInfo.scrollsWithBarBack(hidden = -barScroll.scrollOffset.roundToInt()))
+                (
+                    list.canScrollForward || list.canScrollBackward ||
+                        list.layoutInfo.scrollsWithBarBack(hidden = -barScroll.scrollOffset.roundToInt())
+                    )
         }
     }
     val behavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior(scrollState = barScroll, canScroll = canScroll)

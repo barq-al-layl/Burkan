@@ -53,7 +53,9 @@ class LogChangesTest {
         rule.setContent {
             BurkanPreviewTheme {
                 val state = LogState(listOf(run), expanded = setOf(run.startedAt))
-                LogContent(state, ZoneOffset.UTC, onToggle = { error("The run must stay open") }, onShare = {}, onBack = {})
+                LogContent(state, ZoneOffset.UTC, onToggle = {
+                    error("The run must stay open")
+                }, onShare = {}, onBack = {})
             }
         }
         val failure = rule.onNodeWithText("Failed · Restart the keyboard", useUnmergedTree = true)
@@ -107,7 +109,10 @@ class LogChangesTest {
     @Test
     fun `cancelled and postponed runs report only what was observed`() {
         for (result in listOf(RunResult.Cancelled, RunResult.Postponed)) {
-            val partial = run.copy(result = result, after = before.copy(launcher = Renderer.Vulkan, keyboard = Renderer.Vulkan))
+            val partial = run.copy(
+                result = result,
+                after = before.copy(launcher = Renderer.Vulkan, keyboard = Renderer.Vulkan),
+            )
             assertEquals(listOf("Launcher and Keyboard switched to Vulkan."), resources.rendererSummary(partial))
         }
     }

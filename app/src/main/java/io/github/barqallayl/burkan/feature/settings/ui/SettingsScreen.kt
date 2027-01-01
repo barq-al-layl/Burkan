@@ -51,6 +51,7 @@ import com.composables.icons.materialsymbols.outlined.Bug_report
 import com.composables.icons.materialsymbols.outlined.Check
 import com.composables.icons.materialsymbols.outlined.Code
 import com.composables.icons.materialsymbols.outlined.Contrast
+import com.composables.icons.materialsymbols.outlined.Format_paint
 import com.composables.icons.materialsymbols.outlined.Info
 import com.composables.icons.materialsymbols.outlined.License
 import com.composables.icons.materialsymbols.outlined.Notifications
@@ -71,53 +72,52 @@ import io.github.barqallayl.burkan.core.storage.SettingsStorage
 import io.github.barqallayl.burkan.core.ui.notificationSettingsIntent
 import io.github.barqallayl.burkan.core.ui.openSettings
 import io.github.barqallayl.burkan.designsystem.AppStyle
-import io.github.barqallayl.burkan.designsystem.emphasis
-import io.github.barqallayl.burkan.designsystem.component.wallpaperSwatchColors
-import io.github.barqallayl.burkan.designsystem.component.rememberSwatchColors
-import io.github.barqallayl.burkan.designsystem.component.SwatchDisc
-import io.github.barqallayl.burkan.designsystem.component.BurkanSwatchGrid
-import io.github.barqallayl.burkan.designsystem.SeedColors
-import io.github.barqallayl.burkan.designsystem.PaletteStyles
 import io.github.barqallayl.burkan.designsystem.BurkanBlue
-import com.composables.icons.materialsymbols.outlined.Format_paint
 import io.github.barqallayl.burkan.designsystem.BurkanIcons
 import io.github.barqallayl.burkan.designsystem.LocalAppStyle
+import io.github.barqallayl.burkan.designsystem.PaletteStyles
+import io.github.barqallayl.burkan.designsystem.SeedColors
 import io.github.barqallayl.burkan.designsystem.ThemeMode
 import io.github.barqallayl.burkan.designsystem.component.BarSize
 import io.github.barqallayl.burkan.designsystem.component.BurkanBottomSheet
 import io.github.barqallayl.burkan.designsystem.component.BurkanChoiceList
 import io.github.barqallayl.burkan.designsystem.component.BurkanConfirm
+import io.github.barqallayl.burkan.designsystem.component.BurkanFilterRow
 import io.github.barqallayl.burkan.designsystem.component.BurkanLoadingIndicator
 import io.github.barqallayl.burkan.designsystem.component.BurkanPill
 import io.github.barqallayl.burkan.designsystem.component.BurkanSectionTitle
-import io.github.barqallayl.burkan.designsystem.component.BurkanSegmentItem
-import io.github.barqallayl.burkan.designsystem.component.clickLabel
-import io.github.barqallayl.burkan.designsystem.component.BurkanSheetPreview
 import io.github.barqallayl.burkan.designsystem.component.BurkanSegment
-import io.github.barqallayl.burkan.designsystem.component.BurkanFilterRow
-import io.github.barqallayl.burkan.designsystem.component.FilterFit
+import io.github.barqallayl.burkan.designsystem.component.BurkanSegmentItem
+import io.github.barqallayl.burkan.designsystem.component.BurkanSheetPreview
+import io.github.barqallayl.burkan.designsystem.component.BurkanSwatchGrid
 import io.github.barqallayl.burkan.designsystem.component.BurkanTopBar
+import io.github.barqallayl.burkan.designsystem.component.FilterFit
 import io.github.barqallayl.burkan.designsystem.component.GroupGap
 import io.github.barqallayl.burkan.designsystem.component.NavigationButtonsGlass
 import io.github.barqallayl.burkan.designsystem.component.OneUiSwitch
 import io.github.barqallayl.burkan.designsystem.component.ScreenMargin
 import io.github.barqallayl.burkan.designsystem.component.SegmentedColumn
+import io.github.barqallayl.burkan.designsystem.component.SwatchDisc
 import io.github.barqallayl.burkan.designsystem.component.accentTextColor
+import io.github.barqallayl.burkan.designsystem.component.clickLabel
 import io.github.barqallayl.burkan.designsystem.component.glassSource
 import io.github.barqallayl.burkan.designsystem.component.listInset
 import io.github.barqallayl.burkan.designsystem.component.listTop
 import io.github.barqallayl.burkan.designsystem.component.oneUiScrollFade
 import io.github.barqallayl.burkan.designsystem.component.readableWidth
 import io.github.barqallayl.burkan.designsystem.component.rememberBurkanAppBar
+import io.github.barqallayl.burkan.designsystem.component.rememberSwatchColors
 import io.github.barqallayl.burkan.designsystem.component.segmentContainerColor
 import io.github.barqallayl.burkan.designsystem.component.topBarScroll
 import io.github.barqallayl.burkan.designsystem.component.waitedLongEnough
+import io.github.barqallayl.burkan.designsystem.component.wallpaperSwatchColors
+import io.github.barqallayl.burkan.designsystem.emphasis
 import io.github.barqallayl.burkan.designsystem.heldUntilRevealed
 import io.github.barqallayl.burkan.designsystem.isDark
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreview
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewTheme
 import io.github.barqallayl.burkan.designsystem.preview.BurkanPreviewWrapper
-import io.github.barqallayl.burkan.designsystem.preview.LargeFontScale
+import io.github.barqallayl.burkan.designsystem.preview.LARGE_FONT_SCALE
 import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
 
@@ -226,7 +226,6 @@ private fun SettingsContent(state: SettingsState, actions: SettingsActions) {
                 .padding(top = innerPadding.listInset())
                 // Inside the scroll, so the content runs on under the navigation bar and ends above it.
                 .padding(bottom = innerPadding.calculateBottomPadding())
-
                 .padding(horizontal = ScreenMargin)
                 .padding(bottom = GroupGap)
                 .readableWidth(),
@@ -551,13 +550,25 @@ private fun SettingsDialogs(
             BurkanConfirm(
                 icon = MaterialSymbols.Outlined.Terminal,
                 title = stringResource(
-                    if (toShizuku) R.string.settings_use_shizuku_confirm_title else R.string.settings_use_wireless_debugging_confirm_title,
+                    if (toShizuku) {
+                        R.string.settings_use_shizuku_confirm_title
+                    } else {
+                        R.string.settings_use_wireless_debugging_confirm_title
+                    },
                 ),
                 text = stringResource(
-                    if (toShizuku) R.string.settings_use_shizuku_confirm_text else R.string.settings_use_wireless_debugging_confirm_text,
+                    if (toShizuku) {
+                        R.string.settings_use_shizuku_confirm_text
+                    } else {
+                        R.string.settings_use_wireless_debugging_confirm_text
+                    },
                 ),
                 confirm = stringResource(
-                    if (toShizuku) R.string.settings_use_shizuku_confirm_action else R.string.settings_use_wireless_debugging_confirm_action,
+                    if (toShizuku) {
+                        R.string.settings_use_shizuku_confirm_action
+                    } else {
+                        R.string.settings_use_wireless_debugging_confirm_action
+                    },
                 ),
                 dismiss = stringResource(R.string.dialog_cancel),
                 onConfirm = { actions.onConfirmSwitchShellBackend(target) },
@@ -834,7 +845,6 @@ private fun OutwardArrow() {
     Icon(BurkanIcons.OpensOutside, contentDescription = null)
 }
 
-
 private const val APPLYING_ITEMS = 3
 private const val CONNECTION_ITEMS = 4
 private const val ABOUT_ITEMS = 5
@@ -928,7 +938,7 @@ private fun SettingsDarkPreview() {
 @BurkanPreview
 @Composable
 private fun SettingsLargeTextPreview() {
-    BurkanPreviewTheme(fontScale = LargeFontScale) {
+    BurkanPreviewTheme(fontScale = LARGE_FONT_SCALE) {
         SettingsContent(sample(), SettingsActions())
     }
 }
@@ -963,7 +973,11 @@ private fun SettingsAppearanceWallpaperPreview() {
 private fun SettingsColorSheetPreview() {
     BurkanPreviewTheme(seedColor = SeedColors.Teal) {
         BurkanSheetPreview {
-            AppearanceChoices(SettingsDialog.Color, sampleAppearance().copy(seedColor = SeedColors.Teal), SettingsActions())
+            AppearanceChoices(
+                SettingsDialog.Color,
+                sampleAppearance().copy(seedColor = SeedColors.Teal),
+                SettingsActions(),
+            )
         }
     }
 }

@@ -36,7 +36,11 @@ class NotificationSetupGuide(private val application: Application) : SetupGuide 
             SetupStep.DeveloperOptions -> Triple(
                 R.string.setup_developer_options_title,
                 R.string.setup_developer_options_folded,
-                if (hasSoftwareInformation) R.string.setup_developer_options_text else R.string.setup_build_number_direct,
+                if (hasSoftwareInformation) {
+                    R.string.setup_developer_options_text
+                } else {
+                    R.string.setup_build_number_direct
+                },
             )
 
             SetupStep.WirelessDebugging -> Triple(

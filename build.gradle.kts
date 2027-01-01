@@ -9,7 +9,21 @@ plugins {
     alias(libs.plugins.kotlin.powerAssert) apply false
     alias(libs.plugins.metro) apply false
     alias(libs.plugins.roborazzi) apply false
+    alias(libs.plugins.spotless)
     alias(libs.plugins.versionCatalogUpdate)
+}
+
+// One formatter for every Kotlin file, run from the command line, so that the formatting does not depend on whose editor
+// wrote a file. ktlint reads its rules from .editorconfig, which says why each rule that is off is off.
+spotless {
+    kotlin {
+        target("app/src/**/*.kt")
+        ktlint(libs.versions.ktlint.get())
+    }
+    kotlinGradle {
+        target("*.gradle.kts", "app/*.gradle.kts")
+        ktlint(libs.versions.ktlint.get())
+    }
 }
 
 versionCatalogUpdate {

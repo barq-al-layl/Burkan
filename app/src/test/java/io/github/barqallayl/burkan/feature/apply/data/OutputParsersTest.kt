@@ -3,10 +3,10 @@ package io.github.barqallayl.burkan.feature.apply.data
 import io.github.barqallayl.burkan.core.shell.PackageName
 import io.github.barqallayl.burkan.core.shell.ShellCommands
 import io.github.barqallayl.burkan.core.shell.fixture
-import kotlin.test.assertTrue
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class OutputParsersTest {
 

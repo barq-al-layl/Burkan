@@ -44,7 +44,7 @@ class SetupContentTest {
         style: AppStyle = AppStyle.Material,
         scale: Float = 1f,
         samsung: Boolean = false,
-        blocked: Boolean = false
+        blocked: Boolean = false,
     ) {
         rule.setContent {
             BurkanPreviewTheme(appStyle = style, fontScale = scale) {
@@ -101,7 +101,9 @@ class SetupContentTest {
     fun `pairing keeps the way through Settings until the code is submitted and retries the right step`() {
         show()
         val guide =
-            rule.onNodeWithContentDescription("Developer options › Wireless debugging › Pair device with pairing code: Tap")
+            rule.onNodeWithContentDescription(
+                "Developer options › Wireless debugging › Pair device with pairing code: Tap",
+            )
         val instructions = rule.onNodeWithText("6-digit code", substring = true)
         guide.assertExists()
         instructions.assertIsDisplayed()

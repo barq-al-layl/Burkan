@@ -85,7 +85,6 @@ class DataStoreRunLogStorage(private val dataStore: DataStore<Preferences>) : Ru
 
     private data class Read(val runs: List<RunLogEntry>, val unreadable: Boolean)
 
-
     private companion object {
         val KEY = stringPreferencesKey("run_log")
         val json = Json { ignoreUnknownKeys = true }
