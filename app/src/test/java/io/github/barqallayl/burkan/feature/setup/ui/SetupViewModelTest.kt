@@ -750,7 +750,7 @@ class SetupViewModelTest {
             val creating = runOnCreate()
             awaitState { it.current == SetupStep.Pair }
 
-            containerHost.switchShellBackend()
+            containerHost.switchShellBackend(ShellBackend.Shizuku)
 
             val state = awaitState { it.backend == ShellBackend.Shizuku && it.current == SetupStep.Shizuku }
             assertEquals(stepsFor(ShellBackend.Shizuku), state.steps)
@@ -772,7 +772,7 @@ class SetupViewModelTest {
             val creating = runOnCreate()
             awaitState { it.current == SetupStep.Shizuku }
 
-            containerHost.switchShellBackend()
+            containerHost.switchShellBackend(ShellBackend.WirelessDebugging)
 
             awaitState { it.backend == ShellBackend.WirelessDebugging && it.current == SetupStep.DeveloperOptions }
             assertEquals(ShellBackend.WirelessDebugging, settings.shellBackend.value)

@@ -21,7 +21,6 @@ import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -179,7 +178,7 @@ private class SettingsActions(
     val onSeedColor: (SeedColors) -> Unit = {},
     val onPaletteStyle: (PaletteStyles) -> Unit = {},
     val onConfirmRedoSetup: () -> Unit = {},
-    val onConfirmSwitchShellBackend: () -> Unit = {},
+    val onConfirmSwitchShellBackend: (ShellBackend) -> Unit = {},
     val onOpenSource: () -> Unit = {},
     val onReportProblem: () -> Unit = {},
     val onOpenLicence: () -> Unit = {},
@@ -547,7 +546,8 @@ private fun SettingsDialogs(
         )
 
         SettingsDialog.SwitchShellBackend -> {
-            val toShizuku = values.shellBackend == ShellBackend.WirelessDebugging
+            val target = values.shellBackend.other
+            val toShizuku = target == ShellBackend.Shizuku
             BurkanConfirm(
                 icon = MaterialSymbols.Outlined.Terminal,
                 title = stringResource(
@@ -560,7 +560,7 @@ private fun SettingsDialogs(
                     if (toShizuku) R.string.settings_use_shizuku_confirm_action else R.string.settings_use_wireless_debugging_confirm_action,
                 ),
                 dismiss = stringResource(R.string.dialog_cancel),
-                onConfirm = actions.onConfirmSwitchShellBackend,
+                onConfirm = { actions.onConfirmSwitchShellBackend(target) },
                 onDismiss = actions.onDismissDialog,
             )
         }

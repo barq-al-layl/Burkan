@@ -294,8 +294,8 @@ class SetupViewModel(
      * from the steps the two share. Without it, a choice made by mistake could be undone only from Settings, which
      * setup does not reach.
      */
-    fun switchShellBackend() = intent {
-        shellBackendSwitcher.switch()
+    fun switchShellBackend(target: ShellBackend) = intent {
+        shellBackendSwitcher.choose(target)
     }
 
     /**

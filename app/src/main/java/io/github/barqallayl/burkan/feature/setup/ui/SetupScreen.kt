@@ -188,7 +188,7 @@ internal fun SetupContent(
     state: SetupState,
     onAction: (SetupStep) -> Unit,
     onPass: (SetupStep) -> Unit,
-    onSwitchBackend: () -> Unit,
+    onSwitchBackend: (ShellBackend) -> Unit,
     onApplyFirst: () -> Unit,
     onSkipFirstApply: () -> Unit,
     onBack: (() -> Unit)? = null,
@@ -248,7 +248,7 @@ internal fun SetupContent(
 
 /** The other way to connect, offered from the bar's menu: a choice most people never need, out of the way. */
 @Composable
-private fun SetupMenu(backend: ShellBackend, onSwitch: () -> Unit) {
+private fun SetupMenu(backend: ShellBackend, onSwitch: (ShellBackend) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         BurkanIconButton(MaterialSymbols.Outlined.More_vert, stringResource(R.string.setup_more), { open = true })
@@ -258,7 +258,7 @@ private fun SetupMenu(backend: ShellBackend, onSwitch: () -> Unit) {
                 DropdownMenuItem(
                     onClick = {
                         open = false
-                        onSwitch()
+                        onSwitch(backend.other)
                     },
                     text = {
                         Text(

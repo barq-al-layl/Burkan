@@ -214,8 +214,9 @@ fun BurkanConfirm(
         }
     } else {
         val error = MaterialTheme.colorScheme.error
+        val answer = remember { OneAnswer() }
         AlertDialog(
-            onDismissRequest = onDismiss,
+            onDismissRequest = { answer.give(onDismiss) },
             icon = {
                 GlassBehindWindow()
                 Icon(icon, contentDescription = null, tint = if (destructive) error else LocalContentColor.current)
@@ -223,14 +224,28 @@ fun BurkanConfirm(
             title = { Text(title) },
             text = { Text(text, modifier = Modifier.verticalScroll(rememberScrollState())) },
             confirmButton = {
-                BurkanTextButton(onClick = onConfirm) {
+                BurkanTextButton(onClick = { answer.give(onConfirm) }) {
                     Text(confirm, color = if (destructive) error else Color.Unspecified)
                 }
             },
             dismissButton = {
-                BurkanTextButton(onClick = onDismiss) { Text(dismiss) }
+                BurkanTextButton(onClick = { answer.give(onDismiss) }) { Text(dismiss) }
             },
         )
+    }
+}
+
+/**
+ * The first answer to a question is the one that counts, as in a sheet ([SheetExit]): a second tap can land before the
+ * screen has taken the dialog away.
+ */
+private class OneAnswer {
+    private var given = false
+
+    fun give(answer: () -> Unit) {
+        if (given) return
+        given = true
+        answer()
     }
 }
 

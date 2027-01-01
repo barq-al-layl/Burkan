@@ -134,11 +134,11 @@ class SettingsViewModel(
         deviceState.setSetupComplete(false)
     }
 
-    /** Changes the way to a shell, and starts setup again after the steps the two have in common; `App.kt` then shows Setup. */
-    fun confirmSwitchShellBackend() = intent {
+    /** Makes [target] the way to a shell, and starts setup again after the steps the two share; `App.kt` then shows Setup. */
+    fun confirmSwitchShellBackend(target: ShellBackend) = intent {
         reduce { state.copy(dialog = null) }
         autoApply.stopWaiting()
-        shellBackendSwitcher.switch()
+        shellBackendSwitcher.choose(target)
     }
 
     fun openSource() = intent { postSideEffect(SettingsSideEffect.OpenUrl(About.SOURCE_URL)) }

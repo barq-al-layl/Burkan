@@ -456,8 +456,10 @@ Metro, one graph:
   head, a centred title, text that scrolls while the buttons stay put, and a confirm button that names its action.
   A confirm that removes something, as redoing setup forgets the pairing, is `destructive`, and it and the icon are
   in the error colour. One UI asks the same on its floating sheet. A choice is never a dialog: it is a sheet.
-- **A sheet ends once.** What a button in a sheet does goes in `hide { … }`: it runs when the sheet has gone, and only
-  the first tap counts, whatever is touched on the way (`SheetExit`).
+- **A sheet ends once, and a question is answered once.** What a button in a sheet does goes in `hide { … }`: it runs when
+  the sheet has gone, and only the first tap counts, whatever is touched on the way (`SheetExit`). `BurkanConfirm` takes
+  the first answer alone too. What an answer does names what it is to be (`choose(target)`), never "the other one": done
+  twice, that would undo itself.
 - **What can be taken back is done at once, and offered back**: no question first, then `BurkanSnackbarHost` says
   what was done, with Undo, for Android's long snackbar time (longer with a screen reader). A screen has one
   `SnackbarHostState`, and shows its host in one place at a time: in its `Scaffold`, or inside a sheet open over

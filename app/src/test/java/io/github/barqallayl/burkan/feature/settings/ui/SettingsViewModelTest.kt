@@ -145,7 +145,7 @@ class SettingsViewModelTest {
             assertEquals(ShellBackend.WirelessDebugging, settings.shellBackend.value, "nothing changes before the answer")
             assertTrue(deviceState.isSetupComplete.value)
 
-            containerHost.confirmSwitchShellBackend().join()
+            containerHost.confirmSwitchShellBackend(ShellBackend.Shizuku).join()
             cancelAndIgnoreRemainingItems()
         }
 
@@ -161,7 +161,7 @@ class SettingsViewModelTest {
         deviceState.setupStepsDone.value = 5
 
         viewModel().testWithInternalState(this) {
-            containerHost.confirmSwitchShellBackend().join()
+            containerHost.confirmSwitchShellBackend(ShellBackend.WirelessDebugging).join()
             cancelAndIgnoreRemainingItems()
         }
 
@@ -171,12 +171,22 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `an answer that comes twice does not switch back`() = runTest {
+        viewModel().testWithInternalState(this) {
+            repeat(2) { containerHost.confirmSwitchShellBackend(ShellBackend.Shizuku).join() }
+            cancelAndIgnoreRemainingItems()
+        }
+
+        assertEquals(ShellBackend.Shizuku, settings.shellBackend.value)
+    }
+
+    @Test
     fun `switching stops any wait for the way it leaves`() = runTest {
         autoApplyStorage.state.value = AutoApplyState(WaitReason.Wifi)
         wifiWatch.watching = true
 
         viewModel().testWithInternalState(this) {
-            containerHost.confirmSwitchShellBackend().join()
+            containerHost.confirmSwitchShellBackend(ShellBackend.Shizuku).join()
             cancelAndIgnoreRemainingItems()
         }
 
@@ -189,7 +199,7 @@ class SettingsViewModelTest {
         deviceState.setupStepsDone.value = 0
 
         viewModel().testWithInternalState(this) {
-            containerHost.confirmSwitchShellBackend().join()
+            containerHost.confirmSwitchShellBackend(ShellBackend.Shizuku).join()
             cancelAndIgnoreRemainingItems()
         }
 
